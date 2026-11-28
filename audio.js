@@ -191,20 +191,31 @@ const Sound = {
     const vs = ('speechSynthesis' in window && window.speechSynthesis.getVoices()) || [];
     return vs.find((v) => /^ar[-_]EG/i.test(v.lang)) || vs.find((v) => /^ar/i.test(v.lang)) || null;
   },
-  speak(text) {
+  /* Whether a line is being said right now, through either voice path. */
+  isSpeaking() {
+    try { if ('speechSynthesis' in window && window.speechSynthesis.speaking) return true; } catch (e) { /* */ }
+    return !!(this._au && !this._au.paused && !this._au.ended);
+  },
+  /* kind: 'pa' (station announcements) always plays and cuts off whatever was being said. Anything else (driving-coach
+     tips, radio chatter) is ambient and must never chop an announcement or another line in progress mid-sentence — it's
+     simply skipped this time instead, which is what fixed the voice "cutting out" whenever a brake/approach tip fired
+     over a station announcement. */
+  speak(text, kind) {
     if (this.muted || this.vol('vVoice') <= 0) return;
+    if (kind !== 'pa' && this.isSpeaking()) return;
     this.paChime();
-    if (!('speechSynthesis' in window) || !this.voice() || this.ttsBad) { this.speakOnline(text); return; }   // APK/WebView without an Arabic voice: stream the speech instead
+    if (!('speechSynthesis' in window) || !this.voice() || this.ttsBad) { this.speakOnline(text, kind); return; }   // APK/WebView without an Arabic voice: stream the speech instead
     const ss = window.speechSynthesis;
     const go = () => {
+      if (kind !== 'pa' && this.isSpeaking()) return;   // something started while we were waiting to begin
       try {
         const v = this.voice(), u = new SpeechSynthesisUtterance(plain);
         if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-EG';   // no Arabic voice listed: still ask for Arabic and let the browser choose
         u.rate = 0.88; u.pitch = 0.95; u.volume = Math.min(1, this.vol('vVoice'));
-        let started = false; u.onstart = () => { started = true; }; u.onerror = () => { if (!started) { this.ttsBad = true; this.speakOnline(text); } };
-        setTimeout(() => { if (!started && !ss.speaking) { this.ttsBad = true; try { ss.cancel(); } catch (e) { /* */ } this.speakOnline(text); } }, 3000);   // the phone's own voice never started (common in the APK): stream the speech instead
-        const talk = () => { try { ss.resume(); ss.speak(u); } catch (e) { this.ttsBad = true; this.speakOnline(text); } };
-        if (ss.speaking || ss.pending) { ss.cancel(); setTimeout(talk, 150); } else talk();
+        let started = false; u.onstart = () => { started = true; }; u.onerror = () => { if (!started) { this.ttsBad = true; this.speakOnline(text, kind); } };
+        setTimeout(() => { if (!started && !ss.speaking) { this.ttsBad = true; try { ss.cancel(); } catch (e) { /* */ } this.speakOnline(text, kind); } }, 3000);   // the phone's own voice never started (common in the APK): stream the speech instead
+        const talk = () => { try { ss.resume(); ss.speak(u); } catch (e) { this.ttsBad = true; this.speakOnline(text, kind); } };
+        if (ss.speaking || ss.pending) { if (kind === 'pa') { ss.cancel(); setTimeout(talk, 150); } } else talk();
       } catch (e) { /* no voice available */ }
     };
     setTimeout(go, 900);
@@ -215,9 +226,10 @@ const Sound = {
     const p = fetch('/api/tts?q=' + encodeURIComponent(piece)).then((r) => { if (!r.ok) throw new Error('tts'); return r.blob(); }).then((b) => URL.createObjectURL(b));
     this._vc.set(piece, p); p.catch(() => this._vc.delete(piece)); return p;
   },
-  speakOnline(text) {
+  speakOnline(text, kind) {
+    if (kind !== 'pa' && this.isSpeaking()) return;   // ambient tip arriving while something else is already playing: skip it, don't chop the other line
     const parts = []; String(text).split('|').forEach((seg) => seg.split(/(?<=[.؟!،])\s+/).forEach((p) => { p = p.trim(); while (p.length > 170) { let i = p.lastIndexOf(' ', 170); if (i < 40) i = 170; parts.push(p.slice(0, i)); p = p.slice(i).trim(); } if (p) parts.push(p); }));
-    const id = this._sid = (this._sid || 0) + 1; if (this._au) { try { this._au.pause(); } catch (e) { /* */ } }
+    const id = this._sid = (this._sid || 0) + 1; if (kind === 'pa' && this._au) { try { this._au.pause(); } catch (e) { /* */ } }
     const vol = Math.min(1, this.vol('vVoice')), next = async (k) => {
       if (id !== this._sid || k >= parts.length || this.muted) return;
       let url = null; try { url = await this.voiceBlob(parts[k]); } catch (e) { /* not saved and no connection */ }
@@ -238,7 +250,7 @@ const Sound = {
     for (let k = 0; k < 2; k++) { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = 425; o.connect(g); o.start(t + k * 0.55); o.stop(t + k * 0.55 + 0.4); g.gain.setValueAtTime(0.16, t + k * 0.55); g.gain.setValueAtTime(0, t + k * 0.55 + 0.4); }
   },
   /* Settings: lets the player hear whether the device can speak Arabic. */
-  testVoice() { this.init(); this.speak('السادة الركاب، قطر قطارات مصر يصل بعد قليل. برجاء الابتعاد عن حافة الرصيف.'); return !!this.voice() || navigator.onLine; },
+  testVoice() { this.init(); this.speak('السادة الركاب، قطر قطارات مصر يصل بعد قليل. برجاء الابتعاد عن حافة الرصيف.', 'pa'); return !!this.voice() || navigator.onLine; },
 
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.8 * this.vol('vMaster'); if (m) { this._sid = (this._sid || 0) + 1; if (this._au) { try { this._au.pause(); } catch (e) { /* */ } } if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } }
 };

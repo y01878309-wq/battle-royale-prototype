@@ -11,7 +11,7 @@ const Commentary = {
     this._key = key; this.last = now;
     this.box.textContent = (kind === 'pa' ? '📢 ' : kind === 'radio' ? '📻 ' : '🎙️ ') + text.replace(/\|/g, ' '); this.box.className = 'caption ' + (kind || 'coach'); this.box.hidden = false;
     clearTimeout(this._t); this._t = setTimeout(() => { this.box.hidden = true; }, Math.min(9000, 2500 + text.length * 70));   // (a | in the text only marks where the voice is cut into pieces it can keep for offline play)
-    if (!Sound.muted) Sound.speak(text);
+    if (!Sound.muted) Sound.speak(text, kind);
   },
   /* Arabic-Indic digits, so the Arabic voice reads the number as a number. */
   ar(n) { return String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]); },
