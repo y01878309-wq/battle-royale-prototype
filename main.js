@@ -51,6 +51,92 @@
   window.addEventListener('offline', () => { if (started && online) Gate.show('النت اتقطع. سباق الأونلاين بيقف لحد ما يرجع.'); });
   window.addEventListener('online', () => { if (Gate.el && !Gate.el.hidden) Gate.retry(); });
 
+  /* ---- private "play with friends" rooms: a 4-digit code, the same Firebase Realtime Database that public online play
+     already uses (see net.js), just keyed by the code instead of the line id. A small lobby (its own DB node, separate
+     from the per-player race state Online writes) holds who's joined and the host's line choice while everyone waits,
+     then the host's "ابدأ" fans out a start signal every client in the lobby is listening for. ---- */
+  const Lobby = {
+    el: null, code: '', host: false, started: false, memberRef: null, metaRef: null, pendingRoom: null,
+    build() {
+      if (this.el) return this.el;
+      const d = document.createElement('div'); d.id = 'lobbyBox';
+      d.style.cssText = 'position:fixed;inset:0;z-index:410;background:radial-gradient(circle at 50% 30%,#23314f,#0b0f18 70%);display:grid;place-items:center;padding:16px';
+      d.innerHTML = '<div style="max-width:420px;width:100%;text-align:center;display:grid;gap:12px;color:#fff;font-family:inherit">'
+        + '<div style="font-size:48px">👥</div><h2 style="margin:0;font-size:26px;color:#f7c531">غرفة الأصحاب</h2>'
+        + '<p id="lbCode" style="font-size:40px;letter-spacing:10px;margin:0;font-weight:700"></p>'
+        + '<p id="lbHint" style="margin:0;color:#c9d3e6;font-size:15px"></p>'
+        + '<div id="lbList" style="background:rgba(255,255,255,.06);border-radius:12px;padding:10px;min-height:40px;font-size:15px;line-height:2"></div>'
+        + '<button id="lbStart" class="mbtn primary" type="button" hidden>▶ ابدأ الرحلة للجميع</button>'
+        + '<button id="lbLeave" class="mbtn" type="button">خروج</button></div>';
+      document.body.appendChild(d); this.el = d;
+      d.querySelector('#lbStart').onclick = () => this.triggerStart();
+      d.querySelector('#lbLeave').onclick = () => { this.leave(); ui.el.menu.hidden = false; };
+      return d;
+    },
+    code4() { return String(1000 + Math.floor(Math.random() * 9000)); },
+    async create(pname, lineId, trainId) {
+      if (!FB.ok || !FB.rt) { ui.toast('محتاج إنترنت عشان تعمل غرفة', 'bad', 3000); return false; }
+      const rt = FB.rt, SV = firebase.database.ServerValue;
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        const c = this.code4(), snap = await rt.ref('rooms/code-' + c + '/lobby_meta').once('value');
+        if (!snap.exists()) { code = c; break; }
+      }
+      if (!code) { ui.toast('مقدرتش ألاقي كود فاضي، جرّب تاني', 'bad', 3000); return false; }
+      this.code = code; this.host = true; this.started = false;
+      this.metaRef = rt.ref('rooms/code-' + code + '/lobby_meta');
+      this.memberRef = rt.ref('rooms/code-' + code + '/lobby/' + FB.uid);
+      await this.metaRef.set({ hostName: pname, line: lineId, train: trainId, start: 0, at: SV.TIMESTAMP });
+      this.metaRef.onDisconnect().remove();
+      await this.memberRef.set({ name: pname, t: SV.TIMESTAMP }); this.memberRef.onDisconnect().remove();
+      this.listen(); this.show(); return true;
+    },
+    async join(pname, code) {
+      if (!FB.ok || !FB.rt) { ui.toast('محتاج إنترنت عشان تدخل غرفة', 'bad', 3000); return false; }
+      if (!/^\d{4}$/.test(code)) { ui.toast('الكود 4 أرقام', 'bad', 2500); return false; }
+      const rt = FB.rt, SV = firebase.database.ServerValue;
+      const snap = await rt.ref('rooms/code-' + code + '/lobby_meta').once('value');
+      const meta = snap.val();
+      if (!meta) { ui.toast('الكود ده مش موجود. اتأكد منه مع صاحبك', 'bad', 3500); return false; }
+      if (meta.start) { ui.toast('الرحلة دي بدأت خلاص. اطلب كود جديد', 'bad', 3500); return false; }
+      this.code = code; this.host = false; this.started = false;
+      this.metaRef = rt.ref('rooms/code-' + code + '/lobby_meta');
+      this.memberRef = rt.ref('rooms/code-' + code + '/lobby/' + FB.uid);
+      await this.memberRef.set({ name: pname, t: SV.TIMESTAMP }); this.memberRef.onDisconnect().remove();
+      this.listen(); this.show(); return true;
+    },
+    listen() {
+      this.metaRef.on('value', (snap) => {
+        const v = snap.val(); if (!v) return;
+        const hint = this.el && this.el.querySelector('#lbHint'); if (hint) hint.textContent = (this.host ? 'ابعت الكود ده لصحابك عشان يدخلوا' : 'الخط: ' + ((LINES.find((l) => l.id === v.line) || {}).name || v.line)) ;
+        if (v.start && !this.started) { this.started = true; this.onStart(v); }
+      });
+      firebase.database().ref('rooms/code-' + this.code + '/lobby').on('value', (snap) => {
+        const v = snap.val() || {}, names = Object.values(v).map((p) => p && p.name).filter(Boolean);
+        const box = this.el && this.el.querySelector('#lbList'); if (box) box.innerHTML = names.length ? names.map((n) => '👤 ' + n.replace(/[&<>]/g, '')).join('<br>') : 'في انتظار اللاعبين…';
+      });
+    },
+    show() {
+      this.build(); ui.el.menu.hidden = true; this.el.hidden = false;
+      this.el.querySelector('#lbCode').textContent = this.code;
+      this.el.querySelector('#lbStart').hidden = !this.host;
+    },
+    triggerStart() { if (this.metaRef) this.metaRef.update({ start: firebase.database.ServerValue.TIMESTAMP }); },
+    /* Fires for every member of the lobby (host included) once the host's start signal lands: hide the lobby, lock the
+       line to the host's choice (so every device builds the same track), and hand off to the normal trip start. */
+    onStart(meta) {
+      try { if (this.memberRef) this.memberRef.remove(); } catch (e) { /* */ }
+      if (this.el) this.el.hidden = true;
+      this.pendingRoom = 'code-' + this.code;
+      const e = ui.el; e.optOnline.value = '1'; if (meta.line && LINES.some((l) => l.id === meta.line)) e.optLine.value = meta.line;
+      startGame();
+    },
+    leave() {
+      try { if (this.memberRef) { this.memberRef.off(); this.memberRef.remove(); } if (this.metaRef) { this.metaRef.off(); if (this.host) this.metaRef.remove(); } firebase.database().ref('rooms/code-' + this.code + '/lobby').off(); } catch (e) { /* */ }
+      this.code = ''; this.host = false; this.started = false; if (this.el) this.el.hidden = true;
+    }
+  };
+
   /* ---- junctions: the siding branches off before a station gap's crossing; the driver decides with the «تحويلة» button ---- */
   let jwant = null, jbtn = null;
   function planJunctions() {
@@ -113,8 +199,16 @@
     e.optLine.innerHTML = LINES.map((l) => `<option value="${l.id}">${l.name} (${l.stations.length} محطة)</option>`).join('');
     e.optTrain.innerHTML = TRAIN_TYPES.map((x) => `<option value="${x.id}">${x.name}</option>`).join('');
     const showDesc = () => refreshMenu();
-    const netToggle = () => document.querySelectorAll('.net-only').forEach((el) => { el.hidden = e.optOnline.value !== '1'; });
-    e.optOnline.addEventListener('change', netToggle);
+    const netToggle = () => { document.querySelectorAll('.net-only').forEach((el) => { el.hidden = e.optOnline.value !== '1'; }); e.roomRow.hidden = e.optOnline.value !== '1' || e.optRoomMode.value !== 'private'; };
+    e.optOnline.addEventListener('change', netToggle); e.optRoomMode.addEventListener('change', netToggle);
+    e.roomCreateBtn.addEventListener('click', async () => {
+      const pname = (Account.d && Account.d.name) || (e.optName.value || '').trim() || 'سواق'; e.roomCreateBtn.disabled = true;
+      await Lobby.create(pname, e.optLine.value, e.optTrain.value); e.roomCreateBtn.disabled = false;
+    });
+    e.roomJoinBtn.addEventListener('click', async () => {
+      const pname = (Account.d && Account.d.name) || (e.optName.value || '').trim() || 'سواق', code = (e.roomCodeIn.value || '').trim();
+      e.roomJoinBtn.disabled = true; await Lobby.join(pname, code); e.roomJoinBtn.disabled = false;
+    });
     try { const sv = JSON.parse(localStorage.getItem('qs-opts') || '{}'); if (sv.online) e.optOnline.value = sv.online; if (sv.name) e.optName.value = sv.name; } catch (err) { /* no storage */ }
     netToggle();
     e.optTrain.addEventListener('change', showDesc);
@@ -210,9 +304,11 @@
     let netNote = wantOnline && !FB.ok ? 'اللعب أونلاين محتاج إنترنت. هلعب لوحدي دلوقتي' : '';
     if (online) {
       U.setProgress(0.95, 'بتتصل بالسيرفر…'); net = new Online(scene, track, game); net.onEvent = onNet;
-      if (!(await net.connect({ name: pname, line: line.id, type: type.id }))) { net.close(); net = null; netNote = 'مقدرتش أتصل. هلعب لوحدي'; }
-      else netNote = 'دخلت الأونلاين. القطارات التانية على نفس الخط هتظهر قدامك';
+      const joinArgs = { name: pname, line: line.id, type: type.id }; if (Lobby.pendingRoom) joinArgs.room = Lobby.pendingRoom;
+      if (!(await net.connect(joinArgs))) { net.close(); net = null; netNote = 'مقدرتش أتصل. هلعب لوحدي'; }
+      else netNote = Lobby.pendingRoom ? 'دخلت غرفة الأصحاب. اللي معاك بالكود هيظهروا قدامك' : 'دخلت الأونلاين. القطارات التانية على نفس الخط هتظهر قدامك';
     }
+    Lobby.pendingRoom = null;
     renderer.compile(scene, camera);
     U.setProgress(1, 'جاهز');
     e.loading.hidden = true; e.hud.hidden = false; started = true;

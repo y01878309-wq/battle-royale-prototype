@@ -19,7 +19,7 @@ class Online {
     const to = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
     try {
       const rt = FB.rt, SV = firebase.database.ServerValue;
-      this.room = rt.ref('rooms/' + join.line); this.me = this.room.child(FB.uid); this.SV = SV; this.id = FB.uid; this.seen = new Map(); this.offset = 0;
+      this.room = rt.ref('rooms/' + (join.room || join.line)); this.me = this.room.child(FB.uid); this.SV = SV; this.id = FB.uid; this.seen = new Map(); this.offset = 0;
       rt.ref('.info/serverTimeOffset').on('value', (s) => { this.offset = s.val() || 0; });
       this.me.onDisconnect().remove();
       await to(this.me.set({ name: join.name, type: join.type, s: 0, v: 0, L: 200, derail: false, dt: 0, doors: 0, h: 0, t: SV.TIMESTAMP }), 7000);

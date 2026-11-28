@@ -13,6 +13,7 @@ class UI {
       notches: $('notches'), brakeFill: $('brakeFill'), doorState: $('doorState'), nextName: $('nextName'), nextDist: $('nextDist'), nextLabel: $('nextLabel'),
       score: $('score'), clock: $('clock'), camBtn: $('camBtn'), paxCamBtn: $('paxCamBtn'), muteBtn: $('muteBtn'), helpBtn: $('helpBtn'), helpClose: $('helpClose'),
       startBtn: $('startBtn'), againBtn: $('againBtn'), optLine: $('optLine'), optTrain: $('optTrain'), optTime: $('optTime'), optQuality: $('optQuality'), optOnline: $('optOnline'), optName: $('optName'), optServer: $('optServer'), netBox: $('netBox'), trainDesc: $('trainDesc'),
+      optRoomMode: $('optRoomMode'), roomRow: $('roomRow'), roomCreateBtn: $('roomCreateBtn'), roomCodeIn: $('roomCodeIn'), roomJoinBtn: $('roomJoinBtn'),
       btnUp: $('btnUp'), btnDown: $('btnDown'), btnBrake: $('btnBrake'), btnHorn: $('btnHorn'), btnDoor: $('btnDoor'), btnEmerg: $('btnEmerg'),
       resTable: $('resTable'), resGrade: $('resGrade'), resTitle: $('resTitle'), resEyebrow: $('resEyebrow')
     };

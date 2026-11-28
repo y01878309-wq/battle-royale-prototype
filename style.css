@@ -114,6 +114,9 @@ button.primary:hover{filter:brightness(1.08)}
 /* online */
 .opts input{background:#1d1812;color:var(--ink,#f1e7d0);border:1px solid #4a3d2c;border-radius:8px;padding:10px 12px;font:500 16px var(--display);min-width:0;width:100%}
 .opts .net-only[hidden]{display:none}
+.room-row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px}
+.room-row input{flex:1;min-width:150px;text-align:center;letter-spacing:4px;font-size:20px}
+.room-or{color:var(--dim);font-size:13px}
 .netbox{position:absolute;top:max(64px,calc(env(safe-area-inset-top,0px) + 58px));right:10px;background:var(--panel);border:1px solid #4a3d2c;padding:6px 10px;font:500 14px var(--display);line-height:1.5;pointer-events:none;max-width:44vw}
 .netbox b{color:var(--amber)}
 .netbox.warn{border-color:var(--red);color:#ffb3a3}

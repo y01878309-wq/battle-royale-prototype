@@ -61,6 +61,17 @@
       </select>
       <label for="optName" class="net-only">اسمك</label>
       <input id="optName" class="net-only" maxlength="16" placeholder="سواق" autocomplete="off">
+      <label for="optRoomMode" class="net-only">مع مين؟</label>
+      <select id="optRoomMode" class="net-only">
+        <option value="public" selected>أي حد على نفس الخط</option>
+        <option value="private">أصحابي بس (بكود)</option>
+      </select>
+      <div class="net-only room-row" id="roomRow" hidden>
+        <button id="roomCreateBtn" type="button" class="mbtn">أنشئ غرفة وهاخد كود</button>
+        <span class="room-or">أو</span>
+        <input id="roomCodeIn" inputmode="numeric" maxlength="4" placeholder="اكتب كود مكوّن من 4 أرقام" autocomplete="off">
+        <button id="roomJoinBtn" type="button" class="mbtn">ادخل بالكود</button>
+      </div>
       <input id="optServer" type="hidden">
     </div>
     <p class="note">المسافات بين المحطات مضغوطة عشان الرحلة تبقى ممكنة في اللعب. أسماء المحطات والمسافات تقريبية.</p>
