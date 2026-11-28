@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tahoma,Arial,sans-serif;padding:14px 14px 60px;max-width:720px;margin-inline:auto}
 h1{font-size:22px;margin:6px 0 14px}
-.prow{display:grid;grid-template-columns:1fr 110px 90px;gap:6px;align-items:center;margin:4px 0;font-size:14px}.prack{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:5px;margin:4px 0}.prack input,.prow input,.prow select{width:100%;min-width:0}.pstk,.putr{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0;padding:6px;background:rgba(255,255,255,.04);border-radius:8px}.pstk input:not([type]),.putr input:not([type]){flex:1;min-width:90px}.imgbtn{background:#2a6fdb;color:#fff;padding:6px 10px;border-radius:8px;font-size:13px}.putr label{font-size:12px}h3{font-size:15px;color:var(--gold);margin:14px 0 4px}h2{font-size:17px;margin:0 0 10px;color:var(--gold)}
+.prow{display:grid;grid-template-columns:1fr 110px 90px auto;gap:6px;align-items:center;margin:4px 0;font-size:14px}.prow.hid{opacity:.5}.prow .hidewrap{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}.prow .hidewrap input{width:auto}.prack{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:5px;margin:4px 0}.prack input,.prow input,.prow select{width:100%;min-width:0}.pstk,.putr{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0;padding:6px;background:rgba(255,255,255,.04);border-radius:8px}.pstk input:not([type]),.putr input:not([type]){flex:1;min-width:90px}.imgbtn{background:#2a6fdb;color:#fff;padding:6px 10px;border-radius:8px;font-size:13px}.putr label{font-size:12px}h3{font-size:15px;color:var(--gold);margin:14px 0 4px}h2{font-size:17px;margin:0 0 10px;color:var(--gold)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 label{display:block;color:var(--dim);font-size:14px;margin:8px 0 4px}
 input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1017;color:var(--ink);font:inherit}
@@ -217,11 +217,12 @@ $('btnLoadPrices').onclick = async () => {
     const c = await db.collection('config').doc('catalog').get(), sh = await db.collection('config').doc('shop').get();
     curCat = c.exists ? c.data() : { prices: {}, gems: {}, rewards: {} }; curCat.prices = curCat.prices || {}; curCat.gems = curCat.gems || {}; curCat.rewards = curCat.rewards || {};
     curShop = sh.exists ? sh.data() : { packs: (window.QS_PAY && window.QS_PAY.packs) || [] };
-    const row = (key, name, price, gem) => `<div class="prow" data-k="${esc(key)}"><span>${esc(name)}</span><select><option value="c"${gem ? '' : ' selected'}>🪙 جنيه</option><option value="g"${gem ? ' selected' : ''}>💎 ماسة</option></select><input inputmode="numeric" dir="ltr" value="${gem || price || 0}"></div>`;
-    let h = '<h3>القطارات والمترو</h3>';
-    for (const t of TRAIN_TYPES) { const k = 'train:' + t.id, g = curCat.gems[k] > 0 ? curCat.gems[k] : (k in curCat.prices ? 0 : (t.gems || 0)), p = k in curCat.prices ? curCat.prices[k] : (t.price || 0); h += row(k, t.name.replace('💎 ', ''), p, g); }
+    const hiddenSet = new Set(curShop.hidden || []);
+    const row = (key, name, price, gem, hideable) => `<div class="prow${hideable && hiddenSet.has(key) ? ' hid' : ''}" data-k="${esc(key)}"><span>${esc(name)}</span><select><option value="c"${gem ? '' : ' selected'}>🪙 جنيه</option><option value="g"${gem ? ' selected' : ''}>💎 ماسة</option></select><input inputmode="numeric" dir="ltr" value="${gem || price || 0}">${hideable ? `<label class="hidewrap"><input type="checkbox" class="hidechk"${hiddenSet.has(key) ? ' checked' : ''}> مخفي</label>` : '<span></span>'}</div>`;
+    let h = '<h3>القطارات والمترو</h3><p class="dim">علّم «مخفي» عشان تشيل أي قطر من المتجر وقايمة الاختيار خالص (من غير ما تمسحه من الكود).</p>';
+    for (const t of TRAIN_TYPES) { const k = 'train:' + t.id, g = curCat.gems[k] > 0 ? curCat.gems[k] : (k in curCat.prices ? 0 : (t.gems || 0)), p = k in curCat.prices ? curCat.prices[k] : (t.price || 0); h += row(k, t.name.replace('💎 ', ''), p, g, true); }
     h += '<h3>الكبائن</h3>';
-    for (const t of CABS) { const k = 'cab:' + t.id, g = curCat.gems[k] > 0 ? curCat.gems[k] : (k in curCat.prices ? 0 : (t.gems || 0)), p = k in curCat.prices ? curCat.prices[k] : (t.price || 0); h += row(k, t.emoji + ' ' + t.name, p, g); }
+    for (const t of CABS) { const k = 'cab:' + t.id, g = curCat.gems[k] > 0 ? curCat.gems[k] : (k in curCat.prices ? 0 : (t.gems || 0)), p = k in curCat.prices ? curCat.prices[k] : (t.price || 0); h += row(k, t.emoji + ' ' + t.name, p, g, true); }
     h += '<h3>الملصقات</h3>';
     const extra = curShop.stickers || [], extraIds = new Set(extra.map((x) => x.id));
     for (const t of STICKERS.filter((x) => !extraIds.has(x.id))) { const k = 'sticker:' + t.id; h += row(k, t.emoji + ' ' + t.name, k in curCat.prices ? curCat.prices[k] : t.price, 0); }
@@ -249,8 +250,9 @@ $('btnSavePrices').onclick = async () => {
     const packs = []; document.querySelectorAll('#priceBox .prack').forEach((r) => { const i = r.querySelectorAll('input'), name = i[0].value.trim(), gems = parseInt(i[1].value, 10) || 0, coins = parseInt(i[2].value, 10) || 0, egp = parseInt(i[3].value, 10) || 0; if (name && (gems || coins) && egp) packs.push(gems ? { name, gems, egp } : { name, coins, egp }); });
     const stickers = []; document.querySelectorAll('#priceBox .pstk').forEach((r) => { const i = r.querySelectorAll('input'), name = i[1].value.trim(); if (!name) return; const v = Math.max(0, parseInt(i[2].value, 10) || 0), g = r.querySelector('select').value === 'g', k = 'sticker:' + r.dataset.id; const im = r.querySelector('.stkimg'); stickers.push({ id: r.dataset.id, emoji: i[0].value.trim() || '⭐', name, img: (im && im.getAttribute('src')) || '' }); if (g && v > 0) cat.gems[k] = v; else cat.prices[k] = v; });
     const trains = []; document.querySelectorAll('#priceBox .putr').forEach((r) => { const name = r.querySelector('input:not([type])').value.trim(); if (!name) return; const v = Math.max(0, parseInt(r.querySelector('.uprice').value, 10) || 0), k = 'train:' + r.dataset.id; trains.push({ id: r.dataset.id, base: r.querySelector('.ubase').value, name, top: r.querySelector('.utop').value, low: r.querySelector('.ulow').value }); if (r.querySelector('.ucur').value === 'g' && v > 0) cat.gems[k] = v; else cat.prices[k] = v; });
-    await db.collection('config').doc('catalog').set(cat); await db.collection('config').doc('shop').set({ packs, stickers, trains });
-    log('اتحفظت الأسعار ✔\n' + Object.keys(cat.prices).length + ' سعر بالجنيه · ' + Object.keys(cat.gems).length + ' سعر بالماس · ' + packs.length + ' باكدج', 'ok');
+    const hidden = []; document.querySelectorAll('#priceBox .prow[data-k] .hidechk:checked').forEach((c) => hidden.push(c.closest('.prow').dataset.k));
+    await db.collection('config').doc('catalog').set(cat); await db.collection('config').doc('shop').set({ packs, stickers, trains, hidden });
+    log('اتحفظت الأسعار ✔\n' + Object.keys(cat.prices).length + ' سعر بالجنيه · ' + Object.keys(cat.gems).length + ' سعر بالماس · ' + packs.length + ' باكدج' + (hidden.length ? ' · ' + hidden.length + ' مخفي' : ''), 'ok');
   } catch (e) { log('فشل الحفظ: ' + why(e), 'bad'); }
 };
 

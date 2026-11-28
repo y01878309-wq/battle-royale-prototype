@@ -29,6 +29,16 @@ const Account = {
       if (Array.isArray(sd.trains)) for (const x of sd.trains) { const b = x && TRAIN_TYPES.find((t) => t.id === x.base); if (!b || !x.id || !x.name || TRAIN_TYPES.some((t) => t.id === x.id)) continue; const hx = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : d;
         const n = JSON.parse(JSON.stringify(b)); n.snd = b.snd; n.id = String(x.id); n.name = String(x.name); n.price = 0; n.gems = 0; n.custom = true; n.loco.top = hx(x.top, b.loco.top); n.loco.low = hx(x.low, b.loco.low); if (n.coach) n.coach.band = n.loco.top; TRAIN_TYPES.push(n); }
       }
+      // trains/cabs the owner hid from the admin page ("مخفي"): remove them from the live lists so they vanish from the store and the picker.
+      // Arrays are filtered in place (never reassigned) since other modules hold a reference to the same TRAIN_TYPES/CABS array.
+      // Guarded so the owner can never accidentally hide every train or every cab.
+      if (Array.isArray(sd.hidden) && sd.hidden.length) {
+        const hid = new Set(sd.hidden);
+        for (const [list, kind] of [[TRAIN_TYPES, 'train'], [CABS, 'cab']]) {
+          const keep = list.filter((t) => !hid.has(kind + ':' + t.id));
+          if (keep.length) { list.length = 0; list.push(...keep); }
+        }
+      }
       const c = await this.col('config').doc('catalog').get();
       if (c.exists) {
         const d = c.data(), pr = d.prices || {}, gm = d.gems || {};

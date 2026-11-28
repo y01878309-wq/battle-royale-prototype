@@ -137,6 +137,10 @@
     t('homeBtn').onclick = () => location.reload();
     const hasAcct = await Account.init();
     await Account.applyCatalog();
+    // the admin may have hidden the train the player had last selected, or added a custom one after the dropdown was first
+    // built: rebuild it from the (now final) TRAIN_TYPES list and fall back to the first train if the old choice is gone
+    { const keep = e.optTrain.value; e.optTrain.innerHTML = TRAIN_TYPES.map((x) => `<option value="${x.id}">${x.name}</option>`).join('');
+      e.optTrain.value = keep; if (e.optTrain.value !== keep && TRAIN_TYPES[0]) e.optTrain.value = TRAIN_TYPES[0].id; }
     refreshMenu(); Hub.show('home');
     try { Account.compBox(); } catch (e) { /* */ }
     splash(() => {
