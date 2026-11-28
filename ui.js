@@ -11,7 +11,7 @@ class UI {
       menu: $('menu'), hud: $('hud'), result: $('result'), pause: $('pause'), loading: $('loading'), toast: $('toast'), help: $('help'),
       speedNum: $('speedNum'), speedBar: $('speedBar'), limitMark: $('limitMark'), limitNum: $('limitNum'), limitSign: $('limitSign'),
       notches: $('notches'), brakeFill: $('brakeFill'), doorState: $('doorState'), nextName: $('nextName'), nextDist: $('nextDist'), nextLabel: $('nextLabel'),
-      score: $('score'), clock: $('clock'), camBtn: $('camBtn'), muteBtn: $('muteBtn'), helpBtn: $('helpBtn'), helpClose: $('helpClose'),
+      score: $('score'), clock: $('clock'), camBtn: $('camBtn'), paxCamBtn: $('paxCamBtn'), muteBtn: $('muteBtn'), helpBtn: $('helpBtn'), helpClose: $('helpClose'),
       startBtn: $('startBtn'), againBtn: $('againBtn'), optLine: $('optLine'), optTrain: $('optTrain'), optTime: $('optTime'), optQuality: $('optQuality'), optOnline: $('optOnline'), optName: $('optName'), optServer: $('optServer'), netBox: $('netBox'), trainDesc: $('trainDesc'),
       btnUp: $('btnUp'), btnDown: $('btnDown'), btnBrake: $('btnBrake'), btnHorn: $('btnHorn'), btnDoor: $('btnDoor'), btnEmerg: $('btnEmerg'),
       resTable: $('resTable'), resGrade: $('resGrade'), resTitle: $('resTitle'), resEyebrow: $('resEyebrow')
@@ -82,6 +82,7 @@ class UI {
     e.btnDown.addEventListener('click', () => this.setNotch(I.notch - 1));
     this.notchEls.forEach((n, i) => n.addEventListener('click', () => this.setNotch(I.notch === i + 1 ? i : i + 1)));
     e.camBtn.addEventListener('click', () => H.camera && H.camera());
+    e.paxCamBtn.addEventListener('click', () => H.paxCam && H.paxCam());
     e.muteBtn.addEventListener('click', () => H.mute && H.mute());
     e.helpBtn.addEventListener('click', () => this.toggleHelp());
     e.helpClose.addEventListener('click', () => this.toggleHelp());
@@ -94,27 +95,47 @@ class UI {
   cycleHud() { this.hudMode = this.hudMode ? 0 : 1; try { localStorage.setItem('qs-hud', String(this.hudMode)); } catch (e) { /* */ } this.applyHud(); }
   applyHud() { this.el.hud.classList.toggle('rh-off', this.hudMode === 1); }
 
-  drawDial(h) {
-    const c = this.rh.rhDial, g = c.getContext('2d'), W = c.width, R = W / 2 - 8, a0 = 0.75 * Math.PI, sweep = 1.5 * Math.PI, vmax = 160;
-    g.clearRect(0, 0, W, W); g.save(); g.translate(W / 2, W / 2);
+  /* The gauge face (rim, gradient, red zone, ticks, labels) never changes while playing, so it's painted once onto an
+     offscreen canvas and just blitted every frame; only the needle and the digital number are redrawn live. This avoids
+     rebuilding a radial gradient and redrawing ~20 tick marks + text 60 times a second, which was a real stutter source
+     on weaker phones. */
+  dialFace(W) {
+    if (this._dialFace && this._dialFace.width === W) return this._dialFace;
+    const R = W / 2 - 8, a0 = 0.75 * Math.PI, sweep = 1.5 * Math.PI, vmax = 160;
+    const oc = document.createElement('canvas'); oc.width = oc.height = W; const g = oc.getContext('2d');
+    g.save(); g.translate(W / 2, W / 2);
     const gr = g.createRadialGradient(0, 0, 10, 0, 0, R); gr.addColorStop(0, '#6a6e72'); gr.addColorStop(1, '#3d4044');
     g.beginPath(); g.arc(0, 0, R, 0, 7); g.fillStyle = '#d8dadc'; g.fill(); g.beginPath(); g.arc(0, 0, R - 9, 0, 7); g.fillStyle = gr; g.fill();
     g.beginPath(); g.arc(0, 0, R - 22, a0 + sweep * 120 / vmax, a0 + sweep, false); g.strokeStyle = '#e24a3a'; g.lineWidth = 9; g.stroke();
     g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.font = '600 24px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let v = 0; v <= vmax; v += 10) { const a = a0 + sweep * v / vmax, big = v % 20 === 0, r1 = R - 12, r2 = R - (big ? 28 : 20); g.lineWidth = big ? 3 : 1.5; g.beginPath(); g.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); g.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); g.stroke(); if (big) g.fillText(v, Math.cos(a) * (R - 48), Math.sin(a) * (R - 48)); }
-    const a = a0 + sweep * Math.min(1, h.kmh / vmax); g.strokeStyle = '#ff5a3c'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * (R - 26), Math.sin(a) * (R - 26)); g.stroke();
     g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fillStyle = '#aaa'; g.fill();
     g.fillStyle = '#f0b43a'; g.font = '700 26px sans-serif'; g.fillText('السرعة', 0, R * 0.38); g.fillStyle = '#ddd'; g.font = '16px sans-serif'; g.fillText('كم/ساعة', 0, R * 0.38 + 24);
-    g.fillStyle = '#fff'; g.font = '700 62px sans-serif'; g.fillText(Math.round(h.kmh), 0, R * 0.38 + 66);
+    g.restore();
+    this._dialFace = oc; return oc;
+  }
+  drawDial(h) {
+    const c = this.rh.rhDial, g = c.getContext('2d'), W = c.width, R = W / 2 - 8, a0 = 0.75 * Math.PI, sweep = 1.5 * Math.PI, vmax = 160;
+    g.clearRect(0, 0, W, W); g.drawImage(this.dialFace(W), 0, 0); g.save(); g.translate(W / 2, W / 2);
+    const a = a0 + sweep * Math.min(1, h.kmh / vmax); g.strokeStyle = '#ff5a3c'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * (R - 26), Math.sin(a) * (R - 26)); g.stroke();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 62px sans-serif'; g.fillText(Math.round(h.kmh), 0, R * 0.38 + 66);
     g.restore();
   }
 
-  drawBrake(b) {
-    const c = this.rh.rhBrakeDial, g = c.getContext('2d'), W = c.width, H = c.height; g.clearRect(0, 0, W, H); g.save(); g.translate(W / 2, H - 14);
-    const R = 112; g.beginPath(); g.arc(0, 0, R, Math.PI, 2 * Math.PI); g.closePath(); g.fillStyle = '#4a4d51'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#cfd1d3'; g.stroke();
+  /* Same idea for the brake dial: the housing, coloured zones and pin are static; only the needle rotates. */
+  brakeFace(W, H) {
+    if (this._brakeFace && this._brakeFace.width === W) return this._brakeFace;
+    const R = 112; const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const g = oc.getContext('2d');
+    g.save(); g.translate(W / 2, H - 14);
+    g.beginPath(); g.arc(0, 0, R, Math.PI, 2 * Math.PI); g.closePath(); g.fillStyle = '#4a4d51'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#cfd1d3'; g.stroke();
     const col = ['#58c26a', '#e8c63a', '#e24a3a']; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, 0, R - 14, Math.PI + i * Math.PI / 3, Math.PI + (i + 1) * Math.PI / 3); g.strokeStyle = col[i]; g.lineWidth = 8; g.stroke(); }
-    const a = Math.PI + Math.PI * (0.08 + 0.84 * b); g.strokeStyle = '#eee'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * (R - 22), Math.sin(a) * (R - 22)); g.stroke();
-    g.beginPath(); g.arc(Math.cos(a) * (R - 22), Math.sin(a) * (R - 22), 12, 0, 7); g.fillStyle = '#d33'; g.fill(); g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fillStyle = '#e8d9a0'; g.fill(); g.restore();
+    g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fillStyle = '#e8d9a0'; g.fill(); g.restore();
+    this._brakeFace = oc; return oc;
+  }
+  drawBrake(b) {
+    const c = this.rh.rhBrakeDial, g = c.getContext('2d'), W = c.width, H = c.height; g.clearRect(0, 0, W, H); g.drawImage(this.brakeFace(W, H), 0, 0); g.save(); g.translate(W / 2, H - 14);
+    const R = 112, a = Math.PI + Math.PI * (0.08 + 0.84 * b); g.strokeStyle = '#eee'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * (R - 22), Math.sin(a) * (R - 22)); g.stroke();
+    g.beginPath(); g.arc(Math.cos(a) * (R - 22), Math.sin(a) * (R - 22), 12, 0, 7); g.fillStyle = '#d33'; g.fill(); g.restore();
   }
 
   toggleHelp() { this.el.help.hidden = !this.el.help.hidden; }

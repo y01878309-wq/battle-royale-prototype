@@ -147,7 +147,7 @@
     });
     e.optTrain.addEventListener('change', () => { try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'); s.train = e.optTrain.value; localStorage.setItem('qs-opts', JSON.stringify(s)); } catch (err) { /* */ } });
     ui.on({
-      start: startGame, restart: restart, camera: (i) => cycleCamera(i), resetCam: () => resetCam(), pause: togglePause, autoPause: () => { if (started && !paused) togglePause(); },
+      start: startGame, restart: restart, camera: (i) => cycleCamera(i), paxCam: () => togglePaxCam(), resetCam: () => resetCam(), pause: togglePause, autoPause: () => { if (started && !paused) togglePause(); },
       mute: () => { Sound.setMuted(!Sound.muted); ui.setMuteLabel(Sound.muted); },
       cabLight: (v) => { Settings.d.cabLight = v; if (Settings.save) Settings.save(); train.setCabLight(v); },
       doors: () => { if (game && game.toggleDoors()) ui.toast(game.doorWant ? 'فتح الأبواب' : 'قفل الأبواب', '', 1200); else ui.toast('الأبواب بتتفتح وانت واقف في المحطة بس', '', 1800); },
@@ -174,7 +174,7 @@
     renderer.setPixelRatio(Settings.pixelRatio());
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.shadowMap.enabled = S.shadows > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = S.shadows > 0; renderer.shadowMap.type = S.shadows >= 2 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;   // the soft (blurred) shadow filter is noticeably heavier on weak GPUs; only use it at the higher quality presets
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.3, 9000);
     window.addEventListener('resize', onResize); bindPointer(renderer.domElement);
@@ -306,6 +306,15 @@
   const DEFAULT = { cab: [0, 0], inside: [0, -0.05], inside2: [0, -0.05], chase: [0, 0.24], top: [0, 1.15], front: [0.15, 0.12], side: [0, 0] };
   function resetCam() { const d = DEFAULT[CAMERAS[camIdx][0]]; cam.yaw = d[0]; cam.pitch = d[1]; cam.zoom = 1; }
   function cycleCamera(i) { applyCamera(typeof i === 'number' ? i : (camIdx + 1) % CAMERAS.length); }
+  /* Standalone "passenger camera" button: jumps straight to the passenger-cabin view, and jumps back to whatever
+     camera was active before if pressed again, instead of making the player cycle through every view to reach it. */
+  let paxPrevCam = 0;
+  function togglePaxCam() {
+    const paxIdx = CAMERAS.findIndex((c) => c[0] === 'inside');
+    if (paxIdx < 0) return;
+    if (camIdx === paxIdx) applyCamera(paxPrevCam);
+    else { paxPrevCam = camIdx; applyCamera(paxIdx); }
+  }
   function applyCamera(i) {
     camIdx = U.clamp(i, 0, CAMERAS.length - 1); const k = CAMERAS[camIdx][0];
     train.setCabView(k === 'cab'); train.setInside(k === 'inside' || k === 'inside2'); ui.setCamLabel(CAMERAS[camIdx][1]); baseFov = k === 'cab' ? 70 : 60; resetCam(); sideS = -1e9;
