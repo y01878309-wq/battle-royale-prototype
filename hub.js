@@ -490,7 +490,8 @@ const SetUI = {
     let c = this.card(m, L('حقوق النشر والطباعة', 'Copyright'), '©');
     row(c, this.esc(T('name')), this.esc(T('made')));
     row(c, this.esc(T('rightsHead')), this.esc(T('rights')));
-    { const e = this.card(m, L('تعديل الكتابات', 'Edit the texts'), '✏️'); this.note(e, L('غيّر أي كتابة من اللي فوق. اللي بتكتبه بيتحفظ على الجهاز. سيب الخانة فاضية عشان ترجع للأصلي.', 'Edit any text above. Leave a box empty to restore the original.'));
+    // صاحب اللعبة بس (الجهاز اللي اتفتحت فيه اللعبة مرة بـ ?admin=1) هو اللي يشوف محرر الكتابات ده. أي لاعب تاني مايشوفوش خالص.
+    if (Settings.adminPass()) { const e = this.card(m, L('تعديل الكتابات', 'Edit the texts'), '✏️'); this.note(e, L('غيّر أي كتابة من اللي فوق. اللي بتكتبه بيتحفظ على جهازك بس. سيب الخانة فاضية عشان ترجع للأصلي.', 'Edit any text above. Leave a box empty to restore the original.'));
       for (const [k, lab, def] of TX) {
         const w = Menu.el('div', 'set-row', `<span><b>${lab}</b></span>`), inp = document.createElement('textarea'); inp.rows = 2; inp.value = (Settings.d.texts || {})[k] || ''; inp.placeholder = def; inp.style.cssText = 'width:100%;margin-top:6px;border-radius:10px;border:1px solid #556;background:#10151c;color:#fff;padding:8px;font:inherit';
         inp.addEventListener('change', () => { const t = Object.assign({}, Settings.d.texts || {}); t[k] = inp.value.trim(); Settings.set('texts', t); this.render(); });

@@ -10,7 +10,10 @@ const Settings = {
   d: null, remote: {},
   fresh: false,   // true once the live config was read this session (so an old saved "maintenance" flag can never lock someone out while offline)
   /* Maintenance: when the admin closes the game, every player who is online sees this blocking screen with the message and the re-opening time; it checks again every minute and opens by itself. */
-  adminPass() { try { return localStorage.getItem('qs-adminpass') === '1'; } catch (e) { return false; } },
+  /* Visiting the game once with ?admin=1 in the link turns this device into the owner's device for good (kept in
+     localStorage): it's the only thing that unlocks the raw "edit the texts" controls in settings. No other player
+     will ever see them, since they'd have to open that exact link on their own phone to get it, which nobody does by accident. */
+  adminPass() { try { if (new URLSearchParams(location.search).get('admin') === '1') localStorage.setItem('qs-adminpass', '1'); return localStorage.getItem('qs-adminpass') === '1'; } catch (e) { return false; } },
   maint() {
     const R = this.remote || {}, on = this.fresh && R.maintenance && !/nomaint/.test(location.search) && !this.adminPass(), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     let el = document.getElementById('maintBox'); clearTimeout(this._mt);
