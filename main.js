@@ -206,7 +206,8 @@
       await Lobby.create(pname, e.optLine.value, e.optTrain.value); e.roomCreateBtn.disabled = false;
     });
     e.roomJoinBtn.addEventListener('click', async () => {
-      const pname = (Account.d && Account.d.name) || (e.optName.value || '').trim() || 'سواق', code = (e.roomCodeIn.value || '').trim();
+      // an Arabic keyboard's number row often types ٠١٢٣٤٥٦٧٨٩, which is a different character to the game's own 0-9 codes
+      const pname = (Account.d && Account.d.name) || (e.optName.value || '').trim() || 'سواق', code = (e.roomCodeIn.value || '').trim().replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
       e.roomJoinBtn.disabled = true; await Lobby.join(pname, code); e.roomJoinBtn.disabled = false;
     });
     try { const sv = JSON.parse(localStorage.getItem('qs-opts') || '{}'); if (sv.online) e.optOnline.value = sv.online; if (sv.name) e.optName.value = sv.name; } catch (err) { /* no storage */ }
@@ -442,7 +443,10 @@
       if (Math.abs(dx * f.fwd.x + dz * f.fwd.z) > st.pl / 2 + 120 || Math.abs(dx * f.right.x + dz * f.right.z) > 120) continue;
       occDir.copy(want).sub(tgt); const dd = occDir.length(); if (dd < 0.01) break; occDir.multiplyScalar(1 / dd);
       occRay.set(tgt, occDir); occRay.far = dd; const hit = occRay.intersectObjects(st.occ, false);
-      if (hit.length) { const k = Math.max(3, hit[0].distance - 0.7); want.copy(tgt).addScaledVector(occDir, k); }
+      // pull in only as far as this view's own distance allows: a floor of "3" made sense for the close chase cam but was
+      // dragging the far top/front views in to just a few units from the train (right against a sign or canopy post) any
+      // time a station roof blocked the line of sight, which is what made them look "broken" near stations
+      if (hit.length) { const floorD = Math.max(dist * 0.3, hit[0].distance - 0.7); want.copy(tgt).addScaledVector(occDir, floorD); }
       break;
     }
     // smooth the offset from the train (not the world position), so the camera can never lag behind or drift away from a fast train

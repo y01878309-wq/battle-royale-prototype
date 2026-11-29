@@ -5,11 +5,11 @@
 #hubUi{position:absolute;inset:0;overflow:hidden;
   padding:max(1.2vh,env(safe-area-inset-top,0px)) max(1.5vw,env(safe-area-inset-right,0px)) max(1.2vh,env(safe-area-inset-bottom,0px)) max(1.5vw,env(safe-area-inset-left,0px))}
 #hubUi button{font-family:inherit;color:inherit;cursor:pointer}
-/* A small bimetallic coin (gold ring + silver disc) with a pyramid-and-sun mark, like the real Egyptian 1-pound coin,
-   instead of a plain circle with the letter "ج" that didn't read as distinctly Egyptian. */
-.coin{display:inline-flex;align-items:center;justify-content:center;position:relative;width:3.6vh;height:3.6vh;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f5f5f6,#d6d6db 55%,#a3a3aa);border:.32vh solid #d9a336;box-shadow:inset 0 0 0 .22vh #ffe9a6;vertical-align:middle;line-height:1}
-.coin::before{content:"";width:0;height:0;border-left:.95vh solid transparent;border-right:.95vh solid transparent;border-bottom:1.5vh solid #b8860b}
-.coin::after{content:"";position:absolute;top:21%;left:50%;transform:translateX(-50%);width:.55vh;height:.55vh;border-radius:50%;background:#b8860b}
+/* A small banknote (green, bordered, rectangular) with a pyramid-and-sun mark, like the real Egyptian pound notes,
+   instead of a plain gold circle with the letter "ج" or a coin that didn't read as "money" at this small size. */
+.coin{display:inline-flex;align-items:center;justify-content:center;position:relative;width:5vh;height:3.2vh;border-radius:.35vh;background:linear-gradient(135deg,#eaf5e6,#cfe6cf 45%,#a3d2a6);border:.16vh solid #2e6b3a;box-shadow:inset 0 0 0 .28vh rgba(255,255,255,.6),inset 0 0 0 .4vh rgba(46,107,58,.5);vertical-align:middle;line-height:1}
+.coin::before{content:"";width:0;height:0;border-left:.8vh solid transparent;border-right:.8vh solid transparent;border-bottom:1.25vh solid #b8860b;opacity:.9}
+.coin::after{content:"";position:absolute;top:17%;left:50%;transform:translateX(-50%);width:.42vh;height:.42vh;border-radius:50%;background:#b8860b}
 
 /* ---- home (physical left/right so the layout is the same in both languages) ---- */
 .hb{position:absolute;inset:0;background:linear-gradient(270deg,rgba(8,10,16,.6) 0%,rgba(8,10,16,0) 38%),linear-gradient(0deg,rgba(8,10,16,.55),rgba(8,10,16,0) 38%)}

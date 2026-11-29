@@ -142,6 +142,10 @@ section[hidden]{display:none}textarea{width:100%;padding:11px 12px;border-radius
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id), out = $('out');
+/* Phones in Arabic often type digits as ٠١٢٣٤٥٦٧٨٩ (or Persian ۰۱۲۳۴۵۶۷۸۹) instead of 0-9; parseInt() doesn't understand
+ * those and silently returns 0, which was zeroing out any price/reward typed with the Arabic keyboard's number row.
+ * Every number read from an input on this page goes through this first. */
+const N = (s) => String(s == null ? '' : s).replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
 const log = (m, cls) => { out.className = cls || ''; out.textContent = m; };
 const TZ = 7200000, dayIdx = () => Math.floor((Date.now() + TZ) / 86400000), weekIdx = () => Math.floor(dayIdx() / 7);
 const PRIZES = { top: [300, 200, 100], r10: 50, r25: 25 };
@@ -186,7 +190,7 @@ $('btnFind').onclick = async () => {
   } catch (e) { log(why(e), 'bad'); }
 };
 $('btnCredit').onclick = async () => {
-  const id = $('pid').value.trim(), amt = parseInt($('amt').value, 10);
+  const id = $('pid').value.trim(), amt = parseInt(N($('amt').value), 10);
   if (!/^\d{6}$/.test(id) || !amt) return log('اكتب ID من 6 أرقام ومبلغ صحيح', 'bad');
   $('btnCredit').disabled = true;
   try {
@@ -200,7 +204,7 @@ $('btnCredit').onclick = async () => {
   } catch (e) { log(why(e), 'bad'); } finally { $('btnCredit').disabled = false; }
 };
 $('btnGift').onclick = async () => {
-  let code = $('gcode').value.trim().toUpperCase(); const coins = parseInt($('gcoins').value, 10), max = parseInt($('gmax').value, 10), per = parseInt($('gper').value, 10) || 1;
+  let code = $('gcode').value.trim().toUpperCase(); const coins = parseInt(N($('gcoins').value), 10), max = parseInt(N($('gmax').value), 10), per = parseInt(N($('gper').value), 10) || 1;
   if (!code) { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; code = ''; for (let i = 0; i < 8; i++) code += A[Math.floor(Math.random() * A.length)]; }
   if (!/^[A-Z0-9_-]{3,24}$/.test(code) || !(coins > 0) || !(max >= 0) || !(per > 0)) return log('الكود 3 لـ 24 حرف إنجليزي أو أرقام، والفلوس أكبر من صفر، وعدد الاستخدامات الكلي 0 (بلا حد) أو أكتر، واستخدامات الشخص الواحد 1 أو أكتر', 'bad');
   try { const ref = db.collection('gifts').doc(code); if ((await ref.get()).exists) return log('الكود ده موجود قبل كده', 'bad'); await ref.set({ coins, max, per, n: 0, by: {}, last: '', at: ts() }); log('اتعمل الكود: ' + code + '\n' + coins + ' جنيه لعبة · ' + (max || 'بلا حد') + ' استخدام إجمالي · كل شخص ' + per + ' مرة', 'ok'); } catch (e) { log(why(e), 'bad'); }
@@ -245,12 +249,12 @@ document.addEventListener('change', (e) => { const f = e.target; if (!f.classLis
 $('btnSavePrices').onclick = async () => {
   try {
     const cat = { prices: {}, gems: {}, rewards: {} };
-    document.querySelectorAll('#priceBox .prow[data-k]').forEach((r) => { const v = Math.max(0, parseInt(r.querySelector('input').value, 10) || 0), g = r.querySelector('select').value === 'g'; if (g && v > 0) cat.gems[r.dataset.k] = v; else cat.prices[r.dataset.k] = v; });
-    document.querySelectorAll('#priceBox .prow[data-r]').forEach((r) => { cat.rewards[r.dataset.r] = Math.max(0, parseInt(r.querySelector('input').value, 10) || 0); });
-    const packs = []; document.querySelectorAll('#priceBox .prack').forEach((r) => { const i = r.querySelectorAll('input'), name = i[0].value.trim(), gems = parseInt(i[1].value, 10) || 0, coins = parseInt(i[2].value, 10) || 0, egp = parseInt(i[3].value, 10) || 0; if (name && (gems || coins) && egp) packs.push(gems ? { name, gems, egp } : { name, coins, egp }); });
-    const stickers = []; document.querySelectorAll('#priceBox .pstk').forEach((r) => { const i = r.querySelectorAll('input'), name = i[1].value.trim(); if (!name) return; const v = Math.max(0, parseInt(i[2].value, 10) || 0), g = r.querySelector('select').value === 'g', k = 'sticker:' + r.dataset.id; const im = r.querySelector('.stkimg'); stickers.push({ id: r.dataset.id, emoji: i[0].value.trim() || '⭐', name, img: (im && im.getAttribute('src')) || '' }); if (g && v > 0) cat.gems[k] = v; else cat.prices[k] = v; });
-    const trains = []; document.querySelectorAll('#priceBox .putr').forEach((r) => { const name = r.querySelector('input:not([type])').value.trim(); if (!name) return; const v = Math.max(0, parseInt(r.querySelector('.uprice').value, 10) || 0), k = 'train:' + r.dataset.id;
-      const cars = Math.max(1, Math.min(10, parseInt(r.querySelector('.ucars').value, 10) || 0)) || 0, vmax = Math.max(40, Math.min(300, parseInt(r.querySelector('.uvmax').value, 10) || 0)) || 0;
+    document.querySelectorAll('#priceBox .prow[data-k]').forEach((r) => { const v = Math.max(0, parseInt(N(r.querySelector('input').value), 10) || 0), g = r.querySelector('select').value === 'g'; if (g && v > 0) cat.gems[r.dataset.k] = v; else cat.prices[r.dataset.k] = v; });
+    document.querySelectorAll('#priceBox .prow[data-r]').forEach((r) => { cat.rewards[r.dataset.r] = Math.max(0, parseInt(N(r.querySelector('input').value), 10) || 0); });
+    const packs = []; document.querySelectorAll('#priceBox .prack').forEach((r) => { const i = r.querySelectorAll('input'), name = i[0].value.trim(), gems = parseInt(N(i[1].value), 10) || 0, coins = parseInt(N(i[2].value), 10) || 0, egp = parseInt(N(i[3].value), 10) || 0; if (name && (gems || coins) && egp) packs.push(gems ? { name, gems, egp } : { name, coins, egp }); });
+    const stickers = []; document.querySelectorAll('#priceBox .pstk').forEach((r) => { const i = r.querySelectorAll('input'), name = i[1].value.trim(); if (!name) return; const v = Math.max(0, parseInt(N(i[2].value), 10) || 0), g = r.querySelector('select').value === 'g', k = 'sticker:' + r.dataset.id; const im = r.querySelector('.stkimg'); stickers.push({ id: r.dataset.id, emoji: i[0].value.trim() || '⭐', name, img: (im && im.getAttribute('src')) || '' }); if (g && v > 0) cat.gems[k] = v; else cat.prices[k] = v; });
+    const trains = []; document.querySelectorAll('#priceBox .putr').forEach((r) => { const name = r.querySelector('input:not([type])').value.trim(); if (!name) return; const v = Math.max(0, parseInt(N(r.querySelector('.uprice').value), 10) || 0), k = 'train:' + r.dataset.id;
+      const cars = Math.max(1, Math.min(10, parseInt(N(r.querySelector('.ucars').value), 10) || 0)) || 0, vmax = Math.max(40, Math.min(300, parseInt(N(r.querySelector('.uvmax').value), 10) || 0)) || 0;
       trains.push({ id: r.dataset.id, base: r.querySelector('.ubase').value, name, top: r.querySelector('.utop').value, low: r.querySelector('.ulow').value, cars, vmax }); if (r.querySelector('.ucur').value === 'g' && v > 0) cat.gems[k] = v; else cat.prices[k] = v; });
     const hidden = []; document.querySelectorAll('#priceBox .prow[data-k] .hidechk:checked').forEach((c) => hidden.push(c.closest('.prow').dataset.k));
     await db.collection('config').doc('catalog').set(cat); await db.collection('config').doc('shop').set({ packs, stickers, trains, hidden });
@@ -282,7 +286,7 @@ $('btnLoadGame').onclick = async () => {
 $('btnSaveGame').onclick = async () => {
   const t = {}; for (const k of ['name', 'made', 'rightsHead', 'rights']) { const v = $('gx_' + k).value.trim(); if (v) t[k] = v; }
   const g = { texts: t, news: newsList[0] || '', newsList: newsList.slice(), newsOnly: $('newsOnly').checked, maintenance: $('gx_maint').value === '1', maintMsg: $('gx_maintMsg').value.trim(), updateNote: $('gx_updateNote').value.trim(), reopenAt: $('gx_reopen').value ? new Date($('gx_reopen').value).getTime() : 0, commentary: $('gx_comm').value === '1', race: $('gx_race').value === '1', compOn: $('gx_compOn').value === '1', compTitle: $('gx_compTitle').value.trim() };
-  if ($('gx_gfx').value !== '') g.maxDetail = parseInt($('gx_gfx').value, 10); const c = parseInt($('gx_crowd').value, 10); if (c >= 0) g.crowdMax = c;
+  if ($('gx_gfx').value !== '') g.maxDetail = parseInt(N($('gx_gfx').value), 10); const c = parseInt(N($('gx_crowd').value), 10); if (c >= 0) g.crowdMax = c;
   try { await db.collection('config').doc('game').set(g); log('اتحفظت إعدادات اللعبة ✔', 'ok'); } catch (e) { log('فشل الحفظ: ' + why(e), 'bad'); }
 };
 

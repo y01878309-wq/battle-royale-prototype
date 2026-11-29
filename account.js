@@ -259,7 +259,10 @@ const Account = {
   compBox() {
     let el = document.getElementById('compBox');
     if (!this.compAvailable()) { if (el) el.remove(); return; }
-    const g = (Settings && Settings.remote) || {}, day = this.compNextDay();
+    // لو اللاعب دوس "لاحقًا" النهاردة، منزعجوش بيها تاني كل مرة يفتح فيها اللعبة في نفس اليوم؛ هتظهر تاني بكرة أو لو جه يفتح
+    // شاشة الحساب بنفسه. بتتخزن بتاريخ اليوم الحقيقي (FB.dayIdx) مش بس "عدم استلام" عشان ميفضلش متأجل أكتر من يوم.
+    try { if (localStorage.getItem('qs-compSkipDay') === String(FB.dayIdx())) { if (el) el.remove(); return; } } catch (e) { /* no storage */ }
+    const g = (Settings && Settings.remote) || {}, day = this.compNextDay(), reward = (COMP_DAYS[day - 1] && COMP_DAYS[day - 1].reward) || 0;
     const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     if (!el) {
       el = document.createElement('div'); el.id = 'compBox';
@@ -269,11 +272,12 @@ const Account = {
     el.innerHTML = '<div style="max-width:420px;width:100%;background:#201a12;border:.3vh solid #ffd35c;border-radius:18px;padding:28px 22px">'
       + '<div style="font-size:52px">🎁</div><h2 style="margin:10px 0;color:#ffd35c">' + esc(g.compTitle || 'حملة تعويض') + '</h2>'
       + '<p style="font-size:20px;margin:6px 0">اليوم ' + day + ' من 7</p>'
+      + '<p style="font-size:26px;margin:10px 0;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px">' + reward + ' <span class="coin"></span></p>'
       + '<div style="display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap">'
       + '<button id="compClaimBtn" style="padding:14px 30px;border:0;border-radius:14px;background:#ffd35c;color:#1a1208;font:700 19px inherit;cursor:pointer">استلم المكافأة</button>'
       + '<button id="compSkipBtn" style="padding:14px 22px;border:.2vh solid rgba(255,255,255,.4);border-radius:14px;background:transparent;color:#ddd;font:600 16px inherit;cursor:pointer">لاحقًا</button></div></div>';
-    // الهدية مش إجبارية: زرار "لاحقًا" بيقفل الكارت من غير ما يستلم حاجة، وهيظهر تاني المرة الجاية يفتح فيها اللعبة لو لسه متاح.
-    document.getElementById('compSkipBtn').onclick = () => { el.remove(); };
+    // الهدية مش إجبارية: زرار "لاحقًا" بيقفل الكارت من غير ما يستلم حاجة، ومش هيظهر تاني إلا بكرة.
+    document.getElementById('compSkipBtn').onclick = () => { el.remove(); try { localStorage.setItem('qs-compSkipDay', String(FB.dayIdx())); } catch (e) { /* no storage */ } };
     document.getElementById('compClaimBtn').onclick = async (ev) => {
       ev.target.disabled = true; ev.target.textContent = 'جاري...';
       const ok = await this.claimComp();
