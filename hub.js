@@ -485,7 +485,9 @@ const SetUI = {
   },
   t_credits(m) {
     const L = (a, e) => this.L(a, e), row = (c, a, b) => c.appendChild(Menu.el('div', 'set-row', `<span><b>${a}</b>${b ? `<small>${b}</small>` : ''}</span>`));
-    const TX = [['name', 'اسم اللعبة', 'لعبة قطارات مصر'], ['made', 'سطر الإعداد', 'إعداد يوسف فرج، ومساعدة يوسف خربوش.'], ['rightsHead', 'عنوان الحقوق', 'حقوق النشر والطباعة محفوظة'], ['rights', 'نص الحقوق', 'حقوق النشر والطباعة ملك ليوسف فرج ويوسف خربوش. © ٢٠٢٦ جميع الحقوق محفوظة.']];
+    const TX = [['name', 'اسم اللعبة', 'لعبة قطارات مصر'], ['made', 'سطر الإعداد', 'إعداد يوسف فرج، ومساعدة يوسف خربوش.'], ['rightsHead', 'عنوان الحقوق', 'حقوق النشر والطباعة محفوظة'], ['rights', 'نص الحقوق', 'حقوق النشر والطباعة ملك ليوسف فرج ويوسف خربوش. © ٢٠٢٦ جميع الحقوق محفوظة.'],
+      ['ownersCardTitle', 'عنوان كارت أصحاب اللعبة', 'أعمال أصحاب اللعبة'], ['owners1a', 'السطر 1 - العنوان', 'قطر جنرال 2595 والكابينة الفاخرة'], ['owners1b', 'السطر 1 - الوصف', 'تصميم وكود أصحاب اللعبة، ومدمجين في اللعبة بإذنهم.'],
+      ['owners2a', 'السطر 2 - العنوان', 'صوت الأذان وصوت مرور القطر وصور السائق'], ['owners2b', 'السطر 2 - الوصف', 'مقدّمة من صاحب اللعبة للاستخدام داخلها.']];
     const T = (k) => { const t = (Settings.d.texts || {})[k], r = (Settings.remote.texts || {})[k]; const d = TX.find((x) => x[0] === k); return t != null && t !== '' ? t : r ? r : d[2]; };
     let c = this.card(m, L('حقوق النشر والطباعة', 'Copyright'), '©');
     row(c, this.esc(T('name')), this.esc(T('made')));
@@ -496,8 +498,8 @@ const SetUI = {
         const w = Menu.el('div', 'set-row', `<span><b>${lab}</b></span>`), inp = document.createElement('textarea'); inp.rows = 2; inp.value = (Settings.d.texts || {})[k] || ''; inp.placeholder = def; inp.style.cssText = 'width:100%;margin-top:6px;border-radius:10px;border:1px solid #556;background:#10151c;color:#fff;padding:8px;font:inherit';
         inp.addEventListener('change', () => { const t = Object.assign({}, Settings.d.texts || {}); t[k] = inp.value.trim(); Settings.set('texts', t); this.render(); });
         w.appendChild(inp); e.appendChild(w); } }
-    c = this.card(m, L('أعمال أصحاب اللعبة', 'Made by the owners'), '★');
-    row(c, 'قطر جنرال 2595 والكابينة الفاخرة', 'تصميم وكود أصحاب اللعبة، ومدمجين في اللعبة بإذنهم.'); row(c, 'صوت الأذان وصوت مرور القطر وصور السائق', 'مقدّمة من صاحب اللعبة للاستخدام داخلها.');
+    c = this.card(m, this.esc(T('ownersCardTitle')), '★');
+    row(c, this.esc(T('owners1a')), this.esc(T('owners1b'))); row(c, this.esc(T('owners2a')), this.esc(T('owners2b')));
     c = this.card(m, L('أصوات', 'Sounds'), '🔊'); row(c, 'Freight Train Passing By — Alex_Jauk (Pixabay)', ''); row(c, 'Loud Train Horn — u_c0ee1mc2q3 (Pixabay)', 'مرخّصة للاستخدام حسب رخصة Pixabay.');
     c = this.card(m, L('المكتبات المستخدمة', 'Libraries'), '🧩'); row(c, 'three.js (MIT License)', 'مكتبة الرسوم ثلاثية الأبعاد.'); row(c, 'Firebase (Google)', 'الحسابات والتصنيف واللعب الأونلاين.');
     if (typeof Models !== 'undefined') { c = this.card(m, L('موديلات ثلاثية الأبعاد (CC BY 4.0)', '3D models credits (CC BY 4.0)'), '🚆'); this.note(c, L('الموديلات دي مرخّصة CC BY 4.0، وأسماء أصحابها محفوظة هنا. بعضها اتعدّل ودهن بألوان مصرية.', 'Models under CC BY 4.0; some repainted.')); for (const t of Models.CREDITS().concat(typeof People !== 'undefined' ? People.CREDITS() : [])) row(c, t, ''); }
