@@ -345,6 +345,15 @@
   }
 
   function onResize() { renderer.setSize(window.innerWidth, window.innerHeight); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); }
+  /* Automatic performance rescue: if the device is still struggling after the resolution trick alone, turn shadows off by
+     itself (the single heaviest setting) instead of leaving the player to hunt through the graphics menu, and remember it. */
+  let autoQualityDone = false;
+  function autoLowerQuality() {
+    if (autoQualityDone || Settings.d.shadows <= 0) return; autoQualityDone = true;
+    Settings.d.shadows = 0; Settings.save();
+    renderer.shadowMap.enabled = false; if (sky) sky.setShadowQuality('low');
+    ui.toast('الجهاز مش لاحق، قفلنا الظلال تلقائي عشان اللعبة تبقى أسرع. ترجعها من إعدادات الرسوميات لو حبيت', '', 5600);
+  }
   function togglePause() { paused = !paused; ui.el.pause.hidden = !paused; if (paused) pauseLabels(); if (Sound.ctx) { paused ? Sound.ctx.suspend() : Sound.ctx.resume(); } last = performance.now(); }
 
   /* Controls inside the cab: click a button, drag the throttle lever, hold the brake lever. */
@@ -521,13 +530,16 @@
   }
 
   const afr = { t: 0, n: 0 };
+  const afq = { bad: 0 };   // automatic quality step-down: if the resolution trick alone isn't enough, lower detail/shadows for good
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (paused) return;
     /* adaptive resolution: if the phone can't keep up, draw fewer pixels (and give them back when it can) */
     afr.t += dt; afr.n++; if (afr.t > 2.5) { const fps = afr.n / afr.t, pr = renderer.getPixelRatio(), top = Settings.pixelRatio(); afr.t = 0; afr.n = 0;
-      if (fps < 30 && !Settings.d.lockres && pr > Math.min(top, 1.0)) { renderer.setPixelRatio(Math.max(Math.min(top, 1.0), pr - 0.1)); onResize(); } else if (fps > 56 && pr < top) { renderer.setPixelRatio(Math.min(top, pr + 0.1)); onResize(); } }
+      if (fps < 30 && !Settings.d.lockres && pr > Math.min(top, 1.0)) { renderer.setPixelRatio(Math.max(Math.min(top, 1.0), pr - 0.1)); onResize(); } else if (fps > 56 && pr < top) { renderer.setPixelRatio(Math.min(top, pr + 0.1)); onResize(); }
+      // still struggling even at the lowest resolution: turn the heaviest setting (shadows) off by itself instead of asking the player to dig through the settings
+      if (fps < 24 && pr <= Math.min(top, 1.0) + 0.001) { afq.bad++; if (afq.bad >= 3) autoLowerQuality(); } else if (fps > 40) afq.bad = 0; }
     const inp = Object.assign({}, ui.input);
     if (Settings.d.atc && !game.derailed && game.phase === 'running') {   // ATC: brake alone when over the limit, or when the train could not stop before the starter signal
       const dd = game.distToStop(), need = dd > -26 && dd < 1600 && game.v * game.v > 2 * 0.75 * type.brake * Math.max(0, dd + 24);
