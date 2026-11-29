@@ -7,9 +7,11 @@
 #hubUi button{font-family:inherit;color:inherit;cursor:pointer}
 /* A small banknote (green, bordered, rectangular) with a pyramid-and-sun mark, like the real Egyptian pound notes,
    instead of a plain gold circle with the letter "ج" or a coin that didn't read as "money" at this small size. */
-.coin{display:inline-flex;align-items:center;justify-content:center;position:relative;width:5vh;height:3.2vh;border-radius:.35vh;background:linear-gradient(135deg,#eaf5e6,#cfe6cf 45%,#a3d2a6);border:.16vh solid #2e6b3a;box-shadow:inset 0 0 0 .28vh rgba(255,255,255,.6),inset 0 0 0 .4vh rgba(46,107,58,.5);vertical-align:middle;line-height:1}
-.coin::before{content:"";width:0;height:0;border-left:.8vh solid transparent;border-right:.8vh solid transparent;border-bottom:1.25vh solid #b8860b;opacity:.9}
-.coin::after{content:"";position:absolute;top:17%;left:50%;transform:translateX(-50%);width:.42vh;height:.42vh;border-radius:50%;background:#b8860b}
+/* An original note design in the same spirit as the real Egyptian pound (a coloured, bordered rectangle with a dark
+   "security window" carrying a small landmark silhouette), not a copy of the real note's own protected artwork. */
+.coin{display:inline-flex;align-items:center;justify-content:center;position:relative;width:5.4vh;height:3.3vh;border-radius:.3vh;background:linear-gradient(135deg,#e7f1e2,#bcdcc0 45%,#7fb98a);border:.14vh solid #2e6b3a;box-shadow:inset 0 0 0 .22vh rgba(255,255,255,.65),inset 0 0 0 .32vh rgba(46,107,58,.45);vertical-align:middle;line-height:1;overflow:hidden}
+.coin::before{content:"";position:absolute;top:50%;left:24%;transform:translate(-50%,-50%);width:1.5vh;height:2.3vh;border-radius:50%;background:#16241a}
+.coin::after{content:"";position:absolute;top:54%;left:24%;transform:translate(-50%,-50%);width:0;height:0;border-left:.5vh solid transparent;border-right:.5vh solid transparent;border-bottom:.78vh solid #e2c988}
 
 /* ---- home (physical left/right so the layout is the same in both languages) ---- */
 .hb{position:absolute;inset:0;background:linear-gradient(270deg,rgba(8,10,16,.6) 0%,rgba(8,10,16,0) 38%),linear-gradient(0deg,rgba(8,10,16,.55),rgba(8,10,16,0) 38%)}

@@ -256,9 +256,9 @@ a.mbtn{display:block;text-align:center;text-decoration:none}
 .rh-lamp.lux i{background:conic-gradient(#f33,#fc3,#3d5,#3cf,#a4f,#f33)}
 .rh-lamp.light i{background:#2b3a4a}.rh-lamp.light.on i{background:#fff0b0;box-shadow:inset 0 0 0 4px #fff,0 0 16px #ffe9a0}
 /* Same green-banknote look as the menu screens' .coin, sized for inline use in the driving HUD. */
-.coin-sm{display:inline-flex;align-items:center;justify-content:center;position:relative;width:2.3em;height:1.5em;border-radius:.22em;background:linear-gradient(135deg,#eaf5e6,#cfe6cf 45%,#a3d2a6);border:.1em solid #2e6b3a;box-shadow:inset 0 0 0 .16em rgba(255,255,255,.6),inset 0 0 0 .24em rgba(46,107,58,.5);vertical-align:middle;line-height:1;margin:0 2px}
-.coin-sm::before{content:"";width:0;height:0;border-left:.36em solid transparent;border-right:.36em solid transparent;border-bottom:.58em solid #b8860b;opacity:.9}
-.coin-sm::after{content:"";position:absolute;top:15%;left:50%;transform:translateX(-50%);width:.2em;height:.2em;border-radius:50%;background:#b8860b}
+.coin-sm{display:inline-flex;align-items:center;justify-content:center;position:relative;width:2.5em;height:1.55em;border-radius:.2em;background:linear-gradient(135deg,#e7f1e2,#bcdcc0 45%,#7fb98a);border:.09em solid #2e6b3a;box-shadow:inset 0 0 0 .14em rgba(255,255,255,.65),inset 0 0 0 .2em rgba(46,107,58,.45);vertical-align:middle;line-height:1;margin:0 2px;overflow:hidden}
+.coin-sm::before{content:"";position:absolute;top:50%;left:26%;transform:translate(-50%,-50%);width:.62em;height:.95em;border-radius:50%;background:#16241a}
+.coin-sm::after{content:"";position:absolute;top:54%;left:26%;transform:translate(-50%,-50%);width:0;height:0;border-left:.21em solid transparent;border-right:.21em solid transparent;border-bottom:.33em solid #e2c988}
 .lux-panel{position:absolute;top:196px;right:10px;display:flex;flex-wrap:wrap;gap:5px;max-width:min(300px,56vw);background:rgba(14,18,24,.9);border-radius:12px;padding:8px;pointer-events:auto;z-index:6}
 .lux-panel[hidden]{display:none}
 .lx{border:0;border-radius:14px;padding:6px 10px;font:600 12px inherit;font-family:inherit;color:#fff;background:#2a323c;cursor:pointer}
