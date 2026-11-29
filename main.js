@@ -249,6 +249,7 @@
       mute: () => { Sound.setMuted(!Sound.muted); ui.setMuteLabel(Sound.muted); },
       cabLight: (v) => { Settings.d.cabLight = v; if (Settings.save) Settings.save(); train.setCabLight(v); },
       doors: () => { if (game && game.toggleDoors()) ui.toast(game.doorWant ? 'فتح الأبواب' : 'قفل الأبواب', '', 1200); else ui.toast('الأبواب بتتفتح وانت واقف في المحطة بس', '', 1800); },
+      headlight: () => { lightsOn = !lightsOn; train.setHeadlights(lightsOn); ui.toast(lightsOn ? 'الكشاف اتولع' : 'الكشاف اتقفل', '', 1200); },
       comm: () => { ui.toast(Commentary.toggle() ? 'التعليق شغال' : 'التعليق مقفول', '', 1200); },
       horn: (on) => { Sound.horn(on); if (on && net && net.on) net.horn(); }
     });
@@ -567,7 +568,7 @@
         salary: Math.round(game.score * 10), fines, pax, title: type.name + ' · ' + line.name, routeHtml
       },
       kmh: game.kmh, vmax: type.vmax, limit: game.limit, over: game.over && game.phase === 'running', notch: inp.notch, brake: game.brake,
-      doorsOpen: game.doors > 0.5, nextName: st.name, nextLabel: dwell ? 'واقف في محطة' : game.finished ? 'وصلنا' : 'المحطة الجاية',
+      doorsOpen: game.doors > 0.5, lightsOn, nextName: st.name, nextLabel: dwell ? 'واقف في محطة' : game.finished ? 'وصلنا' : 'المحطة الجاية',
       dist: dwell ? Math.max(0, Math.ceil(16 - game.dwellT)) + ' ث' : Math.round(Math.max(0, game.distToStop())) + ' م',
       score: Math.round(game.score), clock: String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
     });

@@ -44,7 +44,7 @@ button.primary:hover{filter:brightness(1.08)}
 .next-label{font-size:12px;color:var(--dim)}
 .next-name{font:700 22px/1.2 var(--display);color:var(--amber)}
 .next-dist{font-size:15px;font-variant-numeric:tabular-nums}
-.toolbar{display:flex;gap:6px;align-items:stretch;pointer-events:auto}
+.toolbar{display:flex;gap:6px;align-items:stretch;pointer-events:auto;flex-wrap:wrap;max-width:100vw}
 .stat{background:var(--panel);border:1px solid var(--line);padding:5px 10px;display:grid;text-align:center;min-width:62px}
 .stat small{font-size:11px;color:var(--dim)}
 .stat b{font:700 18px var(--display);font-variant-numeric:tabular-nums}
@@ -190,7 +190,7 @@ button.primary:hover{filter:brightness(1.08)}
 .rh-mid{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;direction:ltr}
 .rh-money{background:rgba(18,22,28,.82);border-radius:12px;padding:6px 12px;text-align:center;line-height:1.3;color:#fff;direction:rtl}
 .rh-money b{display:block;color:#ffd24a;font-size:17px}.rh-money span{color:#ff7a6a;font-size:13px}.rh-money small{display:block;opacity:.8}
-.rh-lamps{position:absolute;top:128px;right:10px;display:flex;gap:6px}
+.rh-lamps{position:absolute;top:128px;right:10px;display:flex;flex-direction:column;gap:6px;max-height:60vh}
 .rh-lamp{pointer-events:auto;border:0;border-radius:10px;background:rgba(18,22,28,.82);color:#fff;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
 .rh-lamp i{width:34px;height:34px;border-radius:50%;background:#c9a82a;box-shadow:inset 0 0 0 4px #555}.rh-lamp.door i{background:#2e8a4a}.rh-lamp.on i{box-shadow:inset 0 0 0 4px #fff,0 0 12px #fff}.rh-lamp small{font-size:11px}
 .rh-speed{position:absolute;left:8px;bottom:8px;width:min(150px,22vw)}.rh-speed canvas{width:100%;display:block}
@@ -254,6 +254,7 @@ a.mbtn{display:block;text-align:center;text-decoration:none}
 .tsvg{width:100%;height:auto;display:block;border-radius:8px;margin-bottom:4px}
 
 .rh-lamp.lux i{background:conic-gradient(#f33,#fc3,#3d5,#3cf,#a4f,#f33)}
+.rh-lamp.light i{background:#2b3a4a}.rh-lamp.light.on i{background:#fff0b0;box-shadow:inset 0 0 0 4px #fff,0 0 16px #ffe9a0}
 .lux-panel{position:absolute;top:196px;right:10px;display:flex;flex-wrap:wrap;gap:5px;max-width:min(300px,56vw);background:rgba(14,18,24,.9);border-radius:12px;padding:8px;pointer-events:auto;z-index:6}
 .lux-panel[hidden]{display:none}
 .lx{border:0;border-radius:14px;padding:6px 10px;font:600 12px inherit;font-family:inherit;color:#fff;background:#2a323c;cursor:pointer}

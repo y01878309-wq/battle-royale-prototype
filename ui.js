@@ -6,7 +6,7 @@ class UI {
   constructor() {
     const $ = (id) => document.getElementById(id);
     this.$ = $;
-    this.rh = {}; for (const k of ['rhNext','rhDist','rhName','rhTimes','rhNow','rhPause','rhBack','rhSalary','rhFines','rhPax','rhRoute','rhTitle','rhLine','rhHorn','rhDoor','rhLux','rhDial','rhLimit','rhNextLim','rhSigD','rhBrakeDial','rhBrakeBtn','rhEmerg','rhLever','rhKnob','rhPow','rhToggle','rhUp','rhDn']) this.rh[k] = $(k);
+    this.rh = {}; for (const k of ['rhNext','rhDist','rhName','rhTimes','rhNow','rhPause','rhBack','rhSalary','rhFines','rhPax','rhRoute','rhTitle','rhLine','rhHorn','rhDoor','rhLux','rhLight','rhDial','rhLimit','rhNextLim','rhSigD','rhBrakeDial','rhBrakeBtn','rhEmerg','rhLever','rhKnob','rhPow','rhToggle','rhUp','rhDn']) this.rh[k] = $(k);
     this.el = {
       menu: $('menu'), hud: $('hud'), result: $('result'), pause: $('pause'), loading: $('loading'), toast: $('toast'), help: $('help'),
       speedNum: $('speedNum'), speedBar: $('speedBar'), limitMark: $('limitMark'), limitNum: $('limitNum'), limitSign: $('limitSign'),
@@ -66,6 +66,7 @@ class UI {
     hold(r.rhHorn, () => horn(true), () => horn(false));
     r.rhEmerg.addEventListener('click', () => emerg(!I.emergency));
     r.rhDoor.addEventListener('click', () => H.doors && H.doors());
+    r.rhLight.addEventListener('click', () => H.headlight && H.headlight());
     { const pan = document.getElementById('luxPanel'), set = (v) => { H.cabLight && H.cabLight(v); r.rhLux.classList.toggle('on', v !== 'off'); pan.querySelectorAll('.lx[data-c]').forEach((b) => b.classList.toggle('sel', b.dataset.c === v)); };
       r.rhLux.addEventListener('click', () => { pan.hidden = !pan.hidden; });
       pan.querySelectorAll('.lx[data-c]').forEach((b) => b.addEventListener('click', () => set(b.dataset.c)));
@@ -169,7 +170,7 @@ class UI {
       this.set('rti', (v) => { r.rhTitle.textContent = v; }, q.title);
       this.set('rr', (v) => { r.rhLine.innerHTML = v; }, q.routeHtml);
       this.set('rk', (v) => { r.rhKnob.style.bottom = (v / 8 * 100) + '%'; r.rhPow.textContent = 'الباور ' + v; }, h.notch);
-      r.rhDoor.classList.toggle('on', h.doorsOpen); r.rhHorn.classList.toggle('on', !!this.input.horn);
+      r.rhDoor.classList.toggle('on', h.doorsOpen); r.rhHorn.classList.toggle('on', !!this.input.horn); r.rhLight.classList.toggle('on', !!h.lightsOn);
     }
     this.set('spd', (v) => (e.speedNum.textContent = v), Math.round(h.kmh));
     e.speedBar.style.width = Math.min(100, h.kmh / h.vmax * 100) + '%';
