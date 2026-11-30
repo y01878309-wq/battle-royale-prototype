@@ -164,8 +164,8 @@ class UI {
       this.set('rdd', (v) => { r.rhDist.textContent = v; }, h.dist);
       this.set('rt', (v) => { r.rhTimes.textContent = v; }, q.times);
       this.set('rn', (v) => { r.rhNow.textContent = v; r.rhNow.classList.toggle('late', q.late); }, q.now);
-      this.set('rs', (v) => { r.rhSalary.innerHTML = v; }, 'المرتب ' + q.salary + ' <span class="coin-sm"></span>');
-      this.set('rf', (v) => { r.rhFines.innerHTML = v; }, 'غرامات −' + q.fines + ' <span class="coin-sm"></span>');
+      this.set('rs', (v) => { r.rhSalary.innerHTML = v; }, 'المرتب ' + q.salary + ' ' + U.coinHTML(q.salary, 'sm'));
+      this.set('rf', (v) => { r.rhFines.innerHTML = v; }, 'غرامات −' + q.fines + ' ' + U.coinHTML(q.fines, 'sm'));
       this.set('rp', (v) => { r.rhPax.textContent = v; }, q.pax + ' راكب');
       this.set('rti', (v) => { r.rhTitle.textContent = v; }, q.title);
       this.set('rr', (v) => { r.rhLine.innerHTML = v; }, q.routeHtml);

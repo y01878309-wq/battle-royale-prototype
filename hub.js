@@ -82,7 +82,7 @@ const Hub = {
 
   topbar(title, icon) {
     const a = Account.d || { coins: 0 };
-    return `<div class="sc-top"><button class="sc-back" data-a="home" aria-label="${this.L('رجوع', 'Back')}">→</button><div class="sc-title"><span>${icon || ''}</span>${this.esc(title)}</div><div class="sc-coins"><b>${this.fmt(a.coins || 0)}</b><i class="coin"></i></div></div>`;
+    return `<div class="sc-top"><button class="sc-back" data-a="home" aria-label="${this.L('رجوع', 'Back')}">→</button><div class="sc-title"><span>${icon || ''}</span>${this.esc(title)}</div><div class="sc-coins"><b>${this.fmt(a.coins || 0)}</b>${U.coinHTML(a.coins || 0)}</div></div>`;
   },
   wire(root, fn) { root.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => fn(b.dataset.a, b); }); },
 
@@ -309,7 +309,7 @@ const Hub = {
     const L = (x, y) => this.L(x, y), tab = (arg && arg.tab) || this.ctab || 'now', cid = (arg && arg.cid) || this.ccid || 'daily'; this.ctab = tab; this.ccid = cid;
     this.ui.innerHTML = `<div class="sc cp"><div class="sc-top"><button class="sc-back" data-a="home">→</button><div class="sc-title gold"><span>🏆</span>${L('المسابقات', 'Contests')}</div>
       <div class="cp-tabs"><button data-a="tab:now" class="${tab === 'now' ? 'on' : ''}">${L('الحالية', 'Live')}</button><button data-a="tab:next" class="${tab === 'next' ? 'on' : ''}">${L('اللي جاية', 'Next')}</button><button data-a="tab:res" class="${tab === 'res' ? 'on' : ''}">${L('النتايج', 'Results')}</button></div>
-      <div class="sc-coins"><b>${this.fmt((Account.d || {}).coins || 0)}</b><i class="coin"></i></div></div><div class="cp-body"><div class="cp-load">${L('بحمّل المسابقات…', 'Loading…')}</div></div></div>`;
+      <div class="sc-coins"><b>${this.fmt((Account.d || {}).coins || 0)}</b>${U.coinHTML((Account.d || {}).coins || 0)}</div></div><div class="cp-body"><div class="cp-load">${L('بحمّل المسابقات…', 'Loading…')}</div></div></div>`;
     this.wire(this.ui, (a) => { if (a === 'home') return this.show('home'); if (a.startsWith('tab:')) return this.compete({ tab: a.slice(4), cid }); if (a.startsWith('c:')) return this.compete({ tab, cid: a.slice(2) }); if (a === 'play') this.api.setup(false); });
     const res = await Account.contests(); if (this.scr !== 'compete') return;
     const body = this.ui.querySelector('.cp-body'), meta = this.CONTESTS.find((c) => c.id === cid) || this.CONTESTS[0], srv = res.online ? res.list.find((c) => c.id === cid) : null, st = Stats.load();
@@ -352,7 +352,7 @@ const SetUI = {
   esc: (s) => Menu.esc(s),
   render() {
     const o = this.ov; if (!o) return; const keep = o.querySelector('.set-main'), sy = keep ? keep.scrollTop : 0, a = Account.d || { coins: 0 };
-    o.innerHTML = `<div class="set"><div class="sc-top"><button class="sc-back" data-a="close">→</button><div class="sc-title"><span>⚙</span>${this.L('الإعدادات', 'Settings')}</div><div class="sc-coins"><b>${Hub.fmt(a.coins || 0)}</b><i class="coin"></i></div></div>
+    o.innerHTML = `<div class="set"><div class="sc-top"><button class="sc-back" data-a="close">→</button><div class="sc-title"><span>⚙</span>${this.L('الإعدادات', 'Settings')}</div><div class="sc-coins"><b>${Hub.fmt(a.coins || 0)}</b>${U.coinHTML(a.coins || 0)}</div></div>
       <div class="set-body"><nav class="set-nav">${this.TABS.map(([k, ar, en, ic]) => `<button data-a="tab:${k}" class="${k === this.tab ? 'on' : ''}"><i>${ic}</i>${this.L(ar, en)}</button>`).join('')}</nav><div class="set-main" id="setMain"></div></div></div>`;
     o.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { const a2 = b.dataset.a; if (a2 === 'close') this.close(); else if (a2.startsWith('tab:')) { this.tab = a2.slice(4); this.render(); } }; });
     const m = o.querySelector('#setMain'); this['t_' + this.tab](m); m.scrollTop = sy;

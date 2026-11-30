@@ -14,6 +14,14 @@ const U = {
   lerp: (a, b, t) => a + (b - a) * t,
   smooth(a, b, x) { const t = U.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); },
   canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
+  /* The currency icon: an admin-uploaded picture (config/game.coinImg) if there is one, otherwise the built-in note
+     look, which gets a bit fancier (silver, then gold) for bigger amounts. size: '' (menus) or 'sm' (driving HUD). */
+  coinHTML(amount, size) {
+    let img = null; try { img = Settings && Settings.remote && Settings.remote.coinImg; } catch (e) { /* not loaded yet */ }
+    if (img) return '<img src="' + img + '" class="coin-img' + (size ? '-' + size : '') + '" alt="">';
+    const n = +amount || 0, tier = n >= 2000 ? ' t3' : n >= 500 ? ' t2' : '';
+    return '<span class="coin' + (size ? '-' + size : '') + tier + '"></span>';
+  },
   hash2(x, y, seed) {
     let h = (x * 374761393 + y * 668265263 + (seed || 0) * 1442695041) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177);

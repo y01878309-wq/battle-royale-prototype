@@ -259,6 +259,9 @@ a.mbtn{display:block;text-align:center;text-decoration:none}
 .coin-sm{display:inline-flex;align-items:center;justify-content:center;position:relative;width:2.5em;height:1.55em;border-radius:.2em;background:linear-gradient(135deg,#e7f1e2,#bcdcc0 45%,#7fb98a);border:.09em solid #2e6b3a;box-shadow:inset 0 0 0 .14em rgba(255,255,255,.65),inset 0 0 0 .2em rgba(46,107,58,.45);vertical-align:middle;line-height:1;margin:0 2px;overflow:hidden}
 .coin-sm::before{content:"";position:absolute;top:50%;left:26%;transform:translate(-50%,-50%);width:.62em;height:.95em;border-radius:50%;background:#16241a}
 .coin-sm::after{content:"";position:absolute;top:54%;left:26%;transform:translate(-50%,-50%);width:0;height:0;border-left:.21em solid transparent;border-right:.21em solid transparent;border-bottom:.33em solid #e2c988}
+.coin-sm.t2{background:linear-gradient(135deg,#e3edf6,#b9d2e8 45%,#7fa8cf);border-color:#2e5a8a;box-shadow:inset 0 0 0 .14em rgba(255,255,255,.65),inset 0 0 0 .2em rgba(46,90,138,.45)}
+.coin-sm.t3{background:linear-gradient(135deg,#f3e9f8,#dcbdec 45%,#b47fcf);border-color:#6a2e8a;box-shadow:inset 0 0 0 .14em rgba(255,255,255,.65),inset 0 0 0 .2em rgba(106,46,138,.45)}
+.coin-img-sm{width:2.5em;height:1.55em;object-fit:contain;vertical-align:middle;margin:0 2px}
 .lux-panel{position:absolute;top:196px;right:10px;display:flex;flex-wrap:wrap;gap:5px;max-width:min(300px,56vw);background:rgba(14,18,24,.9);border-radius:12px;padding:8px;pointer-events:auto;z-index:6}
 .lux-panel[hidden]{display:none}
 .lx{border:0;border-radius:14px;padding:6px 10px;font:600 12px inherit;font-family:inherit;color:#fff;background:#2a323c;cursor:pointer}
