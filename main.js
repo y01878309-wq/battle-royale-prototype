@@ -449,6 +449,15 @@
       if (hit.length) { const floorD = Math.max(dist * 0.3, hit[0].distance - 0.7); want.copy(tgt).addScaledVector(occDir, floorD); }
       break;
     }
+    // same safety away from stations too: telegraph poles, signal posts and apartment blocks line the whole route, not just platforms
+    if (world && world.scenery && world.scenery.occ.length) {
+      occDir.copy(want).sub(tgt); const dd = occDir.length();
+      if (dd > 0.01) {
+        occDir.multiplyScalar(1 / dd); occRay.set(tgt, occDir); occRay.far = dd;
+        const hit = occRay.intersectObjects(world.scenery.occ, false);
+        if (hit.length) { const floorD = Math.max(dist * 0.3, hit[0].distance - 0.7); want.copy(tgt).addScaledVector(occDir, floorD); }
+      }
+    }
     // smooth the offset from the train (not the world position), so the camera can never lag behind or drift away from a fast train
     { const o = orbit.off || (orbit.off = new THREE.Vector3()); want.sub(tgt); if (orbit.fresh || o.distanceTo(want) > 40) o.copy(want); else o.lerp(want, 1 - Math.exp(-9 * dt)); camera.position.copy(tgt).add(o); }
     { const q0 = camera.quaternion.clone(); camera.lookAt(tgt); if (!orbit.fresh) camera.quaternion.copy(q0).slerp(camera.quaternion, 1 - Math.exp(-8 * dt)); orbit.fresh = false; }   // smooth turning of the view
@@ -472,7 +481,18 @@
     else {
       const d = ((sideS - game.s) % track.L + track.L) % track.L;
       if (sideS < -1e8 || d > track.L / 2 || d < track.L - 110 && d > track.L / 2 - 1 || ((game.s - sideS + track.L * 1.5) % track.L) - track.L / 2 > 110) sideS = game.s + 70 + game.v * 4;   // re-place once the train has passed
-      track.at(sideS, -8, 1.9, camera.position); body.getWorldPosition(tgt); tgt.y += 2.2;
+      // lat -8 used to sit almost on top of the telegraph poles (planted at -8.5 the whole length of the line, every 55m) and the
+      // crossing signal posts (-8.6): the camera kept landing half a metre from a pole, which filled the screen with it and
+      // looked "broken" everywhere, not just near stations. -14 clears both lines with room to spare.
+      track.at(sideS, -14, 1.9, camera.position); body.getWorldPosition(tgt); tgt.y += 2.2;
+      if (world && world.scenery && world.scenery.occ.length) {
+        occDir.copy(camera.position).sub(tgt); const dd = occDir.length();
+        if (dd > 0.01) {
+          occDir.multiplyScalar(1 / dd); occRay.set(tgt, occDir); occRay.far = dd;
+          const hit = occRay.intersectObjects(world.scenery.occ, false);
+          if (hit.length) camera.position.copy(tgt).addScaledVector(occDir, Math.max(dd * 0.5, hit[0].distance - 0.7));
+        }
+      }
       camera.lookAt(tgt); camera.fov = U.clamp(baseFov / cam.zoom, 20, 90);
       camera.rotateY(cam.yaw * 0.3); camera.rotateX(-cam.pitch * 0.3);
     }

@@ -7,6 +7,7 @@ class Scenery {
     this.k = this.k0 * Math.min(1.8, 0.6 + 0.4 * route.scale);
     this.R = U.rng(2024);
     this.crossings = []; this.trainS = 0; this.trainLen = 150;
+    this.occ = [];   // solid trackside objects (poles, signal posts, buildings) the external cameras must not clip into
   }
 
   inStation(s) {
@@ -316,11 +317,11 @@ class Scenery {
       const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), uv.getY(i) * n / 2);
       const im = new THREE.InstancedMesh(g, [aptM, aptM, roofM, roofM, aptM, aptM], list.length);
       list.forEach((h, i) => { im.setMatrixAt(i, h.m); const t = tints[Math.floor(h.t * tints.length) % tints.length]; im.setColorAt(i, col.setRGB(t[0], t[1], t[2])); });
-      im.instanceColor.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; this.scene.add(im);
+      im.instanceColor.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; this.scene.add(im); this.occ.push(im);
     }
     if (shops.length) {
       const g = new THREE.BoxGeometry(1, 3.4, 1); g.translate(0, 1.7, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i));
-      const im = new THREE.InstancedMesh(g, shopM, shops.length); shops.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; this.scene.add(im);
+      const im = new THREE.InstancedMesh(g, shopM, shops.length); shops.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; this.scene.add(im); this.occ.push(im);
     }
     if (tanks.length) {
       const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.8, 0.8, 1.3, 12), new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.5 }), tanks.length);
@@ -468,7 +469,7 @@ class Scenery {
       Track.basis(m, fr, up); m.setPosition(x, 7.9, z); arms.setMatrixAt(i, m);
       tops.push([x, z, fr.right.x, fr.right.z]);
     }
-    poles.castShadow = true; this.scene.add(poles, arms);
+    poles.castShadow = true; this.scene.add(poles, arms); this.occ.push(poles, arms);
     const pts = [];
     for (let i = 0; i < n; i++) {
       const a = tops[i], b = tops[(i + 1) % n];
@@ -501,7 +502,7 @@ class Scenery {
       const lamps = [], arms = [];
       for (const side of [-1, 1]) {
         const p = new THREE.Vector3().copy(fr.pos).addScaledVector(fr.right, side * 5.2 + (side > 0 ? TX() : 0));
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.4, 8), postM); post.position.set(p.x, 1.7, p.z); post.castShadow = true; this.scene.add(post);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.4, 8), postM); post.position.set(p.x, 1.7, p.z); post.castShadow = true; this.scene.add(post); this.occ.push(post);
         const grp = new THREE.Group(); grp.position.set(p.x, 1.1, p.z).addScaledVector(fr.fwd, -3.2); grp.quaternion.copy(q);
         const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 6.4), armM); arm.position.z = 3.2; arm.castShadow = true;
         const pivot = new THREE.Group(); pivot.add(arm); grp.add(pivot);
@@ -514,7 +515,7 @@ class Scenery {
       }
       if (typeof Models !== 'undefined' && Models.ready.signal) for (const side of [-1, 1]) {   // real road traffic lights beside the road, facing the oncoming cars
         const sg = Models.get('signal', 4.6), px = fr.pos.x + fr.right.x * (side * 8.6 + (side > 0 ? TX() : 0)) - fr.fwd.x * 3.9, pz = fr.pos.z + fr.right.z * (side * 8.6 + (side > 0 ? TX() : 0)) - fr.fwd.z * 3.9;
-        sg.position.set(px, 0.43, pz); sg.rotation.y = Math.atan2(-side * fr.right.x, -side * fr.right.z); this.scene.add(sg);
+        sg.position.set(px, 0.43, pz); sg.rotation.y = Math.atan2(-side * fr.right.x, -side * fr.right.z); this.scene.add(sg); this.occ.push(sg);
       }
       this.crossings.push({ s, arms, lamps, ang: 0, closed: false });
     }
