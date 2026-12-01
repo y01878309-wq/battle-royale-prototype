@@ -448,8 +448,9 @@ const SetUI = {
   },
   /* Download the whole game onto the phone (needs internet once) so it opens and plays with no connection; also checks for a newer version and installs it. */
   t_update(m) {
-    const apk = (Settings.remote || {}).apkLink;
+    const apk = (Settings.remote || {}).apkLink, chan = (Settings.remote || {}).channelLink;
     if (apk) { const dc = this.card(m, this.L('حمّل اللعبة', 'Download the app'), '📲'); this.btn(dc, this.L('حمّل اللعبة (APK)', 'Download the game (APK)'), () => window.open(apk, '_blank'), 'primary'); }
+    if (chan) { const fc = this.card(m, this.L('تابعنا', 'Follow us'), '📣'); this.btn(fc, this.L('تابعنا', 'Follow us'), () => window.open(chan, '_blank'), 'primary'); }
     const Offline_EXT = ['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js', 'https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700&display=swap'];
     const L = (a, e) => this.L(a, e), c = this.card(m, L('تحميل اللعبة على الجهاز', 'Download the game'), '⬇'), BUILD = window.QS_BUILD || '1';
     const st = Menu.el('p', 'set-note', ''), bar = Menu.el('div', 'xpbar', '<i style="width:0"></i>'), fill = bar.firstChild; c.appendChild(st); c.appendChild(bar);

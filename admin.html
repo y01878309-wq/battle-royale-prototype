@@ -138,6 +138,9 @@ section[hidden]{display:none}textarea{width:100%;padding:11px 12px;border-radius
     <h3>تحميل اللعبة</h3>
     <label>لينك تحميل اللعبة (APK أو أي متجر)</label><input id="gx_apkLink" placeholder="https://...">
     <small style="opacity:.7">لو حطيت لينك هنا، هيظهر زرار "حمّل اللعبة" في شاشة الإعدادات جوه اللعبة يودّي عليه مباشرة. سيبه فاضي عشان الزرار يختفي.</small>
+    <h3>تابعنا</h3>
+    <label>لينك قناتنا (تيليجرام/واتساب/يوتيوب..)</label><input id="gx_channelLink" placeholder="https://...">
+    <small style="opacity:.7">لو حطيت لينك هنا، هيظهر زرار "تابعنا" في شاشة الإعدادات. سيبه فاضي عشان الزرار يختفي.</small>
     <h3>شكل العملة</h3>
     <label>صورة العملة (اختياري)</label><label class="imgbtn">🖼 اختار صورة<input type="file" accept="image/*" hidden id="gx_coinFile"></label><img id="gx_coinPreview" style="display:none" width="48" height="30" alt="">
     <button id="gx_coinClear" type="button" style="display:none">رجّع الشكل الافتراضي</button>
@@ -306,14 +309,14 @@ $('btnLoadGame').onclick = async () => {
   try { const s = await db.collection('config').doc('game').get(), g = s.exists ? s.data() : {}, t = g.texts || {};
     for (const k of ['name', 'made', 'rightsHead', 'rights']) $('gx_' + k).value = t[k] || '';
     $('gx_maint').value = g.maintenance ? '1' : '0'; $('gx_maintMsg').value = g.maintMsg || ''; $('gx_updateNote').value = g.updateNote || ''; { const d = g.reopenAt ? new Date(+g.reopenAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''; $('gx_reopen').value = d; }
-    newsList = Array.isArray(g.newsList) ? g.newsList.slice() : (g.news ? [g.news] : []); $('newsOnly').checked = !!g.newsOnly; drawNews(); $('gx_gfx').value = g.maxDetail == null ? '' : String(g.maxDetail); $('gx_crowd').value = g.crowdMax == null ? '' : g.crowdMax; $('gx_comm').value = g.commentary === false ? '0' : '1'; $('gx_race').value = g.race === false ? '0' : '1'; $('gx_compOn').value = g.compOn ? '1' : '0'; $('gx_compTitle').value = g.compTitle || ''; $('gx_apkLink').value = g.apkLink || ''; $('gx_derailFine').value = g.derailFine || 40;
+    newsList = Array.isArray(g.newsList) ? g.newsList.slice() : (g.news ? [g.news] : []); $('newsOnly').checked = !!g.newsOnly; drawNews(); $('gx_gfx').value = g.maxDetail == null ? '' : String(g.maxDetail); $('gx_crowd').value = g.crowdMax == null ? '' : g.crowdMax; $('gx_comm').value = g.commentary === false ? '0' : '1'; $('gx_race').value = g.race === false ? '0' : '1'; $('gx_compOn').value = g.compOn ? '1' : '0'; $('gx_compTitle').value = g.compTitle || ''; $('gx_apkLink').value = g.apkLink || ''; $('gx_channelLink').value = g.channelLink || ''; $('gx_derailFine').value = g.derailFine || 40;
     coinImgVal = g.coinImg || ''; if (coinImgVal) { $('gx_coinPreview').src = coinImgVal; $('gx_coinPreview').style.display = ''; $('gx_coinClear').style.display = ''; } else { $('gx_coinPreview').style.display = 'none'; $('gx_coinClear').style.display = 'none'; }
     log('اتحمّلت إعدادات اللعبة', 'ok'); }
   catch (e) { log('مقدرتش أحمّل: ' + why(e), 'bad'); }
 };
 $('btnSaveGame').onclick = async () => {
   const t = {}; for (const k of ['name', 'made', 'rightsHead', 'rights']) { const v = $('gx_' + k).value.trim(); if (v) t[k] = v; }
-  const g = { texts: t, news: newsList[0] || '', newsList: newsList.slice(), newsOnly: $('newsOnly').checked, maintenance: $('gx_maint').value === '1', maintMsg: $('gx_maintMsg').value.trim(), updateNote: $('gx_updateNote').value.trim(), reopenAt: $('gx_reopen').value ? new Date($('gx_reopen').value).getTime() : 0, commentary: $('gx_comm').value === '1', race: $('gx_race').value === '1', compOn: $('gx_compOn').value === '1', compTitle: $('gx_compTitle').value.trim(), coinImg: coinImgVal || '', apkLink: $('gx_apkLink').value.trim(), derailFine: Math.max(0, Math.min(200, parseInt(N($('gx_derailFine').value), 10) || 40)) };
+  const g = { texts: t, news: newsList[0] || '', newsList: newsList.slice(), newsOnly: $('newsOnly').checked, maintenance: $('gx_maint').value === '1', maintMsg: $('gx_maintMsg').value.trim(), updateNote: $('gx_updateNote').value.trim(), reopenAt: $('gx_reopen').value ? new Date($('gx_reopen').value).getTime() : 0, commentary: $('gx_comm').value === '1', race: $('gx_race').value === '1', compOn: $('gx_compOn').value === '1', compTitle: $('gx_compTitle').value.trim(), coinImg: coinImgVal || '', apkLink: $('gx_apkLink').value.trim(), channelLink: $('gx_channelLink').value.trim(), derailFine: Math.max(0, Math.min(200, parseInt(N($('gx_derailFine').value), 10) || 40)) };
   if ($('gx_gfx').value !== '') g.maxDetail = parseInt(N($('gx_gfx').value), 10); const c = parseInt(N($('gx_crowd').value), 10); if (c >= 0) g.crowdMax = c;
   try { await db.collection('config').doc('game').set(g); log('اتحفظت إعدادات اللعبة ✔', 'ok'); } catch (e) { log('فشل الحفظ: ' + why(e), 'bad'); }
 };
