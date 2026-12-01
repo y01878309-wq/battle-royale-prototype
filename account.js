@@ -85,10 +85,12 @@ const Account = {
   /* Live online/offline presence for the admin panel (Realtime Database: onDisconnect flips it back off the moment the tab/app closes,
    * no polling needed). "status" is whatever screen/activity the player is on right now so the admin can see it live. */
   status: 'idle',
+  /* Keyed by the Firebase Auth uid (not the 6-digit player id): the security rules can only let someone write their
+   * own node by checking auth.uid === the key, and the player id alone can't be verified that way from the rules. */
   presenceInit() {
-    if (!FB.rt || !this.d || !this.d.id || this._presenceOn) return; this._presenceOn = true;
+    if (!FB.rt || !FB.uid || !this.d || !this.d.id || this._presenceOn) return; this._presenceOn = true;
     try {
-      const ref = FB.rt.ref('presence/' + this.d.id);
+      const ref = FB.rt.ref('presence/' + FB.uid);
       FB.rt.ref('.info/connected').on('value', (snap) => {
         if (snap.val() !== true) return;
         ref.onDisconnect().update({ online: false, status: 'offline', t: firebase.database.ServerValue.TIMESTAMP });
@@ -98,8 +100,8 @@ const Account = {
   },
   setStatus(status, extra) {
     this.status = status;
-    if (!FB.rt || !this.d || !this.d.id) return;
-    try { FB.rt.ref('presence/' + this.d.id).update(Object.assign({ online: true, id: this.d.id, name: this.d.name, status, t: firebase.database.ServerValue.TIMESTAMP }, extra || {})); } catch (e) { /* */ }
+    if (!FB.rt || !FB.uid || !this.d || !this.d.id) return;
+    try { FB.rt.ref('presence/' + FB.uid).update(Object.assign({ online: true, id: this.d.id, name: this.d.name, status, t: firebase.database.ServerValue.TIMESTAMP }, extra || {})); } catch (e) { /* */ }
   },
 
   makeRec() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 10; i++) r += A[Math.floor(Math.random() * A.length)]; return r.slice(0, 5) + '-' + r.slice(5); },
