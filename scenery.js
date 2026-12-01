@@ -415,7 +415,7 @@ class Scenery {
   buildValley() {
     const R = this.R, tr = this.track, k = this.k;
     // ridge ring that follows the camera (main.js moves it): jagged limestone hills fading into the haze
-    const seg = 120, g = new THREE.CylinderGeometry(2900, 2900, 1, seg, 1, true), p = g.attributes.position, cols = [];
+    const seg = 240, g = new THREE.CylinderGeometry(2900, 2900, 1, seg, 1, true), p = g.attributes.position, cols = [];
     const ph = [R() * 6, R() * 6, R() * 6];
     for (let i = 0; i < p.count; i++) {
       const a = Math.atan2(p.getZ(i), p.getX(i)), top = p.getY(i) > 0;

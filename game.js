@@ -7,6 +7,7 @@ class Game {
     const p = phys || {};
     this.MASS = p.mass || 360000; this.FMAX = p.fmax || 300000; this.POWER = p.power || 2.9e6; this.BRAKE = p.brake || 1.15; this.VMAX = (p.vmax || 120) / 3.6;
     this.TOL = p.tolerance || 25;   // km/h over the limit that the train can take for a while before it leaves the rails
+    this.faultPer100km = p.faultPer100km || 0;   // average random mechanical faults per 100 km driven (0 = off)
     this.reset();
   }
 
@@ -17,6 +18,7 @@ class Game {
     this.score = 0; this.rec = []; this.penalty = { speed: 0, other: 0 }; this.missed = 0;
     this.dwellT = 0; this.legT = 0; this.overT = 0; this.overAcc = 0; this.stoppedFar = 0; this.warned = false; this.finished = false;
     this.travelled = 0; this.risk = 0; this.derailed = false; this.derailT = 0; this.derailWhy = ''; this._riskWarn = 0; this._spad = -1;
+    this.faulted = false; this.faultT = 0; this._faultAt = this.faultPer100km > 0 ? this._nextFaultDist() : Infinity;
   }
 
   /* Timetable in game seconds: arrival and departure at each stop (same pace as the on-time bonus). */
@@ -40,9 +42,13 @@ class Game {
   get limit() { return this.limitAt(this.s); }
   get over() { return this.kmh > this.limit + 3; }
 
+  /* Random gap (in metres) to the next possible mechanical fault, drawn so the average over a long trip matches faultPer100km. */
+  _nextFaultDist() { return -Math.log(1 - Math.random()) * (100000 / this.faultPer100km); }
+
   step(dt, inp) {
     const ev = [];
     if (this.derailed) { this.derailT += dt; this.v = Math.max(0, this.v - 4.5 * dt); const dd = this.v * dt; this.s += dd; this.d = dd; return ev; }
+    if (this.faulted) { this.faultT += dt; this.v = Math.max(0, this.v - 4.5 * dt); const dd = this.v * dt; this.s += dd; this.d = dd; return ev; }
     if (this.finished) { this.v = Math.max(0, this.v - 1.2 * dt); return ev; }
     this.t += dt; this.legT += dt;
     // brake: graduated application, slower release, faster in an emergency
@@ -73,6 +79,9 @@ class Game {
     this.risk = U.clamp(this.risk + (excess > 0 ? excess / this.TOL * 0.22 * dt : -0.12 * dt), 0, 1);
     if (this.risk > 0.45 && this.t - this._riskWarn > 3) { this._riskWarn = this.t; ev.push({ type: 'danger', risk: this.risk }); }
     if (this.risk >= 1) return this.derail(ev, 'speed');
+
+    // random mechanical fault: a rare, admin-tunable hazard unrelated to driving quality (only while actually under way)
+    if (this.phase === 'running' && this.kmh > 15 && this.travelled >= this._faultAt) return this.fault(ev);
 
     if (this.phase === 'running') {
       const st = this.st[this.nextIdx], dist = this.distToStop();
@@ -125,6 +134,15 @@ class Game {
     this.derailed = true; this.derailWhy = why; this.derailT = 0; this.phase = 'derailed'; this.brakeCmd = 1;
     this.score = Math.max(0, this.score * 0.4); ev.push({ type: 'derail', why, kmh: this.kmh }); return ev;
   }
+
+  /* A mechanical breakdown: the train just stops (no crash, no score penalty) until the driver pays for a repair at the workshop. */
+  fault(ev) {
+    this.faulted = true; this.faultT = 0; this.phase = 'fault'; this.brakeCmd = 1;
+    ev.push({ type: 'fault', kmh: this.kmh }); return ev;
+  }
+
+  /* Repaired (or the trip was abandoned) at the workshop: clears the fault so driving resumes from the same spot. */
+  clearFault() { this.faulted = false; this.faultT = 0; this.phase = 'running'; this._faultAt = this.travelled + this._nextFaultDist(); }
 
   grade() {
     if (this.derailed) return 'القطر خرج عن القضبان';

@@ -17,10 +17,14 @@ class Sky {
       cover: { value: 0.3 }, cloudCol: { value: new THREE.Vector3(1, 1, 1) }, stars: { value: 0 }, time: { value: 0 }
     };
     const mat = new THREE.ShaderMaterial({
-      uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, fog: false, precision: 'highp',
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `
         varying vec3 vDir; uniform vec3 zen, hor, sunCol, sunDir, cloudCol; uniform float cover, stars, time;
+        /* Cheap screen-space dither: some phone GPUs only give this shader "mediump" precision, which turns smooth
+           sky gradients into hard flat colour bands (exactly the blocky sky some players reported). A tiny random
+           nudge per pixel, well under one 8-bit colour step, breaks the banding up without being visible itself. */
+        float dith(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -41,6 +45,7 @@ class Sky {
             col = mix(col, cc, cl * smoothstep(0.0, 0.18, d.y) * 0.92);
           }
           if (d.y < 0.0) col = mix(hor, hor * 0.62, clamp(-d.y * 5.0, 0.0, 1.0));
+          col += (dith(gl_FragCoord.xy) - 0.5) * (1.4 / 255.0);
           gl_FragColor = vec4(col, 1.0);
         }`
     });

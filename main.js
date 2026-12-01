@@ -328,7 +328,7 @@
     crowd = new Crowd(scene, track, quality, stations, train.length); crowd.prepare(0);
     traffic = new Traffic(scene, track, quality);
     lightsOn = time === 'sunset' || time === 'night' || time === 'overcast'; train.setHeadlights(lightsOn); train.setNight(time === 'night'); stations.setNight(time === 'night');
-    const up = Account.upgradeFx(type.id), phys = { mass: (type.locoMass + type.vehMass * type.consist.length) * 1000, fmax: type.fmax * 1350 * up.power, power: type.power * 1.7e6 * up.power, brake: type.brake * 1.1 * up.brake, vmax: Math.round(type.vmax * 1.15 * up.vmax), tolerance: type.id.startsWith('cargo') || type.id === 'freight' ? 18 : 25 };
+    const up = Account.upgradeFx(type.id), phys = { mass: (type.locoMass + type.vehMass * type.consist.length) * 1000, fmax: type.fmax * 1350 * up.power, power: type.power * 1.7e6 * up.power, brake: type.brake * 1.1 * up.brake, vmax: Math.round(type.vmax * 1.15 * up.vmax), tolerance: type.id.startsWith('cargo') || type.id === 'freight' ? 18 : 25, faultPer100km: Math.max(0, Math.min(5, (Settings.remote && Settings.remote.faultChance) || 0)) };
     mosqueSts = stations.list.filter((st) => { let h = 7; for (const ch of st.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; st.mosque = h % 3 === 0; return st.mosque; });
     mosqueSts.forEach((st) => world.scenery.addMosque(st.s + 35, 62, 0));
     game = new Game(track.L, stations.list, (s) => junctionLimit(s, stations.limitAt(s)), phys);
@@ -563,6 +563,7 @@
       else if (e.type === 'danger') { ui.toast('خطر! السرعة عالية جدًا والقطر ممكن يقلب. فرمل حالًا', 'bad', 2500); Sound.beep(1400, 0.2); }
       else if (e.type === 'spad') { ui.toast('عديت إشارة حمرا! خصم 100 نقطة', 'bad', 4000); Sound.chime(false); }
       else if (e.type === 'derail') { Sound.crash(); Sound.horn(true); setTimeout(() => Sound.horn(false), 2500); ui.toast(e.why === 'signal' ? 'عديت الإشارة الحمرا بسرعة والقطر خرج عن القضبان عند التحويلة' : e.why === 'collision' ? 'اتصادمت بقطر تاني! القطر خرج عن القضبان' : 'السرعة كانت أعلى من اللي القطر يستحمله. القطر قلب', 'bad', 6000); derailFX.start(); setTimeout(() => showWorkshop(e.why), 3200); }
+      else if (e.type === 'fault') { Sound.beep(300, 0.4); ui.toast('عطل فني مفاجئ! القطر وقف لوحده', 'bad', 4000); setTimeout(() => showWorkshop('fault'), 1200); }
       else if (e.type === 'finish') { setTimeout(showResults, 3500); }
     }
   }
@@ -587,16 +588,18 @@
   }
 
   function showWorkshop(why) {
-    const fine = Math.max(0, Math.min(200, (Settings.remote && Settings.remote.derailFine) || 40)), coins = wallet.load().coins || 0;
+    const isFault = why === 'fault';
+    const fine = isFault ? Math.max(0, Math.min(150, (Settings.remote && Settings.remote.faultFine) || 15)) : Math.max(0, Math.min(200, (Settings.remote && Settings.remote.derailFine) || 40));
+    const coins = wallet.load().coins || 0;
     Account.setStatus('workshop', { line: line.name });
     ui.workshop(why, fine, coins,
       async () => {   // paid: the train gets back on the rails and the same trip carries on
         const taken = await Account.payFine(fine); Menu.refresh(); refreshMenu();
         ui.toast(taken ? `اتدفعت الغرامة (${taken} جنيه لعبة) والقطر رجع يمشي` : 'القطر رجع يمشي', 'good', 3500);
         Account.setStatus('driving', { line: line.name, train: type.name });
-        derailFX.stop(); game.derailed = false; game.derailT = 0; game.brakeCmd = 0; game.risk = 0; game.phase = 'running'; game.v = 0;
+        if (isFault) { game.clearFault(); } else { derailFX.stop(); game.derailed = false; game.derailT = 0; game.brakeCmd = 0; game.risk = 0; game.phase = 'running'; game.v = 0; }
       },
-      () => { derailFX.stop(); showResults(); });   // left the train where it fell: trip ends and scores as a derailment, same as before
+      () => { derailFX.stop(); showResults(); });   // left the train where it fell: trip ends and scores as before
   }
 
   const afr = { t: 0, n: 0 };

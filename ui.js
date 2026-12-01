@@ -198,7 +198,7 @@ class UI {
   }
   workshop(why, fine, coins, onPay, onEnd) {
     const e = this.el;
-    e.wsWhy.textContent = why === 'signal' ? 'عديت إشارة حمرا بسرعة والقطر خرج عن القضبان عند التحويلة.' : why === 'collision' ? 'اتصادمت بقطر تاني والقطر خرج عن القضبان.' : 'السرعة كانت أعلى من اللي القطر يستحمله.';
+    e.wsWhy.textContent = why === 'signal' ? 'عديت إشارة حمرا بسرعة والقطر خرج عن القضبان عند التحويلة.' : why === 'collision' ? 'اتصادمت بقطر تاني والقطر خرج عن القضبان.' : why === 'fault' ? 'عطل فني مفاجئ في القطر، لازم يتصلّح قبل ما يكمّل.' : 'السرعة كانت أعلى من اللي القطر يستحمله.';
     const take = Math.min(fine, Math.max(0, coins));
     e.wsPay.innerHTML = `ادفع الغرامة وكمّل (${take} ${U.coinHTML(take, 'sm')})`;
     e.wsPay.onclick = () => { e.workshop.hidden = true; onPay(); };
