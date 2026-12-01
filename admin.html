@@ -39,7 +39,7 @@ section[hidden]{display:none}textarea{width:100%;padding:11px 12px;border-radius
 </div>
 
 <div id="panel">
-  <nav id="tabs"><button data-t="players" class="on">👤 اللاعبين</button><button data-t="contests">🏆 المسابقات</button><button data-t="prices">🏷️ الأسعار</button><button data-t="game">⚙️ إعدادات اللعبة</button></nav>
+  <nav id="tabs"><button data-t="players" class="on">👤 اللاعبين</button><button data-t="live">🟢 مين متصل دلوقتي</button><button data-t="contests">🏆 المسابقات</button><button data-t="prices">🏷️ الأسعار</button><button data-t="game">⚙️ إعدادات اللعبة</button></nav>
   <section data-sec="players">
   <div class="card">
     <h2>كل اللاعبين</h2>
@@ -69,6 +69,15 @@ section[hidden]{display:none}textarea{width:100%;padding:11px 12px;border-radius
     <button id="btnGift">اعمل الكود</button>
   </div>
 
+  </section>
+  <section data-sec="live" hidden>
+  <div class="card">
+    <h2>🟢 مين متصل دلوقتي</h2>
+    <p class="dim">بتتحدث لحظيًا من غير ما تعمل رفرش. الأخضر = متصل دلوقتي (فاتح اللعبة). الرمادي = مقفول/أوفلاين، وتحتها آخر ظهور ليه. اللعبة مبتعرفش تقول "مسح اللعبة" بالظبط - لو حد أوفلاين من مدة طويلة (أسابيع) ده أقرب حاجة لمؤشر إنه ممكن يكون ماسحها أو نسيها.</p>
+    <div id="liveStats" class="dim" style="margin-bottom:8px"></div>
+    <input id="liveSearch" placeholder="دور بالاسم أو الـ ID" style="margin-bottom:8px">
+    <div style="overflow:auto"><table id="liveTable" style="width:100%;border-collapse:collapse"></table></div>
+  </div>
   </section>
   <section data-sec="contests" hidden>
   <div class="card">
@@ -123,6 +132,12 @@ section[hidden]{display:none}textarea{width:100%;padding:11px 12px;border-radius
     <h3>الصوت</h3>
     <label>التعليق الصوتي</label><select id="gx_comm"><option value="1">شغال</option><option value="0">مقفول</option></select>
     <label>سباق الأونلاين</label><select id="gx_race"><option value="1">مفتوح</option><option value="0">مقفول (صيانة)</option></select>
+    <h3>انقلاب القطر</h3>
+    <label>غرامة الورشة (جنيه لعبة)</label><input id="gx_derailFine" inputmode="numeric" dir="ltr" placeholder="40">
+    <small style="opacity:.7">لو القطر قلب، اللاعب يدفع المبلغ ده عشان يصلحه ويكمّل نفس الرحلة. أقصى حد 200.</small>
+    <h3>تحميل اللعبة</h3>
+    <label>لينك تحميل اللعبة (APK أو أي متجر)</label><input id="gx_apkLink" placeholder="https://...">
+    <small style="opacity:.7">لو حطيت لينك هنا، هيظهر زرار "حمّل اللعبة" في شاشة الإعدادات جوه اللعبة يودّي عليه مباشرة. سيبه فاضي عشان الزرار يختفي.</small>
     <h3>شكل العملة</h3>
     <label>صورة العملة (اختياري)</label><label class="imgbtn">🖼 اختار صورة<input type="file" accept="image/*" hidden id="gx_coinFile"></label><img id="gx_coinPreview" style="display:none" width="48" height="30" alt="">
     <button id="gx_coinClear" type="button" style="display:none">رجّع الشكل الافتراضي</button>
@@ -141,6 +156,7 @@ section[hidden]{display:none}textarea{width:100%;padding:11px 12px;border-radius
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script>
@@ -155,13 +171,13 @@ const TZ = 7200000, dayIdx = () => Math.floor((Date.now() + TZ) / 86400000), wee
 const PRIZES = { top: [300, 200, 100], r10: 50, r25: 25 };
 const prizeOf = (i) => (i < 3 ? PRIZES.top[i] : i < 10 ? PRIZES.r10 : i < 25 ? PRIZES.r25 : 0);
 let app, auth, db, email = '';
-try { app = firebase.initializeApp(window.QS_FIREBASE, 'admin'); auth = app.auth(); db = app.firestore(); } catch (e) { log('مقدرتش أشغّل Firebase: ' + e.message, 'bad'); }
+let rt; try { app = firebase.initializeApp(window.QS_FIREBASE, 'admin'); auth = app.auth(); db = app.firestore(); rt = firebase.database ? app.database() : null; } catch (e) { log('مقدرتش أشغّل Firebase: ' + e.message, 'bad'); }
 const ts = () => firebase.firestore.FieldValue.serverTimestamp(), inc = (n) => firebase.firestore.FieldValue.increment(n);
 const why = (e) => (e && e.code === 'permission-denied') ? 'مرفوض: الحساب ده مش الأدمن في القواعد (حط الـ UID اللي ظاهر فوق في firestore.rules)، أو لازم تنشر الكتالوج' : (e && e.message) || String(e);
 
 if (auth) {
   auth.onAuthStateChanged((u) => {
-    if (u && !u.isAnonymous) { email = u.email || ''; $('panel').style.display = 'block'; $('who').textContent = 'داخل بـ ' + email; $('uidline').textContent = 'UID: ' + u.uid + '  (ده اللي بيتحط في القواعد)'; fillSettle(); }
+    if (u && !u.isAnonymous) { email = u.email || ''; $('panel').style.display = 'block'; $('who').textContent = 'داخل بـ ' + email; $('uidline').textContent = 'UID: ' + u.uid + '  (ده اللي بيتحط في القواعد)'; fillSettle(); watchLive(); }
     else { $('panel').style.display = 'none'; $('who').textContent = ''; $('uidline').textContent = ''; }
   });
   const errTxt = (e) => ({ 'auth/invalid-credential': 'الإيميل أو كلمة السر غلط', 'auth/wrong-password': 'كلمة السر غلط', 'auth/user-not-found': 'الإيميل ده مش متسجل في Authentication', 'auth/invalid-email': 'الإيميل مكتوب غلط', 'auth/operation-not-allowed': 'لازم تفعّل Email/Password من Authentication ← Sign-in method', 'auth/network-request-failed': 'مفيش نت', 'auth/popup-blocked': 'المتصفح منع النافذة، استخدم الإيميل وكلمة السر', 'auth/unauthorized-domain': 'ضيف الدومين في Authentication ← Settings ← Authorized domains' }[e.code] || e.message);
@@ -290,14 +306,14 @@ $('btnLoadGame').onclick = async () => {
   try { const s = await db.collection('config').doc('game').get(), g = s.exists ? s.data() : {}, t = g.texts || {};
     for (const k of ['name', 'made', 'rightsHead', 'rights']) $('gx_' + k).value = t[k] || '';
     $('gx_maint').value = g.maintenance ? '1' : '0'; $('gx_maintMsg').value = g.maintMsg || ''; $('gx_updateNote').value = g.updateNote || ''; { const d = g.reopenAt ? new Date(+g.reopenAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''; $('gx_reopen').value = d; }
-    newsList = Array.isArray(g.newsList) ? g.newsList.slice() : (g.news ? [g.news] : []); $('newsOnly').checked = !!g.newsOnly; drawNews(); $('gx_gfx').value = g.maxDetail == null ? '' : String(g.maxDetail); $('gx_crowd').value = g.crowdMax == null ? '' : g.crowdMax; $('gx_comm').value = g.commentary === false ? '0' : '1'; $('gx_race').value = g.race === false ? '0' : '1'; $('gx_compOn').value = g.compOn ? '1' : '0'; $('gx_compTitle').value = g.compTitle || '';
+    newsList = Array.isArray(g.newsList) ? g.newsList.slice() : (g.news ? [g.news] : []); $('newsOnly').checked = !!g.newsOnly; drawNews(); $('gx_gfx').value = g.maxDetail == null ? '' : String(g.maxDetail); $('gx_crowd').value = g.crowdMax == null ? '' : g.crowdMax; $('gx_comm').value = g.commentary === false ? '0' : '1'; $('gx_race').value = g.race === false ? '0' : '1'; $('gx_compOn').value = g.compOn ? '1' : '0'; $('gx_compTitle').value = g.compTitle || ''; $('gx_apkLink').value = g.apkLink || ''; $('gx_derailFine').value = g.derailFine || 40;
     coinImgVal = g.coinImg || ''; if (coinImgVal) { $('gx_coinPreview').src = coinImgVal; $('gx_coinPreview').style.display = ''; $('gx_coinClear').style.display = ''; } else { $('gx_coinPreview').style.display = 'none'; $('gx_coinClear').style.display = 'none'; }
     log('اتحمّلت إعدادات اللعبة', 'ok'); }
   catch (e) { log('مقدرتش أحمّل: ' + why(e), 'bad'); }
 };
 $('btnSaveGame').onclick = async () => {
   const t = {}; for (const k of ['name', 'made', 'rightsHead', 'rights']) { const v = $('gx_' + k).value.trim(); if (v) t[k] = v; }
-  const g = { texts: t, news: newsList[0] || '', newsList: newsList.slice(), newsOnly: $('newsOnly').checked, maintenance: $('gx_maint').value === '1', maintMsg: $('gx_maintMsg').value.trim(), updateNote: $('gx_updateNote').value.trim(), reopenAt: $('gx_reopen').value ? new Date($('gx_reopen').value).getTime() : 0, commentary: $('gx_comm').value === '1', race: $('gx_race').value === '1', compOn: $('gx_compOn').value === '1', compTitle: $('gx_compTitle').value.trim(), coinImg: coinImgVal || '' };
+  const g = { texts: t, news: newsList[0] || '', newsList: newsList.slice(), newsOnly: $('newsOnly').checked, maintenance: $('gx_maint').value === '1', maintMsg: $('gx_maintMsg').value.trim(), updateNote: $('gx_updateNote').value.trim(), reopenAt: $('gx_reopen').value ? new Date($('gx_reopen').value).getTime() : 0, commentary: $('gx_comm').value === '1', race: $('gx_race').value === '1', compOn: $('gx_compOn').value === '1', compTitle: $('gx_compTitle').value.trim(), coinImg: coinImgVal || '', apkLink: $('gx_apkLink').value.trim(), derailFine: Math.max(0, Math.min(200, parseInt(N($('gx_derailFine').value), 10) || 40)) };
   if ($('gx_gfx').value !== '') g.maxDetail = parseInt(N($('gx_gfx').value), 10); const c = parseInt(N($('gx_crowd').value), 10); if (c >= 0) g.crowdMax = c;
   try { await db.collection('config').doc('game').set(g); log('اتحفظت إعدادات اللعبة ✔', 'ok'); } catch (e) { log('فشل الحفظ: ' + why(e), 'bad'); }
 };
@@ -305,6 +321,31 @@ $('btnSaveGame').onclick = async () => {
 function fillSettle() {
   const d = dayIdx(), w = weekIdx(), s = $('settleSel'); if (s.options.length) return;
   for (const [id, key, name] of [['daily', 'daily-' + (d - 1), 'ملوك الإيراد (إمبارح)'], ['score', 'score-' + (d - 1), 'بطولة أفضل رحلة (إمبارح)'], ['marathon', 'marathon-' + (w - 1), 'ماراثون الأسبوع (الأسبوع اللي فات)']]) s.add(new Option(name, id + '|' + key));
+}
+
+const STATUS_AR = { idle: 'فاتح اللعبة (في المنيو)', menu: 'في المنيو بعد رحلة', driving: 'بيسوق', workshop: 'في الورشة بيصلح القطر', offline: 'مقفول' };
+function liveAgo(t) {
+  if (!t) return '—'; const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 60) return 'دلوقتي'; if (s < 3600) return Math.round(s / 60) + ' د'; if (s < 86400) return Math.round(s / 3600) + ' س'; return Math.round(s / 86400) + ' يوم';
+}
+let liveRows = {};
+function watchLive() {
+  if (!rt || watchLive._on) return; watchLive._on = true;
+  rt.ref('presence').on('value', (snap) => { liveRows = snap.val() || {}; renderLive(); });
+  $('liveSearch').oninput = renderLive;
+}
+function renderLive() {
+  const q = ($('liveSearch').value || '').trim().toLowerCase();
+  const rows = Object.entries(liveRows).map(([id, r]) => ({ id, ...r })).filter((r) => !q || (r.name || '').toLowerCase().includes(q) || id.toLowerCase().includes(q));
+  rows.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || (b.t || 0) - (a.t || 0));
+  const on = rows.filter((r) => r.online).length, longGone = rows.filter((r) => !r.online && Date.now() - (r.t || 0) > 14 * 86400000).length;
+  $('liveStats').textContent = `متصل دلوقتي: ${on} / إجمالي ليهم سجل: ${rows.length}  •  مش داخلين من أكتر من أسبوعين: ${longGone}`;
+  $('liveTable').innerHTML = '<tr><th>الحالة</th><th>الاسم</th><th>بيعمل إيه</th><th>آخر ظهور</th><th>ID</th></tr>' + rows.map((r) => {
+    const longGoneR = !r.online && Date.now() - (r.t || 0) > 14 * 86400000;
+    const dot = r.online ? '🟢' : (longGoneR ? '⚫' : '⚪');
+    const what = r.online ? (STATUS_AR[r.status] || r.status || '—') + (r.line ? ' · ' + r.line : '') : (longGoneR ? 'غايب من مدة طويلة (ممكن يكون مسحها)' : STATUS_AR[r.status] || 'مقفول');
+    return `<tr><td>${dot}</td><td>${(r.name || '—')}</td><td>${what}</td><td>${liveAgo(r.t)}</td><td style="font-size:11px;opacity:.6">${r.id}</td></tr>`;
+  }).join('');
 }
 $('btnSettle').onclick = async () => {
   const [id, key] = $('settleSel').value.split('|'); $('btnSettle').disabled = true;

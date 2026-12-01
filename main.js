@@ -8,6 +8,37 @@
   let mosqueSts = [];
   const occRay = new THREE.Raycaster(), occDir = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), tgt = new THREE.Vector3(), want = new THREE.Vector3(), eq = new THREE.Quaternion(), oq = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
 
+  /* Fire + smoke at the loco once it derails, so the crash actually looks like one before the workshop prompt comes up. */
+  const derailFX = {
+    active: false, parts: [], group: null, tex: {}, t: 0,
+    mkTex(kind) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      if (kind === 'fire') { r.addColorStop(0, 'rgba(255,240,180,.95)'); r.addColorStop(.35, 'rgba(255,140,30,.85)'); r.addColorStop(.7, 'rgba(200,40,10,.35)'); r.addColorStop(1, 'rgba(200,40,10,0)'); }
+      else { r.addColorStop(0, 'rgba(90,90,90,.55)'); r.addColorStop(.6, 'rgba(55,55,55,.35)'); r.addColorStop(1, 'rgba(55,55,55,0)'); }
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+    },
+    start() { this.active = true; if (!this.group) { this.group = new THREE.Group(); scene.add(this.group); this.tex.fire = this.mkTex('fire'); this.tex.smoke = this.mkTex('smoke'); } },
+    stop() { this.active = false; },
+    spawn(kind) {
+      const mat = new THREE.SpriteMaterial({ map: this.tex[kind], transparent: true, depthWrite: false, blending: kind === 'fire' ? THREE.AdditiveBlending : THREE.NormalBlending });
+      const s = new THREE.Sprite(mat); train.loco.body.getWorldPosition(v4);
+      s.position.set(v4.x + (Math.random() - 0.5) * 1.2, v4.y + (kind === 'fire' ? 0.2 : 1.0) + Math.random() * 0.4, v4.z + (Math.random() - 0.5) * 1.2);
+      const sc = kind === 'fire' ? 0.6 + Math.random() * 0.5 : 1.0 + Math.random() * 0.8; s.scale.set(sc, sc, 1);
+      s.userData = { life: 0, max: kind === 'fire' ? 0.5 + Math.random() * 0.4 : 1.8 + Math.random() * 1.2, vy: kind === 'fire' ? 0.8 + Math.random() * 0.5 : 1.0 + Math.random() * 0.5, sc, kind };
+      this.group.add(s); this.parts.push(s);
+    },
+    update(dt) {
+      if (!this.group) return;
+      if (this.active) { this.t += dt; while (this.t > 0.07) { this.t -= 0.07; this.spawn('fire'); if (Math.random() < 0.55) this.spawn('smoke'); } }
+      for (let i = this.parts.length - 1; i >= 0; i--) {
+        const s = this.parts[i], u = s.userData; u.life += dt; const k = u.life / u.max;
+        s.position.y += u.vy * dt; s.material.opacity = Math.max(0, (u.kind === 'fire' ? 1 : 0.6) * (1 - k));
+        const grow = u.sc * (1 + k * (u.kind === 'fire' ? 0.3 : 1.1)); s.scale.set(grow, grow, 1);
+        if (k >= 1) { this.group.remove(s); s.material.dispose(); this.parts.splice(i, 1); }
+      }
+    }
+  };
+
   /* Wallet view over the player's account (js/account.js) */
   const wallet = { load() { return Account.d || { coins: 0, owned: [] }; }, owns(t) { return Account.d ? Account.owns(t) : isFree(t); } };
   function refreshMenu() {
@@ -314,6 +345,7 @@
     renderer.compile(scene, camera);
     U.setProgress(1, 'جاهز');
     e.loading.hidden = true; e.hud.hidden = false; started = true;
+    Account.setStatus('driving', { line: line.name, train: type.name });
     applyCamera(S.cam || 0); ui.setMuteLabel(Sound.muted); bindTilt();
     if (netNote) setTimeout(() => ui.toast(netNote, net ? 'good' : 'bad', 4500), 6200);
     ui.toast('اضغط W علشان تزود القوة، وابدأ الفرملة قبل علامة «قف» بـ 300 م', '', 5600);
@@ -530,7 +562,7 @@
       else if (e.type === 'tooFar') { ui.toast('بعيد عن الرصيف. قرّب لحد علامة قف', '', 3500); }
       else if (e.type === 'danger') { ui.toast('خطر! السرعة عالية جدًا والقطر ممكن يقلب. فرمل حالًا', 'bad', 2500); Sound.beep(1400, 0.2); }
       else if (e.type === 'spad') { ui.toast('عديت إشارة حمرا! خصم 100 نقطة', 'bad', 4000); Sound.chime(false); }
-      else if (e.type === 'derail') { Sound.crash(); Sound.horn(true); setTimeout(() => Sound.horn(false), 2500); ui.toast(e.why === 'signal' ? 'عديت الإشارة الحمرا بسرعة والقطر خرج عن القضبان عند التحويلة' : e.why === 'collision' ? 'اتصادمت بقطر تاني! القطر خرج عن القضبان' : 'السرعة كانت أعلى من اللي القطر يستحمله. القطر قلب', 'bad', 6000); setTimeout(showResults, 5500); }
+      else if (e.type === 'derail') { Sound.crash(); Sound.horn(true); setTimeout(() => Sound.horn(false), 2500); ui.toast(e.why === 'signal' ? 'عديت الإشارة الحمرا بسرعة والقطر خرج عن القضبان عند التحويلة' : e.why === 'collision' ? 'اتصادمت بقطر تاني! القطر خرج عن القضبان' : 'السرعة كانت أعلى من اللي القطر يستحمله. القطر قلب', 'bad', 6000); derailFX.start(); setTimeout(() => showWorkshop(e.why), 3200); }
       else if (e.type === 'finish') { setTimeout(showResults, 3500); }
     }
   }
@@ -551,6 +583,20 @@
       if (earn) rows.push([mult > 1 ? 'جنيه لعبة اتكسبت (×2 أجازة)' : 'جنيه لعبة اتكسبت', '+' + earn]); rows.push(['رصيدك (قبل الإضافة)', wallet.load().coins]);
     }
     ui.results(rows, Math.round(game.score), game.grade(), line.name);
+    Account.setStatus('menu');
+  }
+
+  function showWorkshop(why) {
+    const fine = Math.max(0, Math.min(200, (Settings.remote && Settings.remote.derailFine) || 40)), coins = wallet.load().coins || 0;
+    Account.setStatus('workshop', { line: line.name });
+    ui.workshop(why, fine, coins,
+      async () => {   // paid: the train gets back on the rails and the same trip carries on
+        const taken = await Account.payFine(fine); Menu.refresh(); refreshMenu();
+        ui.toast(taken ? `اتدفعت الغرامة (${taken} جنيه لعبة) والقطر رجع يمشي` : 'القطر رجع يمشي', 'good', 3500);
+        Account.setStatus('driving', { line: line.name, train: type.name });
+        derailFX.stop(); game.derailed = false; game.derailT = 0; game.brakeCmd = 0; game.risk = 0; game.phase = 'running'; game.v = 0;
+      },
+      () => { derailFX.stop(); showResults(); });   // left the train where it fell: trip ends and scores as a derailment, same as before
   }
 
   const afr = { t: 0, n: 0 };
@@ -577,6 +623,7 @@
     train.tickCabLight(game.t); train.setCabState({ notch: inp.notch, brake: game.brake, doors: game.doors, emerg: inp.emergency, lights: lightsOn, horn: inp.horn, kmh: game.kmh, limit: game.limit, dist: game.phase === 'dwell' ? 'واقف' : Math.round(Math.max(0, game.distToStop())) + ' م', name: (stations.list[Math.min(game.nextIdx, stations.list.length - 1)] || {}).name });
     if (weather) weather.update(dt, camera, world.scenery.sandAt(game.s));
     world.update(dt, game.t); world.scenery.trainS = game.s; world.scenery.trainLen = train.length; if (world.scenery.ridge) world.scenery.ridge.position.set(camera.position.x, 0, camera.position.z);
+    derailFX.update(dt);
     if (net) { net.setState(game, train.length); const hit = net.update(dt, game.t, train.length); if (hit && !game.derailed) handle(game.derail([], 'collision')); updateNetBox(); }
     { const idn = game.nextIdx, dd = game.distToStop(); if (idn < stations.list.length && dd < 1200 && dd > -150) crowd.prepare(idn); crowd.update(dt, game, train); }
     if (traffic) { traffic.update(dt, game.s, game.t); if (traffic.horn) Sound.passHorn(traffic.horn); }

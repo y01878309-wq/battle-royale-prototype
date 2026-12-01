@@ -23,7 +23,7 @@ service cloud.firestore {
 
       allow update: if isAdmin()
         || (signed() && resource.data.owner == request.auth.uid
-            && (nameOk() || contactOk() || buyOk() || tripOk() || claimOk() || giftOk() || compOk()))
+            && (nameOk() || contactOk() || buyOk() || tripOk() || claimOk() || giftOk() || compOk() || fineOk()))
         || xferOk();
 
       function d() { return request.resource.data; }
@@ -74,6 +74,10 @@ service cloud.firestore {
           && d().compLast > o().get('compLast', -1)
           && d().compLast * 86400000 <= request.time.toMillis() + 7200000
           && request.time.toMillis() + 7200000 < (d().compLast + 1) * 86400000;
+      }
+      // غرامة انقلاب القطر: تاخد من الرصيد بس (لحد 200)، وميعديش تحت صفر
+      function fineOk() {
+        return only(['coins']) && d().coins >= 0 && d().coins < o().coins && o().coins - d().coins <= 200;
       }
       // كود هدية: لازم يتسجل في نفس العملية على وثيقة الكود (مرة لكل شخص أو حسب per اللي حدده الأدمن)
       function giftOk() {

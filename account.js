@@ -76,10 +76,30 @@ const Account = {
       let snap = null;
       if (this.d && !this.d.local && this.d.id) { try { const s = await this.pref(this.d.id).get(); if (s.exists) snap = s; } catch (e) { /* not ours any more: look it up below */ } }
       if (!snap) { const q = await this.col('players').where('owner', '==', FB.uid).limit(1).get(); if (!q.empty) snap = q.docs[0]; }
-      if (snap) { this.d = { id: snap.id, local: false }; this.take(snap.data()); return true; }
+      if (snap) { this.d = { id: snap.id, local: false }; this.take(snap.data()); this.presenceInit(); return true; }
     } catch (e) { this.error = 'offline'; return false; }
     if (this.d) { this.error = 'lost'; this.d = null; try { localStorage.removeItem('qs-acct'); } catch (e) { /* */ } }
     return false;
+  },
+
+  /* Live online/offline presence for the admin panel (Realtime Database: onDisconnect flips it back off the moment the tab/app closes,
+   * no polling needed). "status" is whatever screen/activity the player is on right now so the admin can see it live. */
+  status: 'idle',
+  presenceInit() {
+    if (!FB.rt || !this.d || !this.d.id || this._presenceOn) return; this._presenceOn = true;
+    try {
+      const ref = FB.rt.ref('presence/' + this.d.id);
+      FB.rt.ref('.info/connected').on('value', (snap) => {
+        if (snap.val() !== true) return;
+        ref.onDisconnect().update({ online: false, status: 'offline', t: firebase.database.ServerValue.TIMESTAMP });
+        ref.update({ online: true, id: this.d.id, name: this.d.name, status: this.status, t: firebase.database.ServerValue.TIMESTAMP });
+      });
+    } catch (e) { /* presence is best-effort, never blocks the game */ }
+  },
+  setStatus(status, extra) {
+    this.status = status;
+    if (!FB.rt || !this.d || !this.d.id) return;
+    try { FB.rt.ref('presence/' + this.d.id).update(Object.assign({ online: true, id: this.d.id, name: this.d.name, status, t: firebase.database.ServerValue.TIMESTAMP }, extra || {})); } catch (e) { /* */ }
   },
 
   makeRec() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 10; i++) r += A[Math.floor(Math.random() * A.length)]; return r.slice(0, 5) + '-' + r.slice(5); },
@@ -92,7 +112,7 @@ const Account = {
         const doc = { owner: FB.uid, name, coins: 50, gems: 0, xp: 0, owned: [], claimed: [], rec, contact: '', earnedDay: 0, earnedSum: 0, lastEarn: FB.now(), compDay: 0, compLast: -1 };
         try {
           await FB.db.runTransaction(async (tx) => { const s = await tx.get(pref); if (s.exists) throw new Error('taken'); tx.set(pref, doc); tx.set(rrf, { pid: id }); });
-          this.d = { id, local: false }; this.take({ name, coins: 50, gems: 0, xp: 0, owned: [], claimed: [], rec, contact: '', earnedDay: 0, earnedSum: 0 }); this.error = ''; return true;
+          this.d = { id, local: false }; this.take({ name, coins: 50, gems: 0, xp: 0, owned: [], claimed: [], rec, contact: '', earnedDay: 0, earnedSum: 0 }); this.error = ''; this.presenceInit(); return true;
         } catch (e) { if (!/taken/.test(String(e && e.message))) { this.error = (e && e.code) === 'permission-denied' ? 'rules' : 'offline'; break; } }
       }
     } else this.error = 'offline';
@@ -187,6 +207,24 @@ const Account = {
     if (t.gems) return (this.d.gems || 0) < t.gems ? 'gems' : 'offline';
     if (this.d.coins < t.price) return 'coins';
     this.d.coins -= t.price; this.d.owned.push((t.item || 'train') + ':' + t.id); this.save(); return 'ok';
+  },
+
+  /* Small workshop fine after a derailment: coins only ever go down, and never below 0. Returns the amount actually taken. */
+  async payFine(amount) {
+    amount = Math.max(0, Math.min(200, Math.floor(+amount || 0)));
+    if (!amount) return 0;
+    if (this.server) {
+      const pref = this.pref();
+      try {
+        let taken = 0;
+        await FB.db.runTransaction(async (tx) => {
+          const p = (await tx.get(pref)).data(), take = Math.min(amount, p.coins || 0);
+          tx.update(pref, { coins: (p.coins || 0) - take }); taken = take;
+        });
+        await this.refresh().catch(() => {}); return taken;
+      } catch (e) { return 0; }
+    }
+    const take = Math.min(amount, this.d.coins || 0); this.d.coins -= take; this.save(); return take;
   },
 
   /* Coins and experience for a finished trip. Also records the trip in today's contests. Returns the coins actually paid. */

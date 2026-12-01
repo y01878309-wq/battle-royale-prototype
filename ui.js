@@ -15,7 +15,8 @@ class UI {
       startBtn: $('startBtn'), againBtn: $('againBtn'), optLine: $('optLine'), optTrain: $('optTrain'), optTime: $('optTime'), optQuality: $('optQuality'), optOnline: $('optOnline'), optName: $('optName'), optServer: $('optServer'), netBox: $('netBox'), trainDesc: $('trainDesc'),
       optRoomMode: $('optRoomMode'), roomRow: $('roomRow'), roomCreateBtn: $('roomCreateBtn'), roomCodeIn: $('roomCodeIn'), roomJoinBtn: $('roomJoinBtn'),
       btnUp: $('btnUp'), btnDown: $('btnDown'), btnBrake: $('btnBrake'), btnHorn: $('btnHorn'), btnDoor: $('btnDoor'), btnEmerg: $('btnEmerg'),
-      resTable: $('resTable'), resGrade: $('resGrade'), resTitle: $('resTitle'), resEyebrow: $('resEyebrow')
+      resTable: $('resTable'), resGrade: $('resGrade'), resTitle: $('resTitle'), resEyebrow: $('resEyebrow'),
+      workshop: $('workshop'), wsWhy: $('wsWhy'), wsFine: $('wsFine'), wsPay: $('wsPay'), wsEnd: $('wsEnd')
     };
     for (let i = 0; i < 8; i++) this.el.notches.appendChild(document.createElement('i'));
     this.notchEls = [...this.el.notches.children];
@@ -194,5 +195,14 @@ class UI {
     e.resTitle.textContent = title || 'الرحلة خلصت';
     e.resTable.innerHTML = rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('') + `<tr><td><b>المجموع</b></td><td>${total}</td></tr>`;
     e.resGrade.textContent = grade; e.result.hidden = false;
+  }
+  workshop(why, fine, coins, onPay, onEnd) {
+    const e = this.el;
+    e.wsWhy.textContent = why === 'signal' ? 'عديت إشارة حمرا بسرعة والقطر خرج عن القضبان عند التحويلة.' : why === 'collision' ? 'اتصادمت بقطر تاني والقطر خرج عن القضبان.' : 'السرعة كانت أعلى من اللي القطر يستحمله.';
+    const take = Math.min(fine, Math.max(0, coins));
+    e.wsPay.innerHTML = `ادفع الغرامة وكمّل (${take} ${U.coinHTML(take, 'sm')})`;
+    e.wsPay.onclick = () => { e.workshop.hidden = true; onPay(); };
+    e.wsEnd.onclick = () => { e.workshop.hidden = true; onEnd(); };
+    e.workshop.hidden = false;
   }
 }
