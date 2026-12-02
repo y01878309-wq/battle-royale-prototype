@@ -451,6 +451,14 @@ const SetUI = {
     const apk = (Settings.remote || {}).apkLink, chan = (Settings.remote || {}).channelLink;
     if (apk) { const dc = this.card(m, this.L('حمّل اللعبة', 'Download the app'), '📲'); this.btn(dc, this.L('حمّل اللعبة (APK)', 'Download the game (APK)'), () => window.open(apk, '_blank'), 'primary'); }
     if (chan) { const fc = this.card(m, this.L('تابعنا', 'Follow us'), '📣'); this.btn(fc, this.L('تابعنا', 'Follow us'), () => window.open(chan, '_blank'), 'primary'); }
+    if (Account.d && Account.d.id) {   // invite a friend: share your own link, and once they make an account you both get coins
+      const link = Account.referLink(), rc = this.card(m, this.L('ادعُ صحابك', 'Invite friends'), '🎁');
+      this.note(rc, this.L('ابعت اللينك ده لصحابك. أول ما يعمل حساب جديد بيه، هتاخد رصيد جنيهات هدية.', 'Share this link. When a friend makes a new account through it, you both get bonus coins.'));
+      this.btn(rc, this.L('شارك اللينك', 'Share link'), () => {
+        if (navigator.share) navigator.share({ title: 'قطارات مصر', text: this.L('تعال العب معايا قطارات مصر', 'Come play Egypt Trains with me'), url: link }).catch(() => {});
+        else { try { navigator.clipboard.writeText(link); this.note(rc, this.L('اتنسخ اللينك ✓', 'Link copied ✓')); } catch (e) { window.open('https://wa.me/?text=' + encodeURIComponent(link), '_blank'); } }
+      }, 'primary');
+    }
     const Offline_EXT = ['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js', 'https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700&display=swap'];
     const L = (a, e) => this.L(a, e), c = this.card(m, L('تحميل اللعبة على الجهاز', 'Download the game'), '⬇'), BUILD = window.QS_BUILD || '1';
     const st = Menu.el('p', 'set-note', ''), bar = Menu.el('div', 'xpbar', '<i style="width:0"></i>'), fill = bar.firstChild; c.appendChild(st); c.appendChild(bar);

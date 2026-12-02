@@ -114,11 +114,35 @@ const Account = {
         const doc = { owner: FB.uid, name, coins: 50, gems: 0, xp: 0, owned: [], claimed: [], rec, contact: '', earnedDay: 0, earnedSum: 0, lastEarn: FB.now(), compDay: 0, compLast: -1 };
         try {
           await FB.db.runTransaction(async (tx) => { const s = await tx.get(pref); if (s.exists) throw new Error('taken'); tx.set(pref, doc); tx.set(rrf, { pid: id }); });
-          this.d = { id, local: false }; this.take({ name, coins: 50, gems: 0, xp: 0, owned: [], claimed: [], rec, contact: '', earnedDay: 0, earnedSum: 0 }); this.error = ''; this.presenceInit(); return true;
+          this.d = { id, local: false }; this.take({ name, coins: 50, gems: 0, xp: 0, owned: [], claimed: [], rec, contact: '', earnedDay: 0, earnedSum: 0 }); this.error = ''; this.presenceInit(); this.claimReferral(id); return true;
         } catch (e) { if (!/taken/.test(String(e && e.message))) { this.error = (e && e.code) === 'permission-denied' ? 'rules' : 'offline'; break; } }
       }
     } else this.error = 'offline';
     return false;   // no internet or the rules refused: no account is made on the phone
+  },
+
+  /* "Invite a friend": the link is just ?ref=<their 6-digit ID>. The code is kept from the URL until a fresh account
+   * is actually created, then the person who shared it gets a reward (best-effort; never blocks registration). */
+  stashReferral() {
+    try {
+      const m = new URLSearchParams(location.search).get('ref');
+      if (m && /^[0-9]{6}$/.test(m)) localStorage.setItem('qs-ref', m);
+    } catch (e) { /* no storage */ }
+  },
+  referLink() { try { return this.d && this.d.id ? location.origin + location.pathname + '?ref=' + this.d.id : ''; } catch (e) { return ''; } },
+  async claimReferral(newId) {
+    if (!this.server) return;
+    let ref = ''; try { ref = localStorage.getItem('qs-ref') || ''; } catch (e) { /* */ }
+    if (!/^[0-9]{6}$/.test(ref) || ref === newId) return;
+    try {
+      const reward = Math.max(0, Math.min(50, (Settings.remote && Settings.remote.referralReward) || 20));
+      const refPref = this.pref(ref), s = await refPref.get(); if (!s.exists) return;
+      const b = FB.db.batch();
+      b.set(this.col('referrals').doc(newId), { by: ref, at: FB.now() });
+      b.update(refPref, { coins: (s.data().coins || 0) + reward, lastRef: newId });
+      await b.commit();
+      try { localStorage.removeItem('qs-ref'); } catch (e) { /* */ }
+    } catch (e) { /* best-effort: no reward if the rules or the network refuse it */ }
   },
 
   async rename(name) {

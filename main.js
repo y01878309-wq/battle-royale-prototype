@@ -261,6 +261,7 @@
     t('pCine').onclick = () => { Settings.set('cine', !Settings.d.cine); pauseLabels(); };
     t('pAtc').onclick = () => { Settings.set('atc', !Settings.d.atc); pauseLabels(); };
     t('homeBtn').onclick = () => location.reload();
+    Account.stashReferral();
     const hasAcct = await Account.init();
     await Account.applyCatalog();
     // the admin may have hidden the train the player had last selected, or added a custom one after the dropdown was first

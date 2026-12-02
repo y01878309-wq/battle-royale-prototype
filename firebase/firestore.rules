@@ -24,7 +24,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (signed() && resource.data.owner == request.auth.uid
             && (nameOk() || contactOk() || buyOk() || tripOk() || claimOk() || giftOk() || compOk() || fineOk()))
-        || xferOk();
+        || xferOk() || referOk();
 
       function d() { return request.resource.data; }
       function o() { return resource.data; }
@@ -93,6 +93,22 @@ service cloud.firestore {
         return signed() && only(['owner', 'xfer', 'rec']) && d().owner == request.auth.uid
           && get(/databases/$(database)/documents/recov/$(d().xfer)).data.pid == pid;
       }
+      // مكافأة دعوة صاحب: اللاعب الجديد بيكتب لنفسه وثيقة referrals/{هو}، وفي نفس العملية بيزوّد رصيد اللي دعاه (pid هنا هو صاحب الدعوة)
+      function referOk() {
+        return signed() && only(['coins', 'lastRef']) && d().get('gems', 0) == o().get('gems', 0)
+          && d().lastRef is string && d().lastRef.matches('[0-9]{6}') && d().lastRef != pid
+          && getAfter(/databases/$(database)/documents/referrals/$(d().lastRef)).data.by == pid
+          && d().coins > o().coins && d().coins - o().coins <= 50;
+      }
+    }
+
+    // وثيقة واحدة لكل لاعب جديد اتدعى: وجودها بيمنع صرف المكافأة مرتين لنفس الحساب
+    match /referrals/{id} {
+      allow create: if signed() && id.matches('[0-9]{6}')
+        && request.resource.data.keys().hasOnly(['by', 'at'])
+        && request.resource.data.by is string && request.resource.data.by.matches('[0-9]{6}')
+        && request.resource.data.by != id;
+      allow read: if isAdmin();
     }
 
     match /recov/{code} {
