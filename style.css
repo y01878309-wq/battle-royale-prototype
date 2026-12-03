@@ -269,3 +269,15 @@ a.mbtn{display:block;text-align:center;text-decoration:none}
 .lx{border:0;border-radius:14px;padding:6px 10px;font:600 12px inherit;font-family:inherit;color:#fff;background:#2a323c;cursor:pointer}
 .lx[style]{background:var(--c);color:#111;text-shadow:0 0 2px #fff6}.lx.rb{background:linear-gradient(90deg,#f33,#fc3,#3d5,#3cf,#a4f);color:#111}.lx.off{background:#555}.lx.sel{outline:2px solid #fff}
 .lx.pick{display:flex;gap:4px;align-items:center}.lx.pick input{width:26px;height:20px;border:0;padding:0;background:none}
+
+/* start menu: three big play-mode cards instead of two dropdowns */
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.modes button{display:grid;gap:4px;justify-items:center;padding:12px 6px;border-radius:14px;border:2px solid #4a3d2c;background:linear-gradient(#241d14,#17120b);color:var(--ink,#f1e7d0);font:600 15px var(--display);cursor:pointer;transition:transform .12s,border-color .12s}
+.modes button b{font-size:26px;font-weight:400}
+.modes button.on{border-color:#f0b43c;background:linear-gradient(#3b2d12,#241a09);box-shadow:0 0 0 3px rgba(240,180,60,.2) inset;transform:translateY(-1px)}
+.room-row{display:grid;gap:10px}
+.room-row .mbtn.primary{padding:14px;font-size:18px;border-radius:14px}
+.room-join{display:flex;gap:8px;align-items:stretch}
+.room-join input{flex:1}
+.room-join .mbtn{min-width:90px;border-radius:12px}
+#lbCode{background:rgba(255,255,255,.08);border-radius:16px;padding:10px 0;color:#f7c531}

@@ -97,10 +97,12 @@
         + '<p id="lbCode" style="font-size:40px;letter-spacing:10px;margin:0;font-weight:700"></p>'
         + '<p id="lbHint" style="margin:0;color:#c9d3e6;font-size:15px"></p>'
         + '<div id="lbList" style="background:rgba(255,255,255,.06);border-radius:12px;padding:10px;min-height:40px;font-size:15px;line-height:2"></div>'
+        + '<button id="lbShare" class="mbtn" type="button">📤 ابعت الكود لصاحبك</button>'
         + '<button id="lbStart" class="mbtn primary" type="button" hidden>▶ ابدأ الرحلة للجميع</button>'
         + '<button id="lbLeave" class="mbtn" type="button">خروج</button></div>';
       document.body.appendChild(d); this.el = d;
       d.querySelector('#lbStart').onclick = () => this.triggerStart();
+      d.querySelector('#lbShare').onclick = () => { const msg = 'تعالى نلعب قطارات مصر مع بعض! ادخل اللعبة واكتب كود الغرفة: ' + this.code + '  https://egypt-trains.vercel.app'; if (navigator.share) navigator.share({ text: msg }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); };
       d.querySelector('#lbLeave').onclick = () => { this.leave(); ui.el.menu.hidden = false; };
       return d;
     },
@@ -110,14 +112,14 @@
       const rt = FB.rt, SV = firebase.database.ServerValue;
       let code = '';
       for (let i = 0; i < 6; i++) {
-        const c = this.code4(), snap = await rt.ref('rooms/code-' + c + '/lobby_meta').once('value');
+        const c = this.code4(), snap = await rt.ref('lobbies/' + c + '/meta').once('value');
         if (!snap.exists()) { code = c; break; }
       }
       if (!code) { ui.toast('مقدرتش ألاقي كود فاضي، جرّب تاني', 'bad', 3000); return false; }
       this.code = code; this.host = true; this.started = false;
-      this.metaRef = rt.ref('rooms/code-' + code + '/lobby_meta');
-      this.memberRef = rt.ref('rooms/code-' + code + '/lobby/' + FB.uid);
-      await this.metaRef.set({ hostName: pname, line: lineId, train: trainId, start: 0, at: SV.TIMESTAMP });
+      this.metaRef = rt.ref('lobbies/' + code + '/meta');
+      this.memberRef = rt.ref('lobbies/' + code + '/members/' + FB.uid);
+      await this.metaRef.set({ hostUid: FB.uid, hostName: pname, line: lineId, train: trainId, start: 0, at: SV.TIMESTAMP });
       this.metaRef.onDisconnect().remove();
       await this.memberRef.set({ name: pname, t: SV.TIMESTAMP }); this.memberRef.onDisconnect().remove();
       this.listen(); this.show(); return true;
@@ -126,23 +128,23 @@
       if (!FB.ok || !FB.rt) { ui.toast('محتاج إنترنت عشان تدخل غرفة', 'bad', 3000); return false; }
       if (!/^\d{4}$/.test(code)) { ui.toast('الكود 4 أرقام', 'bad', 2500); return false; }
       const rt = FB.rt, SV = firebase.database.ServerValue;
-      const snap = await rt.ref('rooms/code-' + code + '/lobby_meta').once('value');
+      const snap = await rt.ref('lobbies/' + code + '/meta').once('value');
       const meta = snap.val();
       if (!meta) { ui.toast('الكود ده مش موجود. اتأكد منه مع صاحبك', 'bad', 3500); return false; }
       if (meta.start) { ui.toast('الرحلة دي بدأت خلاص. اطلب كود جديد', 'bad', 3500); return false; }
       this.code = code; this.host = false; this.started = false;
-      this.metaRef = rt.ref('rooms/code-' + code + '/lobby_meta');
-      this.memberRef = rt.ref('rooms/code-' + code + '/lobby/' + FB.uid);
+      this.metaRef = rt.ref('lobbies/' + code + '/meta');
+      this.memberRef = rt.ref('lobbies/' + code + '/members/' + FB.uid);
       await this.memberRef.set({ name: pname, t: SV.TIMESTAMP }); this.memberRef.onDisconnect().remove();
       this.listen(); this.show(); return true;
     },
     listen() {
       this.metaRef.on('value', (snap) => {
         const v = snap.val(); if (!v) return;
-        const hint = this.el && this.el.querySelector('#lbHint'); if (hint) hint.textContent = (this.host ? 'ابعت الكود ده لصحابك عشان يدخلوا' : 'الخط: ' + ((LINES.find((l) => l.id === v.line) || {}).name || v.line)) ;
+        const hint = this.el && this.el.querySelector('#lbHint'); if (hint) hint.textContent = (this.host ? 'الكود اتعمل لوحده. ابعته لصاحبك وهو يكتبه في «ادخل بالكود». ابدأ لما يظهر اسمه تحت' : 'الخط: ' + ((LINES.find((l) => l.id === v.line) || {}).name || v.line)) ;
         if (v.start && !this.started) { this.started = true; this.onStart(v); }
       });
-      firebase.database().ref('rooms/code-' + this.code + '/lobby').on('value', (snap) => {
+      firebase.database().ref('lobbies/' + this.code + '/members').on('value', (snap) => {
         const v = snap.val() || {}, names = Object.values(v).map((p) => p && p.name).filter(Boolean);
         const box = this.el && this.el.querySelector('#lbList'); if (box) box.innerHTML = names.length ? names.map((n) => '👤 ' + n.replace(/[&<>]/g, '')).join('<br>') : 'في انتظار اللاعبين…';
       });
@@ -163,7 +165,7 @@
       startGame();
     },
     leave() {
-      try { if (this.memberRef) { this.memberRef.off(); this.memberRef.remove(); } if (this.metaRef) { this.metaRef.off(); if (this.host) this.metaRef.remove(); } firebase.database().ref('rooms/code-' + this.code + '/lobby').off(); } catch (e) { /* */ }
+      try { if (this.memberRef) { this.memberRef.off(); this.memberRef.remove(); } if (this.metaRef) { this.metaRef.off(); if (this.host) this.metaRef.remove(); } firebase.database().ref('lobbies/' + this.code + '/members').off(); } catch (e) { /* */ }
       this.code = ''; this.host = false; this.started = false; if (this.el) this.el.hidden = true;
     }
   };
@@ -230,16 +232,23 @@
     e.optLine.innerHTML = LINES.map((l) => `<option value="${l.id}">${l.name} (${l.stations.length} محطة)</option>`).join('');
     e.optTrain.innerHTML = TRAIN_TYPES.map((x) => `<option value="${x.id}">${x.name}</option>`).join('');
     const showDesc = () => refreshMenu();
-    const netToggle = () => { document.querySelectorAll('.net-only').forEach((el) => { el.hidden = e.optOnline.value !== '1'; }); e.roomRow.hidden = e.optOnline.value !== '1' || e.optRoomMode.value !== 'private'; };
+    const netToggle = () => {
+      document.querySelectorAll('.net-only').forEach((el) => { el.hidden = e.optOnline.value !== '1'; }); const friends = e.optOnline.value === '1' && e.optRoomMode.value === 'private'; e.roomRow.hidden = !friends;
+      const mode = e.optOnline.value !== '1' ? 'solo' : friends ? 'friends' : 'public';
+      document.querySelectorAll('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+      const sb = document.getElementById('startBtn'); if (sb) sb.hidden = friends;   // with friends the room button below starts everything
+    };
+    document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', () => { const m = b.dataset.mode; e.optOnline.value = m === 'solo' ? '0' : '1'; e.optRoomMode.value = m === 'friends' ? 'private' : 'public'; netToggle(); }));
     e.optOnline.addEventListener('change', netToggle); e.optRoomMode.addEventListener('change', netToggle);
     e.roomCreateBtn.addEventListener('click', async () => {
       const pname = (Account.d && Account.d.name) || (e.optName.value || '').trim() || 'سواق'; e.roomCreateBtn.disabled = true;
-      await Lobby.create(pname, e.optLine.value, e.optTrain.value); e.roomCreateBtn.disabled = false;
+      try { await Lobby.create(pname, e.optLine.value, e.optTrain.value); } catch (err) { ui.toast('معرفتش أعمل الغرفة: ' + ((err && err.message) || 'خطأ').slice(0, 60), 'bad', 4500); }
+      e.roomCreateBtn.disabled = false;
     });
     e.roomJoinBtn.addEventListener('click', async () => {
       // an Arabic keyboard's number row often types ٠١٢٣٤٥٦٧٨٩, which is a different character to the game's own 0-9 codes
       const pname = (Account.d && Account.d.name) || (e.optName.value || '').trim() || 'سواق', code = (e.roomCodeIn.value || '').trim().replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
-      e.roomJoinBtn.disabled = true; await Lobby.join(pname, code); e.roomJoinBtn.disabled = false;
+      e.roomJoinBtn.disabled = true; try { await Lobby.join(pname, code); } catch (err) { ui.toast('معرفتش أدخل الغرفة: ' + ((err && err.message) || 'خطأ').slice(0, 60), 'bad', 4500); } e.roomJoinBtn.disabled = false;
     });
     try { const sv = JSON.parse(localStorage.getItem('qs-opts') || '{}'); if (sv.online) e.optOnline.value = sv.online; if (sv.name) e.optName.value = sv.name; } catch (err) { /* no storage */ }
     netToggle();
