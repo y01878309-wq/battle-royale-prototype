@@ -112,6 +112,7 @@ const Hub = {
         <button class="hb-btn" data-a="map"><i>📍</i><b>${L('الخريطة', 'Map')}</b></button>
         <button class="hb-btn" data-a="shop"><i>🛒</i><b>${L('المتجر', 'Shop')}</b></button>
         <button class="hb-btn" data-a="ach"><i>🏆</i><b>${L('الإنجازات والمهام', 'Achievements')}</b></button>
+        <button class="hb-btn" data-a="invite"><i>🎁</i><b>${L('ادعُ صحابك', 'Invite')}</b></button>
         <button class="hb-btn" data-a="settings"><i>⚙</i><b>${L('الإعدادات', 'Settings')}</b></button>
       </div></div>`;
     this.wire(this.ui, (act) => this.act(act));
@@ -122,6 +123,15 @@ const Hub = {
       if (items.length) tick.textContent = items[k++ % items.length];
     }, 6000);
     this.every(() => { const T = this.$('hbTimer'); if (!T) return; const left = Math.max(0, Math.floor((Date.now() + this.TZ) / 86400000 + 1) * 86400000 - this.TZ - Date.now()), p = (n) => String(n).padStart(2, '0'); T.textContent = p(Math.floor(left / 3600000)) + ':' + p(Math.floor(left % 3600000 / 60000)) + ':' + p(Math.floor(left % 60000 / 1000)); }, 1000);
+  },
+
+  /* Share the player's own invite link (?ref=<their 6-digit ID>); the friend's new account is tied back to them by that ID. */
+  shareInvite() {
+    const link = Account.referLink();
+    if (!link) { if (this.api && this.api.toast) this.api.toast(this.L('سجّل حساب الأول عشان تاخد لينك الدعوة', 'Make an account first')); return; }
+    const text = this.L('تعال العب معايا قطارات مصر', 'Come play Egypt Trains with me');
+    if (navigator.share) navigator.share({ title: 'قطارات مصر', text, url: link }).catch(() => {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + link), '_blank');
   },
 
   /* Caches the game files for offline play in the background. No visible bar or "no internet" message anymore
@@ -164,6 +174,7 @@ const Hub = {
     else if (a === 'garage') this.show('garage');
     else if (a === 'map') this.show('map');
     else if (a === 'compete') this.show('compete');
+    else if (a === 'invite') this.shareInvite();
     else if (a === 'settings') SetUI.open(() => { this.show(this.scr || 'home'); });
     else if (a === 'bell') this.bell();
     else if (a === 'topup') Menu.topup();
