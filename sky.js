@@ -82,13 +82,10 @@ class Sky {
     this.hemi.color.set(p.hemiSky); this.hemi.groundColor.set(p.hemiGnd); this.hemi.intensity = p.hemiI;
     this.scene.fog.color.setRGB(p.hor[0] * 0.98, p.hor[1] * 0.97, p.hor[2] * 0.95); this.scene.fog.density = p.fog;
     this.renderer.toneMappingExposure = this.night ? p.exp : p.exp * 1.12;
-    // Reflections: render the dome alone into a prefiltered environment map.
-    const envScene = new THREE.Scene();
-    const d = new THREE.Mesh(this.dome.geometry, this.dome.material); d.scale.setScalar(100); envScene.add(d);
-    if (this.envTex) this.envTex.dispose();
-    this.envTex = this.pmrem.fromScene(envScene, 0.02).texture;
-    this.scene.environment = this.night ? null : this.envTex;   // at night the reflections of the sky dome are what used to wash everything out
-    envScene.remove(d);
+    // Sky reflections are off: on some phones the daytime environment map came out pure white (everything washed out in the morning,
+    // fine at night when it was already off), so the scene is lit by the sun and hemisphere lights alone; glass keeps its painted reflection texture.
+    if (this.envTex) { this.envTex.dispose(); this.envTex = null; }
+    this.scene.environment = null;
   }
 
   /* Keep the dome centred on the camera and the shadow box on the train. */
