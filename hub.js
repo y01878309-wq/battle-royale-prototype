@@ -136,8 +136,17 @@ const Hub = {
       d.innerHTML = '<b>🔄 ' + this.L('نزل تحديث جديد للعبة', 'A new update is out') + '</b><span><button type="button" data-u="now">' + this.L('حدّث اللعبة', 'Update') + '</button>' + (store ? '<button type="button" data-u="store">' + this.L('تحميل من المتجر', 'Download') + '</button>' : '') + '</span>';
       this.ui.querySelector('.hb').appendChild(d);
       d.querySelector('[data-u=now]').onclick = async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { /* */ } location.reload(); };
-      const sb = d.querySelector('[data-u=store]'); if (sb) sb.onclick = () => window.open(store, '_blank');
+      const sb = d.querySelector('[data-u=store]'); if (sb) sb.onclick = () => this.openExt(store);
     } catch (e) { /* offline or no version file: no banner */ }
+  },
+
+  /* Opens an outside page (a store page, a channel). window.open does nothing inside most app wrappers (WebView), so this
+     navigates the page itself, which the wrapper hands to the phone's browser or the store app; the plain open is only the desktop fallback. */
+  openExt(url) {
+    if (!url) return;
+    const wrapped = /; wv\)|Version\/[\d.]+ Chrome|AppCreator|ilo/i.test(navigator.userAgent) || window.matchMedia('(display-mode: standalone)').matches;
+    if (wrapped) { location.href = url; return; }
+    const w = window.open(url, '_blank'); if (!w) location.href = url;
   },
 
   /* Share the player's own invite link (?ref=<their 6-digit ID>); the friend's new account is tied back to them by that ID. */
@@ -475,8 +484,8 @@ const SetUI = {
   /* Download the whole game onto the phone (needs internet once) so it opens and plays with no connection; also checks for a newer version and installs it. */
   t_update(m) {
     const apk = (Settings.remote || {}).apkLink, chan = (Settings.remote || {}).channelLink;
-    if (apk) { const dc = this.card(m, this.L('حمّل اللعبة', 'Download the app'), '📲'); this.btn(dc, this.L('حمّل اللعبة (APK)', 'Download the game (APK)'), () => window.open(apk, '_blank'), 'primary'); }
-    if (chan) { const fc = this.card(m, this.L('تابعنا', 'Follow us'), '📣'); this.btn(fc, this.L('تابعنا', 'Follow us'), () => window.open(chan, '_blank'), 'primary'); }
+    if (apk) { const dc = this.card(m, this.L('حمّل اللعبة', 'Download the app'), '📲'); this.btn(dc, this.L('حمّل اللعبة (APK)', 'Download the game (APK)'), () => this.openExt(apk), 'primary'); }
+    if (chan) { const fc = this.card(m, this.L('تابعنا', 'Follow us'), '📣'); this.btn(fc, this.L('تابعنا', 'Follow us'), () => this.openExt(chan), 'primary'); }
     if (Account.d && Account.d.id) {   // invite a friend: share your own link, and once they make an account you both get coins
       const link = Account.referLink(), rc = this.card(m, this.L('ادعُ صحابك', 'Invite friends'), '🎁');
       this.note(rc, this.L('ابعت اللينك ده لصحابك. أول ما يعمل حساب جديد بيه، هتاخد رصيد جنيهات هدية.', 'Share this link. When a friend makes a new account through it, you both get bonus coins.'));
