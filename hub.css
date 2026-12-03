@@ -192,3 +192,7 @@ body[data-ctl=tilt] .rh-track{opacity:.45;pointer-events:none}
 .hb-dl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8b04a,#ffd978);border-radius:6px;transition:width .25s}
 .hb-dl.go .hb-dl-bar i{background-size:40px 100%;background-image:repeating-linear-gradient(45deg,#e8b04a 0 10px,#ffd978 10px 20px);animation:dlmv 1s linear infinite}
 @keyframes dlmv{to{background-position:40px 0}}
+
+.hb-upd{position:absolute;left:50%;transform:translateX(-50%);top:22vh;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:rgba(16,20,26,.94);border:1px solid #e8b04a;border-radius:14px;padding:10px 14px;color:#fff;font-size:15px;z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.hb-upd button{margin-inline-start:6px;padding:8px 14px;border-radius:10px;border:1px solid #e8b04a;background:#e8b04a;color:#1a1408;font:700 14px inherit;cursor:pointer}
+.hb-upd button[data-u=store]{background:transparent;color:#e8b04a}

@@ -116,13 +116,28 @@ const Hub = {
         <button class="hb-btn" data-a="settings"><i>⚙</i><b>${L('الإعدادات', 'Settings')}</b></button>
       </div></div>`;
     this.wire(this.ui, (act) => this.act(act));
-    this.dlBanner(); this.pushAsk();
+    this.dlBanner(); this.pushAsk(); this.updBanner();
     let k = 0; const tick = this.$('hbTick');
     this.every(() => {   // the game's own news, then every message the admin wrote (or only those when he hid the built-in ones)
       const R = Settings.remote || {}, mine = Array.isArray(R.newsList) ? R.newsList.filter(Boolean) : (R.news ? [R.news] : []), items = (R.newsOnly && mine.length ? [] : nw.map((n) => n.tag + ': ' + n.title + ' — ' + n.text)).concat(mine).concat(R.updateNote ? ['🔧 التحديث الجاي: ' + R.updateNote] : []);
       if (items.length) tick.textContent = items[k++ % items.length];
     }, 6000);
     this.every(() => { const T = this.$('hbTimer'); if (!T) return; const left = Math.max(0, Math.floor((Date.now() + this.TZ) / 86400000 + 1) * 86400000 - this.TZ - Date.now()), p = (n) => String(n).padStart(2, '0'); T.textContent = p(Math.floor(left / 3600000)) + ':' + p(Math.floor(left % 3600000 / 60000)) + ':' + p(Math.floor(left % 60000 / 1000)); }, 1000);
+  },
+
+  /* "A new version is out": compares this build with the live version.json and, when it differs, shows a banner on the home screen.
+     «حدّث» fetches the new files and reloads; the store button (any link the admin set as the download link, e.g. an itch.io page) is there for people who installed the app from it. */
+  async updBanner() {
+    if (navigator.onLine === false || this._updShown) return;
+    try {
+      const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
+      if (!v || v === (window.QS_BUILD || '') || !this.ui || !this.ui.querySelector('.hb')) return;
+      this._updShown = true; const store = (Settings.remote || {}).apkLink, d = document.createElement('div'); d.className = 'hb-upd';
+      d.innerHTML = '<b>🔄 ' + this.L('نزل تحديث جديد للعبة', 'A new update is out') + '</b><span><button type="button" data-u="now">' + this.L('حدّث اللعبة', 'Update') + '</button>' + (store ? '<button type="button" data-u="store">' + this.L('تحميل من المتجر', 'Download') + '</button>' : '') + '</span>';
+      this.ui.querySelector('.hb').appendChild(d);
+      d.querySelector('[data-u=now]').onclick = async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { /* */ } location.reload(); };
+      const sb = d.querySelector('[data-u=store]'); if (sb) sb.onclick = () => window.open(store, '_blank');
+    } catch (e) { /* offline or no version file: no banner */ }
   },
 
   /* Share the player's own invite link (?ref=<their 6-digit ID>); the friend's new account is tied back to them by that ID. */
