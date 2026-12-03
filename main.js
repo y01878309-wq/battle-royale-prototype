@@ -21,15 +21,16 @@
     stop() { this.active = false; },
     spawn(kind) {
       const mat = new THREE.SpriteMaterial({ map: this.tex[kind], transparent: true, depthWrite: false, blending: kind === 'fire' ? THREE.AdditiveBlending : THREE.NormalBlending });
-      const s = new THREE.Sprite(mat); train.loco.body.getWorldPosition(v4);
-      s.position.set(v4.x + (Math.random() - 0.5) * 1.2, v4.y + (kind === 'fire' ? 0.2 : 1.0) + Math.random() * 0.4, v4.z + (Math.random() - 0.5) * 1.2);
-      const sc = kind === 'fire' ? 0.6 + Math.random() * 0.5 : 1.0 + Math.random() * 0.8; s.scale.set(sc, sc, 1);
-      s.userData = { life: 0, max: kind === 'fire' ? 0.5 + Math.random() * 0.4 : 1.8 + Math.random() * 1.2, vy: kind === 'fire' ? 0.8 + Math.random() * 0.5 : 1.0 + Math.random() * 0.5, sc, kind };
+      const s = new THREE.Sprite(mat), b = train.loco.body; b.getWorldPosition(v4); b.getWorldDirection(this.fw || (this.fw = new THREE.Vector3()));
+      const along = (Math.random() - 0.5) * 16;   // flames and smoke spread along the whole locomotive, not one dot at its centre
+      s.position.set(v4.x + this.fw.x * along + (Math.random() - 0.5) * 3, v4.y + (kind === 'fire' ? 0.8 : 1.8) + Math.random() * 1.6, v4.z + this.fw.z * along + (Math.random() - 0.5) * 3);
+      const sc = kind === 'fire' ? 2.6 + Math.random() * 2.6 : 3.5 + Math.random() * 3.5; s.scale.set(sc, sc, 1); s.renderOrder = 20;
+      s.userData = { life: 0, max: kind === 'fire' ? 0.8 + Math.random() * 0.6 : 3 + Math.random() * 2, vy: kind === 'fire' ? 1.8 + Math.random() * 1.4 : 2 + Math.random() * 1.5, sc, kind };
       this.group.add(s); this.parts.push(s);
     },
     update(dt) {
       if (!this.group) return;
-      if (this.active) { this.t += dt; while (this.t > 0.07) { this.t -= 0.07; this.spawn('fire'); if (Math.random() < 0.55) this.spawn('smoke'); } }
+      if (this.active) { this.t += dt; while (this.t > 0.05) { this.t -= 0.05; this.spawn('fire'); this.spawn('fire'); if (Math.random() < 0.6) this.spawn('smoke'); } }
       for (let i = this.parts.length - 1; i >= 0; i--) {
         const s = this.parts[i], u = s.userData; u.life += dt; const k = u.life / u.max;
         s.position.y += u.vy * dt; s.material.opacity = Math.max(0, (u.kind === 'fire' ? 1 : 0.6) * (1 - k));
@@ -520,24 +521,7 @@
     } else if (k === 'front') { orbit(10.5, 0, dt, 2.2); }
     else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0); }
     else if (k === 'top') { orbit(60, Math.PI, dt, 1.0); }
-    else {
-      const d = ((sideS - game.s) % track.L + track.L) % track.L;
-      if (sideS < -1e8 || d > track.L / 2 || d < track.L - 110 && d > track.L / 2 - 1 || ((game.s - sideS + track.L * 1.5) % track.L) - track.L / 2 > 110) sideS = game.s + 70 + game.v * 4;   // re-place once the train has passed
-      // lat -8 used to sit almost on top of the telegraph poles (planted at -8.5 the whole length of the line, every 55m) and the
-      // crossing signal posts (-8.6): the camera kept landing half a metre from a pole, which filled the screen with it and
-      // looked "broken" everywhere, not just near stations. -14 clears both lines with room to spare.
-      track.at(sideS, -14, 1.9, camera.position); body.getWorldPosition(tgt); tgt.y += 2.2;
-      if (world && world.scenery && world.scenery.occ.length) {
-        occDir.copy(camera.position).sub(tgt); const dd = occDir.length();
-        if (dd > 0.01) {
-          occDir.multiplyScalar(1 / dd); occRay.set(tgt, occDir); occRay.far = dd;
-          const hit = occRay.intersectObjects(world.scenery.occ, false);
-          if (hit.length) camera.position.copy(tgt).addScaledVector(occDir, Math.max(dd * 0.5, hit[0].distance - 0.7));
-        }
-      }
-      camera.lookAt(tgt); camera.fov = U.clamp(baseFov / cam.zoom, 20, 90);
-      camera.rotateY(cam.yaw * 0.3); camera.rotateX(-cam.pitch * 0.3);
-    }
+    else { orbit(26, Math.PI / 2, dt, 2.6); }   // side view travels alongside the locomotive (the old fixed trackside spot made the train a speck, then jumped ahead as it passed)
     camera.updateProjectionMatrix();
     sky.update(camera, body.getWorldPosition(v4), game.t);
   }
@@ -572,7 +556,8 @@
       else if (e.type === 'tooFar') { ui.toast('بعيد عن الرصيف. قرّب لحد علامة قف', '', 3500); }
       else if (e.type === 'danger') { ui.toast('خطر! السرعة عالية جدًا والقطر ممكن يقلب. فرمل حالًا', 'bad', 2500); Sound.beep(1400, 0.2); }
       else if (e.type === 'spad') { ui.toast('عديت إشارة حمرا! خصم 100 نقطة', 'bad', 4000); Sound.chime(false); }
-      else if (e.type === 'derail') { Sound.crash(); Sound.horn(true); setTimeout(() => Sound.horn(false), 2500); ui.toast(e.why === 'signal' ? 'عديت الإشارة الحمرا بسرعة والقطر خرج عن القضبان عند التحويلة' : e.why === 'collision' ? 'اتصادمت بقطر تاني! القطر خرج عن القضبان' : 'السرعة كانت أعلى من اللي القطر يستحمله. القطر قلب', 'bad', 6000); derailFX.start(); setTimeout(() => showWorkshop(e.why), 3200); }
+      else if (e.type === 'derail') { Sound.crash(); Sound.horn(true); setTimeout(() => Sound.horn(false), 2500); ui.toast(e.why === 'signal' ? 'عديت الإشارة الحمرا بسرعة والقطر خرج عن القضبان عند التحويلة' : e.why === 'collision' ? 'اتصادمت بقطر تاني! القطر خرج عن القضبان' : 'السرعة كانت أعلى من اللي القطر يستحمله. القطر قلب', 'bad', 6000); derailFX.start(); { const ck = CAMERAS[camIdx][0]; if (ck === 'cab' || ck === 'inside' || ck === 'inside2') applyCamera(1); }   // from inside the cab the fire is out of sight, so cut to the view from behind
+        setTimeout(() => showWorkshop(e.why), 9000); }
       else if (e.type === 'fault') { Sound.beep(300, 0.4); ui.toast('عطل فني مفاجئ! القطر وقف لوحده', 'bad', 4000); setTimeout(() => showWorkshop('fault'), 1200); }
       else if (e.type === 'finish') { setTimeout(showResults, 3500); }
     }
