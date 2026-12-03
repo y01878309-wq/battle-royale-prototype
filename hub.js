@@ -74,7 +74,7 @@ const Hub = {
     if (name === 'garage') this.gsel = this.api.trainId();
     try { this.startBg(); this.bgTrainFor(TRAIN_TYPES.find((x) => x.id === (name === 'garage' ? this.gsel : this.api.trainId())) || TRAIN_TYPES[0]); } catch (e) { this.bgFail(e); }
     if (this.bg) this.bg.resize();
-    ({ home: () => this.home(), garage: () => this.garage(), map: () => this.map(), compete: () => this.compete(arg) }[name] || (() => this.home()))();
+    ({ home: () => this.home(), garage: () => this.garage(), map: () => this.map(), compete: () => this.compete(arg), friends: () => this.friends() }[name] || (() => this.home()))();
   },
   hide() { this.clearTick(); this.root.hidden = true; this.stopBg(); },
   clearTick() { this.tickers.forEach(clearInterval); this.tickers = []; },
@@ -112,11 +112,12 @@ const Hub = {
         <button class="hb-btn" data-a="map"><i>📍</i><b>${L('الخريطة', 'Map')}</b></button>
         <button class="hb-btn" data-a="shop"><i>🛒</i><b>${L('المتجر', 'Shop')}</b></button>
         <button class="hb-btn" data-a="ach"><i>🏆</i><b>${L('الإنجازات والمهام', 'Achievements')}</b></button>
+        <button class="hb-btn" data-a="friends"><i>👥</i><b>${L('الأصحاب', 'Friends')}</b><em id="hbFrDot" class="dot" hidden></em></button>
         <button class="hb-btn" data-a="invite"><i>🎁</i><b>${L('ادعُ صحابك', 'Invite')}</b></button>
         <button class="hb-btn" data-a="settings"><i>⚙</i><b>${L('الإعدادات', 'Settings')}</b></button>
       </div></div>`;
     this.wire(this.ui, (act) => this.act(act));
-    this.dlBanner(); this.pushAsk(); this.updBanner();
+    this.dlBanner(); this.pushAsk(); this.updBanner(); this.frBanner();
     let k = 0; const tick = this.$('hbTick');
     this.every(() => {   // the game's own news, then every message the admin wrote (or only those when he hid the built-in ones)
       const R = Settings.remote || {}, mine = Array.isArray(R.newsList) ? R.newsList.filter(Boolean) : (R.news ? [R.news] : []), items = (R.newsOnly && mine.length ? [] : nw.map((n) => n.tag + ': ' + n.title + ' — ' + n.text)).concat(mine).concat(R.updateNote ? ['🔧 التحديث الجاي: ' + R.updateNote] : []);
@@ -147,6 +148,40 @@ const Hub = {
     const wrapped = /; wv\)|Version\/[\d.]+ Chrome|AppCreator|ilo/i.test(navigator.userAgent) || window.matchMedia('(display-mode: standalone)').matches;
     if (wrapped) { location.href = url; return; }
     const w = window.open(url, '_blank'); if (!w) location.href = url;
+  },
+
+  /* Home screen: a red dot on the Friends button and a banner when someone sent a friend request. */
+  async frBanner() {
+    if (!Account.server || this._frShown) return;
+    const rq = await Account.friendReqs(); if (!rq.length || !this.ui || !this.ui.querySelector('.hb') || this.scr !== 'home') return;
+    this._frShown = true; const dot = this.ui.querySelector('#hbFrDot'); if (dot) { dot.hidden = false; dot.textContent = rq.length; }
+    const d = document.createElement('div'); d.className = 'hb-upd hb-fr'; d.innerHTML = '<b>👥 ' + this.L('عندك ' + rq.length + ' طلب صداقة: ' + this.esc(rq[0].fromName || ''), 'You have ' + rq.length + ' friend request(s)') + '</b><span><button type="button">' + this.L('شوف', 'View') + '</button></span>';
+    d.querySelector('button').onclick = () => this.show('friends'); this.ui.querySelector('.hb').appendChild(d);
+  },
+
+  /* ---------- friends ---------- */
+  async friends() {
+    this._frShown = false; const L = (a, e) => this.L(a, e), me = Account.d || {};
+    if (!Account.server) { this.ui.innerHTML = `<div class="sc cp">${this.topbar(L('الأصحاب', 'Friends'), '👥')}<div class="cp-body"><div class="cp-card offline"><p>${L('محتاج نت وحساب عشان الأصحاب.', 'Internet and an account are needed for friends.')}</p></div></div></div>`; this.wire(this.ui, (a) => this.show('home')); return; }
+    this.ui.innerHTML = `<div class="sc cp">${this.topbar(L('الأصحاب', 'Friends'), '👥')}<div class="cp-body">
+      <div class="cp-card"><div class="cp-t">${L('رقمك', 'Your ID')}: <b dir="ltr" style="color:var(--gold)">${this.esc(me.id || '')}</b></div><p>${L('اديه لصاحبك عشان يضيفك، أو اكتب رقمه هنا.', 'Give it to a friend, or type theirs here.')}</p>
+        <div style="display:flex;gap:8px"><input id="frIn" inputmode="numeric" maxlength="6" dir="ltr" placeholder="${L('رقم صاحبك (6 أرقام)', 'Friend ID (6 digits)')}" style="flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid #4a3d2c;background:#1d1812;color:#fff;font-size:18px;text-align:center"><button class="mbtn primary" data-a="frAdd">${L('ابعت طلب صداقة', 'Send request')}</button></div><p id="frMsg"></p></div>
+      <div class="cp-card" id="frReq" hidden><div class="cp-t">${L('طلبات الصداقة', 'Requests')}</div><div id="frReqL"></div></div>
+      <div class="cp-card"><div class="cp-t">${L('أصحابي', 'My friends')}</div><div id="frList"><p>${L('بحمّل…', 'Loading…')}</p></div></div></div></div>`;
+    const msg = (t) => { const m = this.$('frMsg'); if (m) m.textContent = t; };
+    const draw = async () => {
+      const [rq, fl] = await Promise.all([Account.friendReqs(), Account.friendList()]);
+      const R = this.$('frReq'), RL = this.$('frReqL'), FL = this.$('frList'); if (!R || !FL) return;
+      R.hidden = !rq.length; RL.innerHTML = rq.map((r, i) => `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><b style="flex:1">${this.esc(r.fromName || '')} <small dir="ltr" style="opacity:.6">${this.esc(r.from)}</small></b><button class="mbtn primary" data-r="y${i}">${L('قبول', 'Accept')}</button><button class="mbtn" data-r="n${i}">${L('رفض', 'Decline')}</button></div>`).join('');
+      FL.innerHTML = fl.length ? fl.map((f, i) => `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><b style="flex:1">${this.esc(f.name || '')} <small dir="ltr" style="opacity:.6">${this.esc(f.id)}</small></b><button class="mbtn" data-r="x${i}">${L('حذف', 'Remove')}</button></div>`).join('') : `<p>${L('لسه مفيش أصحاب. ابعت طلب لصاحبك.', 'No friends yet.')}</p>`;
+      this.ui.querySelectorAll('[data-r]').forEach((b) => { b.onclick = async () => { const k = b.dataset.r, i = +k.slice(1); b.disabled = true; if (k[0] === 'y') await Account.friendAccept(rq[i]); else if (k[0] === 'n') await Account.friendDecline(rq[i]); else await Account.friendRemove(fl[i].id); draw(); }; });
+    };
+    this.wire(this.ui, async (a, b) => {
+      if (a === 'home') return this.show('home');
+      if (a === 'frAdd') { b.disabled = true; msg(L('بابعت…', 'Sending…')); const r = await Account.friendAdd(this.$('frIn').value); b.disabled = false;
+        msg({ ok: L('اتبعت الطلب ✓ لما يقبل هيظهر في أصحابك', 'Sent ✓'), bad: L('الرقم لازم 6 أرقام', 'ID must be 6 digits'), self: L('ده رقمك انت 😄', 'That is your own ID'), login: L('سجّل حساب الأول', 'Log in first'), err: L('معرفتش أبعت الطلب. اتأكد من الرقم والنت', 'Could not send') }[r] || ''); }
+    });
+    draw();
   },
 
   /* Share the player's own invite link (?ref=<their 6-digit ID>); the friend's new account is tied back to them by that ID. */
@@ -199,6 +234,7 @@ const Hub = {
     else if (a === 'map') this.show('map');
     else if (a === 'compete') this.show('compete');
     else if (a === 'invite') this.shareInvite();
+    else if (a === 'friends') this.show('friends');
     else if (a === 'settings') SetUI.open(() => { this.show(this.scr || 'home'); });
     else if (a === 'bell') this.bell();
     else if (a === 'topup') Menu.topup();

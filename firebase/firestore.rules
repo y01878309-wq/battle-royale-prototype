@@ -111,6 +111,28 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    function ownsP(p) { return signed() && p.matches('[0-9]{6}') && get(/databases/$(database)/documents/players/$(p)).data.owner == request.auth.uid; }
+
+    // طلب صداقة: وثيقة واحدة {المستلم}_{المرسل}. المرسل لازم يكون صاحب حسابه، والمستلم هو اللي يقرأها ويقبلها أو يرفضها
+    match /frq/{id} {
+      allow create: if signed() && request.resource.data.keys().hasOnly(['to', 'from', 'fromName', 'at'])
+        && request.resource.data.to is string && request.resource.data.from is string
+        && id == request.resource.data.to + '_' + request.resource.data.from
+        && request.resource.data.to != request.resource.data.from
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 16
+        && ownsP(request.resource.data.from);
+      allow read: if signed() && ownsP(resource.data.to);
+      allow delete: if signed() && (ownsP(resource.data.to) || ownsP(resource.data.from));
+    }
+
+    // قايمة أصحاب كل لاعب. صاحب الحساب يقرأها، والقبول بيكتب في القايمتين بشرط وجود طلب الصداقة
+    match /fr/{owner}/list/{friend} {
+      allow read: if signed() && ownsP(owner);
+      allow create, update: if signed() && request.resource.data.keys().hasOnly(['name', 'at']) && request.resource.data.name is string && request.resource.data.name.size() <= 16
+        && (ownsP(owner) || (ownsP(friend) && exists(/databases/$(database)/documents/frq/$(friend + '_' + owner))));
+      allow delete: if signed() && (ownsP(owner) || ownsP(friend));
+    }
+
     match /recov/{code} {
       allow create: if signed();
       allow delete: if signed();

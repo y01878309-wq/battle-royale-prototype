@@ -292,6 +292,7 @@
       mute: () => { Sound.setMuted(!Sound.muted); ui.setMuteLabel(Sound.muted); },
       cabLight: (v) => { Settings.d.cabLight = v; if (Settings.save) Settings.save(); train.setCabLight(v); },
       doors: () => { if (game && game.toggleDoors()) ui.toast(game.doorWant ? 'فتح الأبواب' : 'قفل الأبواب', '', 1200); else ui.toast('الأبواب بتتفتح وانت واقف في المحطة بس', '', 1800); },
+      radio: () => radioOpen(),
       headlight: () => { lightsOn = !lightsOn; train.setHeadlights(lightsOn); ui.toast(lightsOn ? 'الكشاف اتولع' : 'الكشاف اتقفل', '', 1200); },
       comm: () => { ui.toast(Commentary.toggle() ? 'التعليق شغال' : 'التعليق مقفول', '', 1200); },
       horn: (on) => { Sound.horn(on); if (on && net && net.on) net.horn(); }
@@ -526,12 +527,24 @@
     sky.update(camera, body.getWorldPosition(v4), game.t);
   }
 
+  /* The cab radio: with friends in an online room it opens a one-line message box (everyone in the room sees it); alone it is the control room calling. */
+  function radioOpen() {
+    if (!net || !net.on) { Commentary.say('غرفة التحكم لسواق القطر. الخط قدامك مفتوح. كمّل بحذر وانتبه للإشارات.', 'radio', 'rad' + Date.now()); return; }
+    let bar = document.getElementById('radioBar');
+    if (bar) { bar.remove(); return; }
+    bar = document.createElement('div'); bar.id = 'radioBar'; bar.className = 'radio-bar';
+    bar.innerHTML = '<input id="radioIn" maxlength="80" placeholder="📻 اكتب رسالة لصحابك في الغرفة" autocomplete="off"><button type="button">ابعت</button>';
+    document.body.appendChild(bar); const inp = bar.querySelector('input');
+    const send = () => { const t = inp.value.trim(); if (t && net && net.on) { net.chat(t); ui.toast('📻 انت: ' + t, '', 3000); } bar.remove(); };
+    bar.querySelector('button').onclick = send; inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') send(); }); setTimeout(() => inp.focus(), 50);
+  }
+
   function onNet(ev) {
     if (ev.type === 'join') ui.toast(ev.name + ' دخل على الخط', 'good', 2500);
     else if (ev.type === 'leave') ui.toast(ev.name + ' خرج من اللعبة', '', 2500);
     else if (ev.type === 'full') ui.toast('الغرفة مليانة. جرّب خط تاني', 'bad', 3500);
     else if (ev.type === 'disconnected') { ui.toast('اتقطع الاتصال بالسيرفر. كمّل لوحدك', 'bad', 4500); if (net) { net.close(); net = null; ui.el.netBox.hidden = true; } }
-    else if (ev.type === 'chat') ui.toast(ev.name + ': ' + ev.text, '', 3500);
+    else if (ev.type === 'chat') { ui.toast('📻 ' + ev.name + ': ' + ev.text, 'good', 6000); try { Sound.beep(880, 0.15); } catch (e) { /* */ } }
     else if (ev.type === 'horn' && net) { const r = net.remote.get(ev.id); if (r && Math.abs(r.sDisp - game.s) < 700 && !ui.input.horn) { Sound.horn(true); setTimeout(() => Sound.horn(false), 650); } }
   }
 

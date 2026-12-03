@@ -196,3 +196,6 @@ body[data-ctl=tilt] .rh-track{opacity:.45;pointer-events:none}
 .hb-upd{position:absolute;left:50%;transform:translateX(-50%);top:22vh;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:rgba(16,20,26,.94);border:1px solid #e8b04a;border-radius:14px;padding:10px 14px;color:#fff;font-size:15px;z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.4)}
 .hb-upd button{margin-inline-start:6px;padding:8px 14px;border-radius:10px;border:1px solid #e8b04a;background:#e8b04a;color:#1a1408;font:700 14px inherit;cursor:pointer}
 .hb-upd button[data-u=store]{background:transparent;color:#e8b04a}
+
+.hb-btn{position:relative}.hb-btn .dot{position:absolute;top:.8vh;left:1vw;min-width:2.6vh;height:2.6vh;border-radius:1.4vh;background:#e8453c;color:#fff;font:700 1.8vh/2.6vh sans-serif;text-align:center;font-style:normal;padding:0 .5vh}.hb-btn .dot[hidden]{display:none}
+.hb-fr{top:30vh}

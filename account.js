@@ -145,6 +145,35 @@ const Account = {
     } catch (e) { /* best-effort: no reward if the rules or the network refuse it */ }
   },
 
+  /* ---- friends: a request is one doc frq/{to}_{from}; accepting copies each side into fr/{id}/list/{friend} and deletes the request ---- */
+  async friendAdd(toId) {
+    toId = String(toId || '').trim().replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660));
+    if (!this.server || !this.d.id) return 'login';
+    if (!/^[0-9]{6}$/.test(toId)) return 'bad';
+    if (toId === this.d.id) return 'self';
+    try { await this.col('frq').doc(toId + '_' + this.d.id).set({ to: toId, from: this.d.id, fromName: String(this.d.name || 'سواق').slice(0, 16), at: FB.now() }); return 'ok'; } catch (e) { return 'err'; }
+  },
+  async friendReqs() {
+    if (!this.server || !this.d.id) return [];
+    try { const q = await this.col('frq').where('to', '==', this.d.id).get(); return q.docs.map((x) => Object.assign({ key: x.id }, x.data())); } catch (e) { return []; }
+  },
+  async friendList() {
+    if (!this.server || !this.d.id) return [];
+    try { const q = await this.col('fr').doc(this.d.id).collection('list').get(); return q.docs.map((x) => Object.assign({ id: x.id }, x.data())); } catch (e) { return []; }
+  },
+  async friendAccept(r) {
+    try {
+      const me = this.d.id, b = FB.db.batch(), at = FB.now();
+      b.set(this.col('fr').doc(me).collection('list').doc(r.from), { name: String(r.fromName || '').slice(0, 16), at });
+      b.set(this.col('fr').doc(r.from).collection('list').doc(me), { name: String(this.d.name || 'سواق').slice(0, 16), at });
+      b.delete(this.col('frq').doc(r.key)); await b.commit(); return true;
+    } catch (e) { return false; }
+  },
+  async friendDecline(r) { try { await this.col('frq').doc(r.key).delete(); return true; } catch (e) { return false; } },
+  async friendRemove(fid) {
+    try { const b = FB.db.batch(); b.delete(this.col('fr').doc(this.d.id).collection('list').doc(fid)); b.delete(this.col('fr').doc(fid).collection('list').doc(this.d.id)); await b.commit(); return true; } catch (e) { return false; }
+  },
+
   async rename(name) {
     name = String(name || '').trim().slice(0, 16); if (!name) return;
     if (this.server) { try { await this.pref().update({ name }); this.d.name = name; this.save(); return; } catch (e) { /* offline: keep it local below */ } }
