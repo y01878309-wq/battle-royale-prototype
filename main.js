@@ -543,14 +543,28 @@
     sky.update(camera, body.getWorldPosition(v4), game.t);
   }
 
-  /* The cab radio plays a Quran radio stream (no songs): tap to play or stop; if a stream cannot load it moves to the next station. */
-  const RADIO = { urls: ['https://qurango.net/radio/mix', 'https://qurango.net/radio/saad_alghamdi', 'https://qurango.net/radio/mishary_alafasi'], i: 0, el: null, on: false };
+  /* The cab radio plays a Quran radio stream (no songs). Tapping the button opens a list of reciters to pick from; the choice is remembered. */
+  const Q = 'https://qurango.net/radio/';
+  const RECITERS = [['إذاعة المختارات (قرّاء متنوعين)', Q + 'mix'], ['مشاري العفاسي', Q + 'mishary_alafasi'], ['ماهر المعيقلي', Q + 'maher_al_meaqli'], ['سعد الغامدي', Q + 'saad_alghamdi'], ['سعود الشريم', Q + 'saud_alshuraim'], ['عبدالرحمن السديس', Q + 'abdulrahman_alsudaes'],
+    ['ياسر الدوسري', Q + 'yasser_aldosari'], ['ناصر القطامي', Q + 'nasser_alqatami'], ['عبدالباسط عبدالصمد', Q + 'abdulbasit_abdulsamad'], ['عبدالباسط عبدالصمد (مجوّد)', Q + 'abdulbasit_abdulsamad_mojawwad'], ['محمود خليل الحصري', Q + 'mahmoud_khalil_alhussary'],
+    ['الحصري (مجوّد)', Q + 'mahmoud_khalil_alhussary_mojawwad'], ['محمد صديق المنشاوي', Q + 'mohammed_siddiq_alminshawi'], ['المنشاوي (مجوّد)', Q + 'mohammed_siddiq_alminshawi_mojawwad'], ['إذاعة القرآن الكريم من القاهرة', 'https://stream.radiojar.com/8s5u5tpdtwzuv']];
+  const RADIO = { el: null, on: false, i: 0 };
+  try { const v = parseInt(localStorage.getItem('qs-reciter'), 10); if (v >= 0 && v < RECITERS.length) RADIO.i = v; } catch (e) { /* */ }
+  function radioStop() { RADIO.on = false; try { if (RADIO.el) { RADIO.el.pause(); RADIO.el.removeAttribute('src'); RADIO.el.load(); } } catch (e) { /* */ } const b = ui.el.rhRadio; if (b) b.classList.remove('on'); }
+  function radioPlay(i) {
+    RADIO.i = i; try { localStorage.setItem('qs-reciter', String(i)); } catch (e) { /* */ }
+    if (!RADIO.el) { RADIO.el = new Audio(); RADIO.el.preload = 'none'; RADIO.el.volume = 0.55; RADIO.el.addEventListener('error', () => { if (!RADIO.on) return; radioStop(); ui.toast('القارئ ده مش شغال دلوقتي. جرّب قارئ تاني أو اتأكد من النت', 'bad', 3800); }); }
+    RADIO.on = true; RADIO.el.src = RECITERS[i][1]; RADIO.el.play().then(() => ui.toast('📻 ' + RECITERS[i][0], 'good', 2200)).catch(() => { /* the error handler reports a stream that cannot load */ });
+    const b = ui.el.rhRadio; if (b) b.classList.add('on');
+  }
   function radioToggle() {
-    const btn = ui.rh && ui.rh.rhRadio;
-    if (RADIO.on) { RADIO.on = false; try { RADIO.el.pause(); RADIO.el.removeAttribute('src'); RADIO.el.load(); } catch (e) { /* */ } if (btn) btn.classList.remove('on'); ui.toast('📻 الراديو اتقفل', '', 1800); return; }
-    if (!RADIO.el) { RADIO.el = new Audio(); RADIO.el.preload = 'none'; RADIO.el.volume = 0.55; RADIO.el.addEventListener('error', () => { if (!RADIO.on) return; if (++RADIO.fail >= RADIO.urls.length) { RADIO.on = false; if (btn) btn.classList.remove('on'); ui.toast('الراديو مش شغال دلوقتي. اتأكد من النت', 'bad', 3500); return; } RADIO.i = (RADIO.i + 1) % RADIO.urls.length; RADIO.el.src = RADIO.urls[RADIO.i]; RADIO.el.play().catch(() => {}); }); }
-    RADIO.fail = 0; RADIO.on = true; RADIO.el.src = RADIO.urls[RADIO.i]; RADIO.el.play().then(() => ui.toast('📻 إذاعة القرآن الكريم', 'good', 2200)).catch(() => { /* the error handler above moves to the next station */ });
-    if (btn) btn.classList.add('on');
+    const old = document.getElementById('radioPanel'); if (old) { old.remove(); return; }
+    const p = document.createElement('div'); p.id = 'radioPanel'; p.className = 'radio-panel';
+    p.innerHTML = '<div class="rp-h"><b>📻 إذاعة القرآن الكريم</b><button type="button" class="rp-x" aria-label="إغلاق">✕</button></div><div class="rp-list">' + RECITERS.map((r, i) => '<button type="button" data-i="' + i + '" class="' + (RADIO.on && RADIO.i === i ? 'on' : '') + '">' + r[0] + '</button>').join('') + '</div>' + (RADIO.on ? '<button type="button" class="rp-stop">⏹ إيقاف الراديو</button>' : '');
+    document.body.appendChild(p);
+    p.querySelector('.rp-x').onclick = () => p.remove();
+    p.querySelectorAll('.rp-list button').forEach((b) => { b.onclick = () => { radioPlay(+b.dataset.i); p.remove(); }; });
+    const st = p.querySelector('.rp-stop'); if (st) st.onclick = () => { radioStop(); ui.toast('📻 الراديو اتقفل', '', 1800); p.remove(); };
   }
   /* The chat box: in an online room it sends one line to everyone in the room. */
   function radioOpen() {

@@ -294,3 +294,11 @@ a.mbtn{display:block;text-align:center;text-decoration:none}
 .rh-lamp.chat i{background:#2c3e5c;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px;box-shadow:inset 0 0 0 3px #555}.rh-lamp.radio.on i{box-shadow:inset 0 0 0 3px #fff,0 0 12px #7cf2a0}
 
 #kindSeg{grid-template-columns:repeat(2,1fr)}
+
+.radio-panel{position:fixed;z-index:70;right:150px;top:70px;width:min(300px,62vw);max-height:78vh;display:flex;flex-direction:column;background:rgba(16,20,26,.97);border:1px solid #e8b04a;border-radius:14px;padding:10px;gap:8px;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+.radio-panel .rp-h{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.radio-panel .rp-x{background:transparent;border:0;color:#fff;font-size:18px;cursor:pointer}
+.radio-panel .rp-list{overflow-y:auto;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+.radio-panel button:not(.rp-x){padding:10px 12px;border-radius:10px;border:1px solid #4a3d2c;background:#1d1812;color:#fff;font:600 14px inherit;text-align:right;cursor:pointer}
+.radio-panel .rp-list button.on{border-color:#7cf2a0;background:#16301f;color:#baf7cc}
+.radio-panel .rp-stop{background:#7a1f1f!important;border-color:#b33!important;text-align:center!important}
