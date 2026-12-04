@@ -15,7 +15,19 @@ const Account = {
   col(n) { return FB.db.collection(n); },
 
   /* The owner's price list (admin.html) overrides the default prices and the top-up packages in the store. */
+  /* Hides the trains/cabs the owner marked «مخفي». Also run from a saved copy, so a slow or failed server read can't bring them back. */
+  applyHidden(arr, fromServer) {
+    if (!this._orig) this._orig = { t: TRAIN_TYPES.slice(), c: CABS.slice() };
+    if (fromServer) { for (const [list, o] of [[TRAIN_TYPES, this._orig.t], [CABS, this._orig.c]]) { for (const t of o) if (!list.includes(t)) list.push(t); } }   // the server's list wins: bring back anything the saved copy hid but the owner has since un-hidden
+    if (!Array.isArray(arr) || !arr.length) return;
+    const hid = new Set(arr);
+    for (const [list, kind] of [[TRAIN_TYPES, 'train'], [CABS, 'cab']]) {
+      const keep = list.filter((t) => !hid.has(kind + ':' + t.id));
+      if (keep.length && keep.length !== list.length) { list.length = 0; list.push(...keep); }
+    }
+  },
   async applyCatalog() {
+    try { this.applyHidden(JSON.parse(localStorage.getItem('qs-shopHidden') || '[]')); } catch (e) { /* */ }
     if (!FB.ok) return;
     try { const g = await this.col('config').doc('game').get(); if (g.exists) { Settings.remote = g.data() || {}; try { localStorage.setItem('qs-remote', JSON.stringify(Settings.remote)); } catch (e) { /* */ } } Settings.fresh = true; Settings.maint(); } catch (e) { /* keep the saved copy */ }
     try {
@@ -33,13 +45,8 @@ const Account = {
       // trains/cabs the owner hid from the admin page ("مخفي"): remove them from the live lists so they vanish from the store and the picker.
       // Arrays are filtered in place (never reassigned) since other modules hold a reference to the same TRAIN_TYPES/CABS array.
       // Guarded so the owner can never accidentally hide every train or every cab.
-      if (Array.isArray(sd.hidden) && sd.hidden.length) {
-        const hid = new Set(sd.hidden);
-        for (const [list, kind] of [[TRAIN_TYPES, 'train'], [CABS, 'cab']]) {
-          const keep = list.filter((t) => !hid.has(kind + ':' + t.id));
-          if (keep.length) { list.length = 0; list.push(...keep); }
-        }
-      }
+      try { localStorage.setItem('qs-shopHidden', JSON.stringify(Array.isArray(sd.hidden) ? sd.hidden : [])); } catch (e) { /* */ }
+      this.applyHidden(sd.hidden, true);
       const c = await this.col('config').doc('catalog').get();
       if (c.exists) {
         const d = c.data(), pr = d.prices || {}, gm = d.gems || {};

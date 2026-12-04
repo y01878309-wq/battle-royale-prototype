@@ -294,6 +294,7 @@ $('btnSavePrices').onclick = async () => {
       trains.push({ id: r.dataset.id, base: r.querySelector('.ubase').value, name, top: r.querySelector('.utop').value, low: r.querySelector('.ulow').value, cars, vmax }); if (r.querySelector('.ucur').value === 'g' && v > 0) cat.gems[k] = v; else cat.prices[k] = v; });
     const hidden = []; document.querySelectorAll('#priceBox .prow[data-k] .hidechk:checked').forEach((c) => hidden.push(c.closest('.prow').dataset.k));
     await db.collection('config').doc('catalog').set(cat); await db.collection('config').doc('shop').set({ packs, stickers, trains, hidden });
+    { const chk = await db.collection('config').doc('shop').get(), hv = (chk.exists && chk.data().hidden) || []; log('اتأكدت من السيرفر: المخفي المحفوظ فعلاً = ' + (hv.length ? hv.join('، ') : 'مفيش') + '\n(اللاعب هيشوف التغيير لما يقفل اللعبة ويفتحها تاني)', 'ok'); }
     log('اتحفظت الأسعار ✔\n' + Object.keys(cat.prices).length + ' سعر بالجنيه · ' + Object.keys(cat.gems).length + ' سعر بالماس · ' + packs.length + ' باكدج' + (hidden.length ? ' · ' + hidden.length + ' مخفي' : ''), 'ok');
   } catch (e) { log('فشل الحفظ: ' + why(e), 'bad'); }
 };
