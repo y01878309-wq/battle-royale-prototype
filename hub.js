@@ -1,4 +1,5 @@
 'use strict';
+const ITCH_URL = 'https://youseeffarag.itch.io/egypt-train';   // download page; the admin's "download link" setting, when filled, overrides it
 /* The main menu ("hub"): a 3D background with the player's train, the home screen, garage, map, contests and the settings screen. */
 /* Offline download: saves every game file into the phone's cache so the game opens with no internet. Used by the home-screen banner and the settings tab. */
 const Offline = {
@@ -133,7 +134,7 @@ const Hub = {
     try {
       const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
       if (!v || v === (window.QS_BUILD || '') || !this.ui || !this.ui.querySelector('.hb')) return;
-      this._updShown = true; const store = (Settings.remote || {}).apkLink, d = document.createElement('div'); d.className = 'hb-upd';
+      this._updShown = true; const store = (Settings.remote || {}).apkLink || ITCH_URL, d = document.createElement('div'); d.className = 'hb-upd';
       d.innerHTML = '<b>🔄 ' + this.L('نزل تحديث جديد للعبة', 'A new update is out') + '</b><span><button type="button" data-u="now">' + this.L('حدّث اللعبة', 'Update') + '</button>' + (store ? '<button type="button" data-u="store">' + this.L('تحميل من المتجر', 'Download') + '</button>' : '') + '</span>';
       this.ui.querySelector('.hb').appendChild(d);
       d.querySelector('[data-u=now]').onclick = async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { /* */ } location.reload(); };
@@ -519,7 +520,7 @@ const SetUI = {
   },
   /* Download the whole game onto the phone (needs internet once) so it opens and plays with no connection; also checks for a newer version and installs it. */
   t_update(m) {
-    const apk = (Settings.remote || {}).apkLink, chan = (Settings.remote || {}).channelLink;
+    const apk = (Settings.remote || {}).apkLink || ITCH_URL, chan = (Settings.remote || {}).channelLink;
     if (apk) { const dc = this.card(m, this.L('حمّل اللعبة', 'Download the app'), '📲'); this.btn(dc, this.L('حمّل اللعبة (APK)', 'Download the game (APK)'), () => this.openExt(apk), 'primary'); }
     if (chan) { const fc = this.card(m, this.L('تابعنا', 'Follow us'), '📣'); this.btn(fc, this.L('تابعنا', 'Follow us'), () => this.openExt(chan), 'primary'); }
     if (Account.d && Account.d.id) {   // invite a friend: share your own link, and once they make an account you both get coins
