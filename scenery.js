@@ -219,22 +219,49 @@ class Scenery {
       for (let i = 0; i < 16; i++) { const sc = s0 - 200 + i * 26 + R() * 10, lat = -33 - R() * 5, h = 9 + R() * 5, w = tr.at(sc, lat, 0), grp = new THREE.Group();
         const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, h, 7), tm); tk.position.y = h / 2; grp.add(tk); const cr = new THREE.Mesh(crown, cm); cr.position.y = h; cr.rotation.y = R() * 6; grp.add(cr);
         grp.position.copy(w); this.scene.add(grp); } }
-    // red-brick houses behind the palms and on the other side, each with a flat roof, rebar stubs and a black water tank
+    const faceTrack = (g, w, sc) => { const p0 = tr.at(sc, 0, 0); g.rotation.y = Math.atan2(p0.x - w.x, p0.z - w.z); };   // local +z points at the line
+    const shade = (g) => g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    const label = (txt, w, h, bg, fg) => { const c = document.createElement('canvas'); c.width = 512; c.height = Math.max(64, Math.round(512 * h / w)); const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = fg; x.font = 'bold ' + Math.round(c.height * 0.58) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText(txt, c.width / 2, c.height / 2);
+      return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); };
+    const ribbon = (sA, sB, lat0, lat1, y, color, rough, metal) => { const pos = [], idx = [], N = 24; for (let k = 0; k <= N; k++) { const sc = sA + (sB - sA) * k / N; for (const lat of [lat0, lat1]) { const w = tr.at(sc, lat, y); pos.push(w.x, w.y, w.z); } }
+      for (let k = 0; k < N; k++) { const i = k * 2; idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal || 0, side: THREE.DoubleSide })); m.receiveShadow = true; this.scene.add(m); };
+    // red-brick houses: ONE straight row on the right, side by side, every house facing the line
     const brick = [0xa3432c, 0x9b3d28, 0xb2502f, 0x8f3a26], roof = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 1 }), tank = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.5 }), bar = new THREE.MeshStandardMaterial({ color: 0x7a746a, roughness: 1 });
-    for (let i = 0; i < 22; i++) {
-      const left = i % 2 === 0, sc = s0 - 230 + (i >> 1) * 42 + R() * 14, lat = (left ? -1 : 1) * (left ? 46 + R() * 14 : 30 + R() * 22), fl = 1 + Math.floor(R() * 3), wd = 8 + R() * 5, dp = 8 + R() * 4, hh = 3.1 * fl;
-      const w = tr.at(sc, lat, 0), g = new THREE.Group();
+    const ROWLAT = 38, HW = 11;
+    for (let i = 0; i < 20; i++) {
+      const sc = s0 - 230 + i * (HW + 1.6), fl = 1 + Math.floor(R() * 3), wd = HW, dp = 9, hh = 3.1 * fl;
+      const w = tr.at(sc, ROWLAT, 0), g = new THREE.Group();
       const b = new THREE.Mesh(new THREE.BoxGeometry(wd, hh, dp), new THREE.MeshStandardMaterial({ color: brick[i % brick.length], roughness: 0.95 })); b.position.y = hh / 2; g.add(b);
       const r = new THREE.Mesh(new THREE.BoxGeometry(wd + 0.4, 0.3, dp + 0.4), roof); r.position.y = hh + 0.15; g.add(r);
       for (const [ox, oz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const rb = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.5, 0.25), bar); rb.position.set(ox * wd * 0.45, hh + 1.0, oz * dp * 0.45); g.add(rb); }
       if (R() < 0.6) { const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.2, 12), tank); tk.position.set(wd * 0.2, hh + 0.9, 0); g.add(tk); }
       for (let k = 0; k < fl; k++) for (let q = -1; q <= 1; q += 2) { const wi = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.4), new THREE.MeshStandardMaterial({ color: 0x23323f, roughness: 0.2, metalness: 0.3 })); wi.position.set(q * wd * 0.22, 1.7 + k * 3.1, dp / 2 + 0.02); g.add(wi); }
-      g.position.copy(w); g.rotation.y = yawAt(sc) + (R() < 0.5 ? 0 : Math.PI); g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); this.scene.add(g);
+      g.position.copy(w); faceTrack(g, w, sc); shade(g); this.scene.add(g);
     }
-    this.addMosque(s0 - 120, 78, yawAt(s0));
+    // wedding hall at the end of the row: cream box, glowing coloured light strips and a sign
+    { const sc = s0 + 14, w = tr.at(sc, ROWLAT + 4, 0), g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(26, 11, 17), new THREE.MeshStandardMaterial({ color: 0xf0e2c0, roughness: 0.85 })); body.position.y = 5.5; g.add(body);
+      const cols = [0xff3b6b, 0xffd23b, 0x3bd1ff, 0x7dff5a, 0xb35bff];
+      for (let k = 0; k < 5; k++) { const L = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.45, 0.2), new THREE.MeshBasicMaterial({ color: cols[k] })); L.position.set(-10.4 + k * 5.2, 9.6, 8.6); g.add(L); const L2 = L.clone(); L2.position.y = 1.2; g.add(L2); }
+      const door = new THREE.Mesh(new THREE.BoxGeometry(5, 5.5, 0.3), new THREE.MeshStandardMaterial({ color: 0xc8a24a, metalness: 0.5, roughness: 0.4 })); door.position.set(0, 2.75, 8.6); g.add(door);
+      const sign = label('قاعة أفراح', 12, 2.6, '#7a1230', '#ffe08a'); sign.position.set(0, 12.6, 8.6); g.add(sign);
+      g.position.copy(w); faceTrack(g, w, sc); shade(g); this.scene.add(g); }
+    // factory beyond it: long grey shed with a saw-tooth roof and a striped chimney
+    { const sc = s0 + 62, w = tr.at(sc, ROWLAT + 14, 0), g = new THREE.Group();
+      const shed = new THREE.Mesh(new THREE.BoxGeometry(40, 9, 22), new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: 0.7, metalness: 0.3 })); shed.position.y = 4.5; g.add(shed);
+      for (let k = 0; k < 4; k++) { const t = new THREE.Mesh(new THREE.BoxGeometry(9, 2.6, 22), new THREE.MeshStandardMaterial({ color: 0x6f787d, roughness: 0.6, metalness: 0.4 })); t.position.set(-15 + k * 10, 10.3, 0); g.add(t); }
+      for (let k = 0; k < 6; k++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(1.15 - k * 0.04, 1.25 - k * 0.04, 4, 12), new THREE.MeshStandardMaterial({ color: k % 2 ? 0xeeeeee : 0xc8321e, roughness: 0.8 })); st.position.set(18, 11 + k * 4, -6); g.add(st); }
+      const sign = label('مصنع', 7, 2.2, '#1d3b6e', '#ffffff'); sign.position.set(0, 7.2, 11.05); g.add(sign);
+      g.position.copy(w); faceTrack(g, w, sc); shade(g); this.scene.add(g); }
+    // the expressway and its own canal on the left, beyond the palms
+    ribbon(s0 - 300, s0 + 300, -58, -72, 0.06, 0x35383b, 0.95);       // asphalt
+    ribbon(s0 - 300, s0 + 300, -64.8, -65.2, 0.08, 0xe8e2c0, 0.9);    // centre line
+    ribbon(s0 - 300, s0 + 300, -76, -90, 0.07, 0x3b7f93, 0.15, 0.4);  // canal
+    this.addMosque(s0 - 120, 78, yawAt(s0), 'جامع الحصري');
   }
 
-  addMosque(s, lat, yaw) {
+  addMosque(s, lat, yaw, name) {
     (this.mosques = this.mosques || []).push(s);
     const w = this.track.at(s, lat, 0), g = new THREE.Group();
     const stone = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.9 });
@@ -247,7 +274,9 @@ class Scenery {
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 5, 12), stone); top.position.set(mx, 22, mx); g.add(top);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3, 12), dome); cone.position.set(mx, 26, mx); g.add(cone);
     const cres = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.07, 6, 12, Math.PI * 1.5), fin.material); cres.position.set(mx, 28.2, mx); g.add(cres);
-    g.position.copy(w); g.rotation.y = yaw; g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    if (name) { const c = document.createElement('canvas'); c.width = 512; c.height = 112; const x = c.getContext('2d'); x.fillStyle = '#1f5d4a'; x.fillRect(0, 0, 512, 112); x.fillStyle = '#ffffff'; x.font = 'bold 66px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText(name, 256, 58);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); sg.position.set(0, 9.4, 6.6); g.add(sg); }
+    g.position.copy(w); { const p0 = this.track.at(s, 0, 0); g.rotation.y = name ? Math.atan2(p0.x - w.x, p0.z - w.z) : yaw; } g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     this.scene.add(g);
   }
 
