@@ -144,6 +144,14 @@ const Hub = {
 
   /* Opens an outside page (a store page, a channel). window.open does nothing inside most app wrappers (WebView), so this
      navigates the page itself, which the wrapper hands to the phone's browser or the store app; the plain open is only the desktop fallback. */
+  /* After the phone refused notifications the player turns them on in Android's app settings; when he comes back to the game, finish the subscription by itself. */
+  pushWait() {
+    if (this._pw) return; this._pw = true;
+    const f = async () => { if (document.hidden || !window.Notification || Notification.permission !== 'granted') return; document.removeEventListener('visibilitychange', f); window.removeEventListener('focus', f); this._pw = false;
+      try { await PushN.enable(); this.api.toast('✔ الإشعارات اشتغلت'); const cb = document.querySelector('.set input[type=checkbox]'); } catch (e) { /* */ } };
+    document.addEventListener('visibilitychange', f); window.addEventListener('focus', f);
+  },
+
   openExt(url) {
     if (!url) return;
     const wrapped = /; wv\)|Version\/[\d.]+ Chrome|AppCreator|ilo/i.test(navigator.userAgent) || window.matchMedia('(display-mode: standalone)').matches;
@@ -508,7 +516,7 @@ const SetUI = {
     this.slider(c, 'fov', L('زاوية الرؤية', 'Field of view'), 0.8, 1.25, 0.05, (v) => Math.round(v * 100) + '%');
     this.toggle(c, 'shake', L('اهتزاز الكابينة', 'Cab shake'), L('اهتزاز خفيف مع السرعة', ''));
     if (PushN.ok()) { const pr = this.toggle(c, '_push', L('إشعارات على التليفون (حتى والعبة مقفولة)', 'Phone notifications'), L('تفضل توصلك أخبار اللعبة والتحديثات', ''), async (v) => {
-      const cb = pr.querySelector('input'); try { if (v) { await PushN.enable(); this.api.toast('✔ الإشعارات اشتغلت'); } else await PushN.disable(); } catch (e) { cb.checked = false; this.api.toast(e.message === 'denied' ? 'سمح بالإشعارات من إعدادات المتصفح الأول' : 'فشل التسجيل: ' + String(e.message || e).slice(0, 80)); } });
+      const cb = pr.querySelector('input'); try { if (v) { await PushN.enable(); this.api.toast('✔ الإشعارات اشتغلت'); } else await PushN.disable(); } catch (e) { cb.checked = false; (e.message === 'denied' && this.pushWait()), this.api.toast(e.message === 'denied' ? 'الإشعارات مقفولة للتطبيق. افتح إعدادات الموبايل ← التطبيقات ← اللعبة ← الإشعارات وشغّلها، وارجع هنا وهتتفعّل لوحدها' : 'فشل التسجيل: ' + String(e.message || e).slice(0, 80)); } });
       PushN.on().then((x) => { pr.querySelector('input').checked = x; }); }
     this.toggle(c, 'lockres', L('ثبّت أعلى جودة للصورة', 'Lock sharp image'), L('الصورة تفضل حادة حتى لو الجهاز تقيل', ''));
   },
