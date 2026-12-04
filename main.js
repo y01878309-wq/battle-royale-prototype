@@ -162,7 +162,7 @@
       try { if (this.memberRef) this.memberRef.remove(); } catch (e) { /* */ }
       if (this.el) this.el.hidden = true;
       this.pendingRoom = 'code-' + this.code;
-      const e = ui.el; e.optOnline.value = '1'; if (meta.line && LINES.some((l) => l.id === meta.line)) e.optLine.value = meta.line;
+      const e = ui.el; e.optOnline.value = '1'; if (meta.line && LINES.some((l) => l.id === meta.line)) { if (window.ensureKindHook) window.ensureKindHook(meta.line); e.optLine.value = meta.line; }
       startGame();
     },
     leave() {
@@ -230,8 +230,23 @@
     if (!window.THREE) { t('loadMsg').textContent = 'تعذر تحميل مكتبة Three.js. اتأكد من الاتصال أو حط الملف في vendor/three.min.js'; return; }
     try { await Promise.race([Promise.all([document.fonts.load('700 40px "Reem Kufi"'), document.fonts.load('500 20px Tajawal')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fonts are optional */ }
     const e = ui.el;
-    e.optLine.innerHTML = LINES.map((l) => `<option value="${l.id}">${l.name} (${l.stations.length} محطة)</option>`).join('');
-    e.optTrain.innerHTML = TRAIN_TYPES.map((x) => `<option value="${x.id}">${x.name}</option>`).join('');
+    /* The start menu first asks "train or metro", and the line and train lists show only what belongs to that choice. */
+    const METRO_TRAINS = new Set(['waratah', 'emuyellow', 'silver-emu']);
+    const trainKind = (id) => (METRO_TRAINS.has(id) ? 'metro' : 'train'), lineKind = (l) => (l.cat === 'metro' ? 'metro' : 'train');
+    let menuKind = 'train';
+    const fillKind = (kind, line, train) => {
+      menuKind = kind; const keepL = line || e.optLine.value, keepT = train || e.optTrain.value;
+      e.optLine.innerHTML = LINES.filter((l) => lineKind(l) === kind).map((l) => `<option value="${l.id}">${l.name} (${l.stations.length} محطة)</option>`).join('');
+      e.optTrain.innerHTML = TRAIN_TYPES.filter((x) => trainKind(x.id) === kind).map((x) => `<option value="${x.id}">${x.name}</option>`).join('');
+      if ([...e.optLine.options].some((o) => o.value === keepL)) e.optLine.value = keepL;
+      if ([...e.optTrain.options].some((o) => o.value === keepT)) e.optTrain.value = keepT;
+      document.querySelectorAll('#kindSeg button').forEach((b) => b.classList.toggle('on', b.dataset.kind === kind));
+      try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'); s.kind = kind; localStorage.setItem('qs-opts', JSON.stringify(s)); } catch (err) { /* */ }
+    };
+    const ensureKind = (lineId, trainId) => { let k = menuKind; const l = lineId && LINES.find((x) => x.id === lineId); if (l) k = lineKind(l); else if (trainId) k = trainKind(trainId); if (k !== menuKind) fillKind(k, lineId, trainId); };
+    window.ensureKindHook = (lineId) => ensureKind(lineId, null);
+    { let k0 = 'train'; try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'), l = LINES.find((x) => x.id === s.line); k0 = l ? lineKind(l) : (s.kind || 'train'); } catch (err) { /* */ } fillKind(k0); }
+    document.querySelectorAll('#kindSeg button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.kind === menuKind) return; fillKind(b.dataset.kind); refreshMenu(); }));
     const showDesc = () => refreshMenu();
     const netToggle = () => {
       document.querySelectorAll('.net-only').forEach((el) => { el.hidden = e.optOnline.value !== '1'; }); const friends = e.optOnline.value === '1' && e.optRoomMode.value === 'private'; e.roomRow.hidden = !friends;
@@ -260,9 +275,9 @@
     Menu.init(() => { refreshMenu(); if (!Hub.root.hidden) Hub.show(Hub.scr || 'home'); });
     Hub.init({
       trainId: () => e.optTrain.value,
-      setTrain: (id) => { e.optTrain.value = id; refreshMenu(); try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'); s.train = id; localStorage.setItem('qs-opts', JSON.stringify(s)); } catch (err) { /* */ } },
+      setTrain: (id) => { ensureKind(null, id); e.optTrain.value = id; refreshMenu(); try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'); s.train = id; localStorage.setItem('qs-opts', JSON.stringify(s)); } catch (err) { /* */ } },
       toast: (msg) => ui.toast(msg, 'bad', 3500),
-      setup: (online, pre) => { e.optOnline.value = online ? '1' : '0'; netToggle(); if (pre && pre.line && LINES.some((l) => l.id === pre.line)) e.optLine.value = pre.line; if (pre && pre.train && [...e.optTrain.options].some((o) => o.value === pre.train)) e.optTrain.value = pre.train; if (Settings.d.autoDN) e.optTime.value = 'auto'; refreshMenu(); e.menu.hidden = false; }
+      setup: (online, pre) => { e.optOnline.value = online ? '1' : '0'; netToggle(); if (pre) ensureKind(pre.line, pre.train); if (pre && pre.line && LINES.some((l) => l.id === pre.line)) e.optLine.value = pre.line; if (pre && pre.train && [...e.optTrain.options].some((o) => o.value === pre.train)) e.optTrain.value = pre.train; if (Settings.d.autoDN) e.optTime.value = 'auto'; refreshMenu(); e.menu.hidden = false; }
     });
     t('setupBack').onclick = () => { e.menu.hidden = true; };
     t('pResume').onclick = () => { if (paused) togglePause(); };
@@ -276,8 +291,8 @@
     await Account.applyCatalog();
     // the admin may have hidden the train the player had last selected, or added a custom one after the dropdown was first
     // built: rebuild it from the (now final) TRAIN_TYPES list and fall back to the first train if the old choice is gone
-    { const keep = e.optTrain.value; e.optTrain.innerHTML = TRAIN_TYPES.map((x) => `<option value="${x.id}">${x.name}</option>`).join('');
-      e.optTrain.value = keep; if (e.optTrain.value !== keep && TRAIN_TYPES[0]) e.optTrain.value = TRAIN_TYPES[0].id; }
+    { const keep = e.optTrain.value; e.optTrain.innerHTML = TRAIN_TYPES.filter((x) => trainKind(x.id) === menuKind).map((x) => `<option value="${x.id}">${x.name}</option>`).join('');
+      e.optTrain.value = keep; if (e.optTrain.value !== keep && e.optTrain.options[0]) e.optTrain.value = e.optTrain.options[0].value; }
     refreshMenu(); Hub.show('home');
     try { Account.compBox(); } catch (e) { /* */ }
     splash(() => {
