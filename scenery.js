@@ -229,7 +229,7 @@ class Scenery {
     // red-brick houses: ONE straight row on the right, side by side, every house facing the line
     const brick = [0xa3432c, 0x9b3d28, 0xb2502f, 0x8f3a26], roof = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 1 }), tank = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.5 }), bar = new THREE.MeshStandardMaterial({ color: 0x7a746a, roughness: 1 });
     const ROWLAT = 38, HW = 11;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 18; i++) {
       const sc = s0 - 230 + i * (HW + 1.6), fl = 1 + Math.floor(R() * 3), wd = HW, dp = 9, hh = 3.1 * fl;
       const w = tr.at(sc, ROWLAT, 0), g = new THREE.Group();
       const b = new THREE.Mesh(new THREE.BoxGeometry(wd, hh, dp), new THREE.MeshStandardMaterial({ color: brick[i % brick.length], roughness: 0.95 })); b.position.y = hh / 2; g.add(b);
@@ -248,17 +248,16 @@ class Scenery {
       const sign = label('قاعة أفراح', 12, 2.6, '#7a1230', '#ffe08a'); sign.position.set(0, 12.6, 8.6); g.add(sign);
       g.position.copy(w); faceTrack(g, w, sc); shade(g); this.scene.add(g); }
     // factory beyond it: long grey shed with a saw-tooth roof and a striped chimney
-    { const sc = s0 + 62, w = tr.at(sc, ROWLAT + 14, 0), g = new THREE.Group();
+    { const sc = s0 + 62, w = tr.at(sc, ROWLAT + 8, 0), g = new THREE.Group();
       const shed = new THREE.Mesh(new THREE.BoxGeometry(40, 9, 22), new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: 0.7, metalness: 0.3 })); shed.position.y = 4.5; g.add(shed);
       for (let k = 0; k < 4; k++) { const t = new THREE.Mesh(new THREE.BoxGeometry(9, 2.6, 22), new THREE.MeshStandardMaterial({ color: 0x6f787d, roughness: 0.6, metalness: 0.4 })); t.position.set(-15 + k * 10, 10.3, 0); g.add(t); }
       for (let k = 0; k < 6; k++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(1.15 - k * 0.04, 1.25 - k * 0.04, 4, 12), new THREE.MeshStandardMaterial({ color: k % 2 ? 0xeeeeee : 0xc8321e, roughness: 0.8 })); st.position.set(18, 11 + k * 4, -6); g.add(st); }
       const sign = label('مصنع', 7, 2.2, '#1d3b6e', '#ffffff'); sign.position.set(0, 7.2, 11.05); g.add(sign);
       g.position.copy(w); faceTrack(g, w, sc); shade(g); this.scene.add(g); }
-    // the expressway and its own canal on the left, beyond the palms
-    ribbon(s0 - 300, s0 + 300, -58, -72, 0.06, 0x35383b, 0.95);       // asphalt
-    ribbon(s0 - 300, s0 + 300, -64.8, -65.2, 0.08, 0xe8e2c0, 0.9);    // centre line
-    ribbon(s0 - 300, s0 + 300, -76, -90, 0.07, 0x3b7f93, 0.15, 0.4);  // canal
-    this.addMosque(s0 - 120, 78, yawAt(s0), 'جامع الحصري');
+    // behind the houses: the expressway (real road mesh and moving cars, built in buildTraffic) and then the canal
+    this.xRuns = (this.xRuns || []).concat([[s0 - 300, s0 + 300, 68, 14]]);
+    ribbon(s0 - 300, s0 + 300, 80, 94, 0.07, 0x3b7f93, 0.15, 0.4);   // canal
+    this.addMosque(s0 - 120, -62, yawAt(s0), 'جامع الحصري');
   }
 
   addMosque(s, lat, yaw, name) {
@@ -370,8 +369,16 @@ class Scenery {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, roadM); m.receiveShadow = true; this.scene.add(m);
     }
+    for (const [a, b, lat, hw] of this.xRuns || []) {   // extra roads placed by a scene (Shubra El-Namla): same road material, own lateral position
+      const a2 = a - 60, b2 = b + 60, n = Math.ceil((b2 - a2) / 10), pos = [], uv = [], idx = [];
+      for (let k = 0; k <= n; k++) { const sc = a2 + (b2 - a2) * k / n; for (const sd of [-1, 1]) { const w = tr.at(sc, lat + sd * hw / 2, 0.32); pos.push(w.x, w.y, w.z); uv.push(sd < 0 ? 0 : 1, (sc - a2) / 12); } }
+      for (let k = 0; k < n; k++) { const i = k * 2; idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, roadM); m.receiveShadow = true; this.scene.add(m);
+    }
     const R = U.rng(321), q = this.q === 'high' ? 1 : this.q === 'medium' ? 0.6 : 0.3;
     for (const [a, b] of runs) { const cnt = Math.min(14, Math.floor((b - a) / 60 * q)); for (let i = 0; i < cnt; i++) this.cars.push({ kind: 'road', a: a - 60, b: b + 60, s: a + R() * (b - a), dir: R() < 0.5 ? 1 : -1, v: 10 + R() * 12, k: Math.floor(R() * 5) }); }
+    for (const [a, b, lat] of this.xRuns || []) { const cnt = Math.max(4, Math.min(14, Math.floor((b - a) / 60 * q * 2))); for (let i = 0; i < cnt; i++) this.cars.push({ kind: 'road', r0: lat, a: a - 60, b: b + 60, s: a + R() * (b - a), dir: i % 2 ? 1 : -1, v: 12 + R() * 12, k: Math.floor(R() * 5) }); }
     for (let ci = 0; ci < this.crossings.length; ci++) for (let i = 0; i < 3; i++) this.cars.push({ kind: 'x', c: this.crossings[ci], lat: (i - 1) * 30 + R() * 10, dir: i % 2 ? 1 : -1, v: 6 + R() * 3, k: Math.floor(R() * 5), cur: 0 });
     if (!this.cars.length) return;
     // three vehicle classes (sedan / pickup / bus), each a body that takes the paint colour plus fixed glass, wheels and lights
@@ -424,7 +431,7 @@ class Scenery {
       let yaw;
       if (car.kind === 'road') {
         car.s += car.dir * car.v * dt; if (car.s > car.b) car.s = car.a; else if (car.s < car.a) car.s = car.b;
-        const lat = (-22) + car.dir * 3.2; tr.at(car.s, lat, 0.32, p); tr.at(car.s + car.dir, lat, 0.32, p2); yaw = Math.atan2(p2.x - p.x, p2.z - p.z);
+        const lat = (car.r0 !== undefined ? car.r0 : -22) + car.dir * 3.2; tr.at(car.s, lat, 0.32, p); tr.at(car.s + car.dir, lat, 0.32, p2); yaw = Math.atan2(p2.x - p.x, p2.z - p.z);
       } else {
         const gate = car.c, stopAt = 10; let v = car.v;
         if (gate.closed) { const sr = stopAt + TX();   // right-hand queue waits beyond the second track
