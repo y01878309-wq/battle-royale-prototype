@@ -99,10 +99,12 @@
         + '<p id="lbHint" style="margin:0;color:#c9d3e6;font-size:15px"></p>'
         + '<div id="lbList" style="background:rgba(255,255,255,.06);border-radius:12px;padding:10px;min-height:40px;font-size:15px;line-height:2"></div>'
         + '<button id="lbShare" class="mbtn" type="button">📤 ابعت الكود لصاحبك</button>'
+        + '<button id="lbVoice" class="mbtn" type="button">🎙 شغّل المايك (تكلم صحابك)</button>'
         + '<button id="lbStart" class="mbtn primary" type="button" hidden>▶ ابدأ الرحلة للجميع</button>'
         + '<button id="lbLeave" class="mbtn" type="button">خروج</button></div>';
       document.body.appendChild(d); this.el = d;
       d.querySelector('#lbStart').onclick = () => this.triggerStart();
+      d.querySelector('#lbVoice').onclick = () => voiceTap();
       d.querySelector('#lbShare').onclick = () => { const msg = 'تعالى نلعب قطارات مصر مع بعض! ادخل اللعبة واكتب كود الغرفة: ' + this.code + '  https://egypt-trains.vercel.app'; if (navigator.share) navigator.share({ text: msg }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); };
       d.querySelector('#lbLeave').onclick = () => { this.leave(); ui.el.menu.hidden = false; };
       return d;
@@ -166,6 +168,7 @@
       startGame();
     },
     leave() {
+      try { Voice.stop(); } catch (e) { /* */ }
       try { if (this.memberRef) { this.memberRef.off(); this.memberRef.remove(); } if (this.metaRef) { this.metaRef.off(); if (this.host) this.metaRef.remove(); } firebase.database().ref('lobbies/' + this.code + '/members').off(); } catch (e) { /* */ }
       this.code = ''; this.host = false; this.started = false; if (this.el) this.el.hidden = true;
     }
@@ -309,6 +312,8 @@
       doors: () => { if (game && game.toggleDoors()) ui.toast(game.doorWant ? 'فتح الأبواب' : 'قفل الأبواب', '', 1200); else ui.toast('الأبواب بتتفتح وانت واقف في المحطة بس', '', 1800); },
       radio: () => radioToggle(),
       chat: () => radioOpen(),
+      voice: () => voiceTap(),
+      voiceOff: () => voiceOff(),
       headlight: () => { lightsOn = !lightsOn; train.setHeadlights(lightsOn); ui.toast(lightsOn ? 'الكشاف اتولع' : 'الكشاف اتقفل', '', 1200); },
       comm: () => { ui.toast(Commentary.toggle() ? 'التعليق شغال' : 'التعليق مقفول', '', 1200); },
       horn: (on) => { Sound.horn(on); if (on && net && net.on) net.horn(); }
@@ -366,7 +371,7 @@
     if (online) {
       U.setProgress(0.95, 'بتتصل بالسيرفر…'); net = new Online(scene, track, game); net.onEvent = onNet;
       const joinArgs = { name: pname, line: line.id, type: type.id }; if (Lobby.pendingRoom) joinArgs.room = Lobby.pendingRoom;
-      if (!(await net.connect(joinArgs))) { net.close(); net = null; netNote = 'مقدرتش أتصل. هلعب لوحدي'; }
+      if (!(await net.connect(joinArgs))) { net.close(); net = null; try { Voice.stop(); } catch (e) { /* */ } netNote = 'مقدرتش أتصل. هلعب لوحدي'; }
       else netNote = Lobby.pendingRoom ? 'دخلت غرفة الأصحاب. اللي معاك بالكود هيظهروا قدامك' : 'دخلت الأونلاين. القطارات التانية على نفس الخط هتظهر قدامك';
     }
     Lobby.pendingRoom = null;
@@ -566,6 +571,16 @@
     p.querySelectorAll('.rp-list button').forEach((b) => { b.onclick = () => { radioPlay(+b.dataset.i); p.remove(); }; });
     const st = p.querySelector('.rp-stop'); if (st) st.onclick = () => { radioStop(); ui.toast('📻 الراديو اتقفل', '', 1800); p.remove(); };
   }
+  /* Voice in the friends' room: first tap turns the mic on, next taps mute/unmute, a long press switches voice off. */
+  function voiceUi() { const b = ui.rh && ui.rh.rhVoice, lb = Lobby.el && Lobby.el.querySelector('#lbVoice'); if (b) { b.classList.toggle('on', Voice.on && !Voice.muted); b.classList.toggle('muted', Voice.on && Voice.muted); }
+    if (lb) lb.textContent = !Voice.on ? '🎙 شغّل المايك (تكلم صحابك)' : Voice.muted ? '🔇 المايك مكتوم. دوس عشان تتكلم' : '🎙 المايك شغال. دوس عشان تكتم'; }
+  async function voiceTap() {
+    if (!Lobby.code) { ui.toast('الصوت بيشتغل في غرفة الأصحاب بس (افتح غرفة من «مع صاحبي»)', '', 3200); return; }
+    if (!Voice.on) { let pn = ''; try { pn = localStorage.getItem('qs-pname') || ''; } catch (e) { /* */ } const ok = await Voice.start(Lobby.code, pn || 'سواق'); if (ok) ui.toast('🎙 المايك شغال. اللي شغّل المايك في الغرفة هتسمعه', 'good', 3200); }
+    else { Voice.setMuted(!Voice.muted); ui.toast(Voice.muted ? '🔇 المايك مكتوم' : '🎙 المايك شغال', '', 1800); }
+    voiceUi();
+  }
+  function voiceOff() { if (!Voice.on) return; Voice.stop(); ui.toast('🎙 الصوت اتقفل', '', 2000); voiceUi(); }
   /* The chat box: in an online room it sends one line to everyone in the room. */
   function radioOpen() {
     if (!net || !net.on) { ui.toast('الشات بيشتغل لما تكون في غرفة أونلاين مع صحابك', '', 2800); return; }
