@@ -550,12 +550,12 @@
     ['الحصري (مجوّد)', Q + 'mahmoud_khalil_alhussary_mojawwad'], ['محمد صديق المنشاوي', Q + 'mohammed_siddiq_alminshawi'], ['المنشاوي (مجوّد)', Q + 'mohammed_siddiq_alminshawi_mojawwad'], ['إذاعة القرآن الكريم من القاهرة', 'https://stream.radiojar.com/8s5u5tpdtwzuv']];
   const RADIO = { el: null, on: false, i: 0 };
   try { const v = parseInt(localStorage.getItem('qs-reciter'), 10); if (v >= 0 && v < RECITERS.length) RADIO.i = v; } catch (e) { /* */ }
-  function radioStop() { RADIO.on = false; try { if (RADIO.el) { RADIO.el.pause(); RADIO.el.removeAttribute('src'); RADIO.el.load(); } } catch (e) { /* */ } const b = ui.el.rhRadio; if (b) b.classList.remove('on'); }
+  function radioStop() { RADIO.on = false; try { if (RADIO.el) { RADIO.el.pause(); RADIO.el.removeAttribute('src'); RADIO.el.load(); } } catch (e) { /* */ } const b = (ui.rh && ui.rh.rhRadio); if (b) b.classList.remove('on'); }
   function radioPlay(i) {
     RADIO.i = i; try { localStorage.setItem('qs-reciter', String(i)); } catch (e) { /* */ }
     if (!RADIO.el) { RADIO.el = new Audio(); RADIO.el.preload = 'none'; RADIO.el.volume = 0.55; RADIO.el.addEventListener('error', () => { if (!RADIO.on) return; radioStop(); ui.toast('القارئ ده مش شغال دلوقتي. جرّب قارئ تاني أو اتأكد من النت', 'bad', 3800); }); }
     RADIO.on = true; RADIO.el.src = RECITERS[i][1]; RADIO.el.play().then(() => ui.toast('📻 ' + RECITERS[i][0], 'good', 2200)).catch(() => { /* the error handler reports a stream that cannot load */ });
-    const b = ui.el.rhRadio; if (b) b.classList.add('on');
+    const b = (ui.rh && ui.rh.rhRadio); if (b) b.classList.add('on');
   }
   function radioToggle() {
     const old = document.getElementById('radioPanel'); if (old) { old.remove(); return; }
