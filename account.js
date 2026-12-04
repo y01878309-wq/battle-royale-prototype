@@ -311,7 +311,8 @@ const Account = {
     if (this.server) {
       const pref = this.pref();
       try {
-        const ok = await FB.db.runTransaction(async (tx) => {
+        this._compErr = '';
+        const tr = FB.db.runTransaction(async (tx) => {
           const p = (await tx.get(pref)).data(); if (p.claimed.includes(key)) return false;
           tx.update(pref, { claimed: [...p.claimed, key], coins: p.coins + reward }); return true;
         });
@@ -336,15 +337,17 @@ const Account = {
     if (this.server) {
       const pref = this.pref();
       try {
-        const ok = await FB.db.runTransaction(async (tx) => {
+        this._compErr = '';
+        const tr = FB.db.runTransaction(async (tx) => {
           const p = (await tx.get(pref)).data();
           const curDay = p.compDay || 0, curLast = p.compLast != null ? p.compLast : -1;
           if (curDay >= 7 || curLast >= today || p.claimed.includes(key)) return false;
           tx.update(pref, { claimed: [...p.claimed, key], coins: p.coins + reward, compDay: curDay + 1, compLast: today });
           return true;
         });
-        await this.refresh().catch(() => {}); return ok;
-      } catch (e) { return false; }
+        const ok = await Promise.race([tr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout: السيرفر مردش (النت ضعيف؟)')), 20000))]);
+        await this.refresh().catch(() => {}); if (!ok) this._compErr = 'اتسلّمت قبل كده أو مش متاحة النهارده'; return ok;
+      } catch (e) { this._compErr = ((e && (e.code || '')) + ' ' + ((e && e.message) || '')).trim().slice(0, 120); return false; }
     }
     this.d.claimed.push(key); this.d.coins += reward; this.d.compDay = day; this.d.compLast = today; this.save(); return true;
   },
@@ -374,7 +377,11 @@ const Account = {
     document.getElementById('compClaimBtn').onclick = async (ev) => {
       ev.target.disabled = true; ev.target.textContent = 'جاري...';
       const ok = await this.claimComp();
-      if (ok) { el.remove(); } else { ev.target.disabled = false; ev.target.textContent = 'استلم المكافأة'; }
+      if (ok) { el.remove(); } else {
+        ev.target.disabled = false; ev.target.textContent = 'استلم المكافأة';
+        let er = document.getElementById('compErr'); if (!er) { er = document.createElement('div'); er.id = 'compErr'; er.style.cssText = 'margin-top:12px;color:#ff9a9a;font:600 14px inherit;direction:ltr;word-break:break-word'; ev.target.parentNode.appendChild(er); }
+        er.textContent = 'مقدرتش أسلّمها: ' + (this._compErr || 'سبب غير معروف');
+      }
     };
   }
 };
