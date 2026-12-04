@@ -321,6 +321,11 @@
       radio: () => radioToggle(),
       chat: () => radioOpen(),
       voice: () => voiceTap(),
+      reverse: () => {
+        if (!game) return; const want = !game.rev;
+        if (!game.setReverse(want)) { ui.toast(game.phase !== 'running' ? 'الرجوع للخلف وانت ماشي بين المحطات بس، مش وانت واقف في المحطة' : 'وقّف القطر تمامًا الأول وبعدين غيّر الاتجاه', 'bad', 2600); return; }
+        ui.rh.rhRev.classList.toggle('on', game.rev); ui.toast(game.rev ? '⏪ رجوع للخلف (سرعة بطيئة). دوس تاني عشان ترجع لقدام' : '▶ رجعنا لقدام', game.rev ? 'good' : '', 2600);
+      },
       voiceOff: () => voiceOff(),
       headlight: () => { lightsOn = !lightsOn; train.setHeadlights(lightsOn); ui.toast(lightsOn ? 'الكشاف اتولع' : 'الكشاف اتقفل', '', 1200); },
       comm: () => { ui.toast(Commentary.toggle() ? 'التعليق شغال' : 'التعليق مقفول', '', 1200); },

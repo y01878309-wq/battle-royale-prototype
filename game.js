@@ -12,7 +12,7 @@ class Game {
   }
 
   reset() {
-    this.s = this.st[0].stopS; this.v = 0; this.a = 0; this.t = 0;
+    this.rev = false; this.s = this.st[0].stopS; this.v = 0; this.a = 0; this.t = 0;
     this.brakeCmd = 0; this.brake = 0; this.power = 0; this.doors = 0; this.doorWant = 0; this._autoOpen = false;
     this.phase = 'running'; this.nextIdx = 1; this.prevStopS = this.st[0].stopS;
     this.score = 0; this.rec = []; this.penalty = { speed: 0, other: 0 }; this.missed = 0;
@@ -63,9 +63,9 @@ class Game {
     const R = v > 0.01 ? 6000 + 140 * v + 8 * v * v : 0;
     const dec = this.brake * (inp.emergency ? this.BRAKE * 1.5 : this.BRAKE) * (v > 0.01 ? 1 : 0);
     let a = (F - R) / this.MASS - dec; if (v <= 0.01 && a < 0) a = 0;
-    this.a = a; this.v = U.clamp(v + a * dt, 0, this.VMAX * 1.25);
-    const d = this.v * dt; this.s += d; this.travelled += d;
-    this.d = d;
+    this.a = a; this.v = U.clamp(v + a * dt, 0, this.rev ? 5.5 : this.VMAX * 1.25);   // backing up: slow (max ~20 km/h), the same throttle and brakes
+    const d = this.v * dt; if (this.rev) { this.s -= d; if (this.s < 20) { this.s = 20; this.v = 0; } } else this.s += d; this.travelled += d;
+    this.d = this.rev ? -d : d;
 
     // speed limit
     if (this.over && this.phase === 'running') {
@@ -86,7 +86,7 @@ class Game {
     if (this.phase === 'running') {
       const st = this.st[this.nextIdx], dist = this.distToStop();
       // starter signal stands 28 m beyond the stop mark and is red until the train has been dealt with
-      if (st && this._spad !== this.nextIdx && dist < -28 && dist > -60 && this.kmh > 5) {
+      if (st && this._spad !== this.nextIdx && dist < -28 && dist > -60 && this.kmh > 5 && !this.rev) {
         this._spad = this.nextIdx; this.score = Math.max(0, this.score - 100); this.penalty.other += 100;
         ev.push({ type: 'spad', idx: this.nextIdx, kmh: this.kmh });
         if (this.kmh > 40) return this.derail(ev, 'signal');
@@ -128,6 +128,8 @@ class Game {
   }
 
   /* Driver presses the door button: only works while stopped at a station. */
+  /* Reverse gear: only while stopped and under way (not at the platform with doors working, not after a derail). */
+  setReverse(on) { if (this.v > 0.3 || this.phase !== 'running' || this.derailed || this.faulted || this.finished) return false; this.rev = !!on; return true; }
   toggleDoors() { if (this.phase !== 'dwell' || this.v > 0.3) return false; this.doorWant = this.doorWant ? 0 : 1; this._autoOpen = true; return true; }
 
   derail(ev, why) {
