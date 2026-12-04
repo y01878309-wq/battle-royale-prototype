@@ -292,7 +292,8 @@
       mute: () => { Sound.setMuted(!Sound.muted); ui.setMuteLabel(Sound.muted); },
       cabLight: (v) => { Settings.d.cabLight = v; if (Settings.save) Settings.save(); train.setCabLight(v); },
       doors: () => { if (game && game.toggleDoors()) ui.toast(game.doorWant ? 'فتح الأبواب' : 'قفل الأبواب', '', 1200); else ui.toast('الأبواب بتتفتح وانت واقف في المحطة بس', '', 1800); },
-      radio: () => radioOpen(),
+      radio: () => radioToggle(),
+      chat: () => radioOpen(),
       headlight: () => { lightsOn = !lightsOn; train.setHeadlights(lightsOn); ui.toast(lightsOn ? 'الكشاف اتولع' : 'الكشاف اتقفل', '', 1200); },
       comm: () => { ui.toast(Commentary.toggle() ? 'التعليق شغال' : 'التعليق مقفول', '', 1200); },
       horn: (on) => { Sound.horn(on); if (on && net && net.on) net.horn(); }
@@ -527,9 +528,18 @@
     sky.update(camera, body.getWorldPosition(v4), game.t);
   }
 
-  /* The cab radio: with friends in an online room it opens a one-line message box (everyone in the room sees it); alone it is the control room calling. */
+  /* The cab radio plays a Quran radio stream (no songs): tap to play or stop; if a stream cannot load it moves to the next station. */
+  const RADIO = { urls: ['https://qurango.net/radio/mix', 'https://qurango.net/radio/saad_alghamdi', 'https://qurango.net/radio/mishary_alafasi'], i: 0, el: null, on: false };
+  function radioToggle() {
+    const btn = ui.rh && ui.rh.rhRadio;
+    if (RADIO.on) { RADIO.on = false; try { RADIO.el.pause(); RADIO.el.removeAttribute('src'); RADIO.el.load(); } catch (e) { /* */ } if (btn) btn.classList.remove('on'); ui.toast('📻 الراديو اتقفل', '', 1800); return; }
+    if (!RADIO.el) { RADIO.el = new Audio(); RADIO.el.preload = 'none'; RADIO.el.volume = 0.55; RADIO.el.addEventListener('error', () => { if (!RADIO.on) return; if (++RADIO.fail >= RADIO.urls.length) { RADIO.on = false; if (btn) btn.classList.remove('on'); ui.toast('الراديو مش شغال دلوقتي. اتأكد من النت', 'bad', 3500); return; } RADIO.i = (RADIO.i + 1) % RADIO.urls.length; RADIO.el.src = RADIO.urls[RADIO.i]; RADIO.el.play().catch(() => {}); }); }
+    RADIO.fail = 0; RADIO.on = true; RADIO.el.src = RADIO.urls[RADIO.i]; RADIO.el.play().then(() => ui.toast('📻 إذاعة القرآن الكريم', 'good', 2200)).catch(() => { /* the error handler above moves to the next station */ });
+    if (btn) btn.classList.add('on');
+  }
+  /* The chat box: in an online room it sends one line to everyone in the room. */
   function radioOpen() {
-    if (!net || !net.on) { Commentary.say('غرفة التحكم لسواق القطر. الخط قدامك مفتوح. كمّل بحذر وانتبه للإشارات.', 'radio', 'rad' + Date.now()); return; }
+    if (!net || !net.on) { ui.toast('الشات بيشتغل لما تكون في غرفة أونلاين مع صحابك', '', 2800); return; }
     let bar = document.getElementById('radioBar');
     if (bar) { bar.remove(); return; }
     bar = document.createElement('div'); bar.id = 'radioBar'; bar.className = 'radio-bar';

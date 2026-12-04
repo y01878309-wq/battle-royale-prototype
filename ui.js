@@ -6,7 +6,7 @@ class UI {
   constructor() {
     const $ = (id) => document.getElementById(id);
     this.$ = $;
-    this.rh = {}; for (const k of ['rhNext','rhDist','rhName','rhTimes','rhNow','rhPause','rhBack','rhSalary','rhFines','rhPax','rhRoute','rhTitle','rhLine','rhHorn','rhDoor','rhLux','rhLight','rhRadio','rhDial','rhLimit','rhNextLim','rhSigD','rhBrakeDial','rhBrakeBtn','rhEmerg','rhLever','rhKnob','rhPow','rhToggle','rhUp','rhDn']) this.rh[k] = $(k);
+    this.rh = {}; for (const k of ['rhNext','rhDist','rhName','rhTimes','rhNow','rhPause','rhBack','rhSalary','rhFines','rhPax','rhRoute','rhTitle','rhLine','rhHorn','rhDoor','rhLux','rhLight','rhRadio','rhChat','rhDial','rhLimit','rhNextLim','rhSigD','rhBrakeDial','rhBrakeBtn','rhEmerg','rhLever','rhKnob','rhPow','rhToggle','rhUp','rhDn']) this.rh[k] = $(k);
     this.el = {
       menu: $('menu'), hud: $('hud'), result: $('result'), pause: $('pause'), loading: $('loading'), toast: $('toast'), help: $('help'),
       speedNum: $('speedNum'), speedBar: $('speedBar'), limitMark: $('limitMark'), limitNum: $('limitNum'), limitSign: $('limitSign'),
@@ -69,6 +69,7 @@ class UI {
     r.rhDoor.addEventListener('click', () => H.doors && H.doors());
     r.rhLight.addEventListener('click', () => H.headlight && H.headlight());
     r.rhRadio.addEventListener('click', () => H.radio && H.radio());
+    r.rhChat.addEventListener('click', () => H.chat && H.chat());
     { const pan = document.getElementById('luxPanel'), set = (v) => { H.cabLight && H.cabLight(v); r.rhLux.classList.toggle('on', v !== 'off'); pan.querySelectorAll('.lx[data-c]').forEach((b) => b.classList.toggle('sel', b.dataset.c === v)); };
       r.rhLux.addEventListener('click', () => { pan.hidden = !pan.hidden; });
       pan.querySelectorAll('.lx[data-c]').forEach((b) => b.addEventListener('click', () => set(b.dataset.c)));
