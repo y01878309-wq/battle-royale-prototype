@@ -3,7 +3,7 @@
 (function () {
   const ui = new UI();
   let renderer, scene, camera, track, route, sky, world, stations, train, game, type, line, crowd, traffic, weather, net = null, online = false, tiltBound = false, tiltN = 0, cineT = 0, atcAct = false, tilt0 = null;
-  let started = false, paused = false, camIdx = 0, last = 0, sideS = -1e9, lastBoard = -1, baseFov = 62;
+  let started = false, paused = false, camIdx = 0, last = 0, sideS = -1e9, lastBoard = -1, baseFov = 62, sideLat = 13, sideSnap = false, sidePos = null;
   const cam = { yaw: 0, pitch: 0, zoom: 1 };
   let mosqueSts = [];
   const occRay = new THREE.Raycaster(), occDir = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), tgt = new THREE.Vector3(), want = new THREE.Vector3(), eq = new THREE.Quaternion(), oq = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -321,10 +321,11 @@
       radio: () => radioToggle(),
       chat: () => radioOpen(),
       voice: () => voiceTap(),
-      reverse: () => {
-        if (!game) return; const want = !game.rev;
-        if (!game.setReverse(want)) { ui.toast(game.phase !== 'running' ? 'الرجوع للخلف وانت ماشي بين المحطات بس، مش وانت واقف في المحطة' : 'وقّف القطر تمامًا الأول وبعدين غيّر الاتجاه', 'bad', 2600); return; }
-        ui.rh.rhRev.classList.toggle('on', game.rev); ui.toast(game.rev ? '⏪ رجوع للخلف (سرعة بطيئة). دوس تاني عشان ترجع لقدام' : '▶ رجعنا لقدام', game.rev ? 'good' : '', 2600);
+      reverse: () => {   // the reverser dial: أمام ← محايد ← خلف (tap steps through neutral, like the real lever)
+        if (!game) return; const cur = game.gear || 'F', nx = cur === 'N' ? (game._lastG === 'F' ? 'R' : 'F') : 'N';
+        if (!game.setGear(nx)) { ui.toast(nx === 'R' && game.phase !== 'running' ? 'الرجوع للخلف وانت ماشي بين المحطات بس، مش وانت في المحطة' : 'وقّف القطر تمامًا الأول وبعدين غيّر العكاس', 'bad', 2600); return; }
+        if (cur !== 'N') game._lastG = cur; gearUi();
+        ui.toast(nx === 'F' ? '▶ أمام' : nx === 'R' ? '⏪ خلف (سرعة بطيئة)' : '⏸ محايد (القطر مش بيسحب)', nx === 'N' ? '' : 'good', 2200);
       },
       voiceOff: () => voiceOff(),
       headlight: () => { lightsOn = !lightsOn; train.setHeadlights(lightsOn); ui.toast(lightsOn ? 'الكشاف اتولع' : 'الكشاف اتقفل', '', 1200); },
@@ -377,7 +378,7 @@
     const up = Account.upgradeFx(type.id), phys = { mass: (type.locoMass + type.vehMass * type.consist.length) * 1000, fmax: type.fmax * 1350 * up.power, power: type.power * 1.7e6 * up.power, brake: type.brake * 1.1 * up.brake, vmax: Math.round(type.vmax * 1.15 * up.vmax), tolerance: type.id.startsWith('cargo') || type.id === 'freight' ? 18 : 25, faultPer100km: Math.max(0, Math.min(5, (Settings.remote && Settings.remote.faultChance) || 0)) };
     mosqueSts = stations.list.filter((st) => { let h = 7; for (const ch of st.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; st.mosque = h % 3 === 0; return st.mosque; });
     mosqueSts.forEach((st) => world.scenery.addMosque(st.s + 35, 62, 0));
-    game = new Game(track.L, stations.list, (s) => junctionLimit(s, stations.limitAt(s)), phys);
+    game = new Game(track.L, stations.list, (s) => junctionLimit(s, stations.limitAt(s)), phys); gearUi();
     stations.list.forEach((_, i) => stations.setSignal(i, i === 0));
     try { Commentary.warm(stations.list.map((s) => s.name), [Commentary.trainNo(type, line)]); } catch (err) { /* voice pieces are optional */ }
     let netNote = wantOnline && !FB.ok ? 'اللعب أونلاين محتاج إنترنت. هلعب لوحدي دلوقتي' : '';
@@ -563,7 +564,16 @@
     } else if (k === 'front') { orbit(10.5, 0, dt, 2.2, 0.7); }
     else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0, 0.62); }   // floors: a pole/canopy in the way may pull the camera in, but never down to a few units from the train
     else if (k === 'top') { orbit(60, Math.PI, dt, 1.0); }
-    else { orbit(26, Math.PI / 2, dt, 2.6, 0.62); }   // side view: poles/canopies may pull it in only to ~15 units, never down to the train's own width   // side view travels alongside the locomotive (the old fixed trackside spot made the train a speck, then jumped ahead as it passed)
+    else {
+      /* Trackside camera: waits beside the line a little AHEAD of the train, watches it arrive and go by, then hops ahead to the other side and waits again. */
+      body.getWorldPosition(tgt); const sT = game.s, vv = game.v;
+      if (sideS < -1e8 || sT - sideS > 45 || sideS - sT > 260) {
+        sideS = sT + (vv < 2 ? 14 : U.clamp(60 + vv * 3.2, 60, 160)); sideLat = (sideLat > 0 ? -1 : 1) * (vv < 2 ? 15 : 13); sideSnap = true;
+      }
+      const sp = sidePos || (sidePos = new THREE.Vector3()); track.at(sideS, sideLat, tgt.y + 2.3, sp); camera.position.copy(sp);
+      const q0 = camera.quaternion.clone(); camera.lookAt(tgt.x, tgt.y + 1.6, tgt.z);
+      if (!sideSnap && !orbit.fresh) camera.quaternion.copy(q0).slerp(camera.quaternion, 1 - Math.exp(-7 * dt)); sideSnap = false; orbit.fresh = false;
+    }   // side view: poles/canopies may pull it in only to ~15 units, never down to the train's own width   // side view travels alongside the locomotive (the old fixed trackside spot made the train a speck, then jumped ahead as it passed)
     camera.updateProjectionMatrix();
     sky.update(camera, body.getWorldPosition(v4), game.t);
   }
@@ -592,6 +602,7 @@
     const st = p.querySelector('.rp-stop'); if (st) st.onclick = () => { radioStop(); ui.toast('📻 الراديو اتقفل', '', 1800); p.remove(); };
   }
   /* Voice in the friends' room: first tap turns the mic on, next taps mute/unmute, a long press switches voice off. */
+  function gearUi() { const b = ui.rh && ui.rh.rhRev; if (!b || !game) return; const g = game.gear || 'F'; b.dataset.g = g; const s = b.querySelector('small'); if (s) s.textContent = g === 'F' ? 'أمام' : g === 'R' ? 'خلف' : 'محايد'; }
   function voiceUi() { const b = ui.rh && ui.rh.rhVoice, lb = Lobby.el && Lobby.el.querySelector('#lbVoice'); if (b) { b.classList.toggle('on', Voice.on && !Voice.muted); b.classList.toggle('muted', Voice.on && Voice.muted); }
     if (lb) lb.textContent = !Voice.on ? '🎙 شغّل المايك (تكلم صحابك)' : Voice.muted ? '🔇 المايك مكتوم. دوس عشان تتكلم' : '🎙 المايك شغال. دوس عشان تكتم'; }
   async function voiceTap() {

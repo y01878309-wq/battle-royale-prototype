@@ -12,7 +12,7 @@ class Game {
   }
 
   reset() {
-    this.rev = false; this.s = this.st[0].stopS; this.v = 0; this.a = 0; this.t = 0;
+    this.rev = false; this.gear = 'F'; this.s = this.st[0].stopS; this.v = 0; this.a = 0; this.t = 0;
     this.brakeCmd = 0; this.brake = 0; this.power = 0; this.doors = 0; this.doorWant = 0; this._autoOpen = false;
     this.phase = 'running'; this.nextIdx = 1; this.prevStopS = this.st[0].stopS;
     this.score = 0; this.rec = []; this.penalty = { speed: 0, other: 0 }; this.missed = 0;
@@ -56,7 +56,7 @@ class Game {
     const tgt = inp.emergency ? 1 : this.brakeCmd, rate = inp.emergency ? 2.5 : (tgt > this.brake ? 1.0 : 0.6);
     this.brake += Math.sign(tgt - this.brake) * Math.min(Math.abs(tgt - this.brake), rate * dt);
     // traction, cut while braking or with the doors open
-    const allowed = this.brake < 0.05 && this.doors < 0.02 && this.phase === 'running';
+    const allowed = this.brake < 0.05 && this.doors < 0.02 && this.phase === 'running' && this.gear !== 'N';
     const ptgt = allowed ? inp.notch / 8 : 0, pr = ptgt > this.power ? 0.6 : 2.5;
     this.power += Math.sign(ptgt - this.power) * Math.min(Math.abs(ptgt - this.power), pr * dt);
     const v = this.v, F = Math.min(this.FMAX * this.power, this.POWER * this.power / Math.max(v, 0.5));
@@ -128,8 +128,8 @@ class Game {
   }
 
   /* Driver presses the door button: only works while stopped at a station. */
-  /* Reverse gear: only while stopped and under way (not at the platform with doors working, not after a derail). */
-  setReverse(on) { if (this.v > 0.3 || this.phase !== 'running' || this.derailed || this.faulted || this.finished) return false; this.rev = !!on; return true; }
+  /* The reverser (العكاس): 'F' forward, 'N' neutral (no traction, coasting), 'R' reverse (slow). Changed only when stopped and not derailed. */
+  setGear(x) { if (this.v > 0.3 || this.derailed || this.faulted || this.finished) return false; if (x === 'R' && this.phase !== 'running') return false; this.gear = x; this.rev = x === 'R'; return true; }
   toggleDoors() { if (this.phase !== 'dwell' || this.v > 0.3) return false; this.doorWant = this.doorWant ? 0 : 1; this._autoOpen = true; return true; }
 
   derail(ev, why) {
