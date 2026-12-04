@@ -351,10 +351,42 @@ const Account = {
     }
     this.d.claimed.push(key); this.d.coins += reward; this.d.compDay = day; this.d.compLast = today; this.save(); return true;
   },
+  /* شاشة الاستلام: شعاع دوّار + هدية بتنفجر + عدّاد فلوس بيطلع + مطر عملات + 7 نقط تقدّم + نغمة */
+  compCelebrate(el, day, reward) {
+    if (!document.getElementById('compFxCss')) {
+      const st = document.createElement('style'); st.id = 'compFxCss';
+      st.textContent = '@keyframes cfRays{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes cfPop{0%{transform:scale(0) rotate(-25deg)}55%{transform:scale(1.35) rotate(8deg)}100%{transform:scale(1) rotate(0)}}'
+        + '@keyframes cfFall{0%{transform:translateY(-12vh) rotate(0);opacity:1}100%{transform:translateY(112vh) rotate(720deg);opacity:.9}}@keyframes cfUp{0%{opacity:0;transform:translateY(24px) scale(.8)}100%{opacity:1;transform:none}}'
+        + '@keyframes cfGlow{0%,100%{text-shadow:0 0 18px #ffb300,0 0 42px #ff8a00}50%{text-shadow:0 0 30px #ffe066,0 0 70px #ffb300}}@keyframes cfDot{0%{transform:scale(0)}70%{transform:scale(1.5)}100%{transform:scale(1)}}';
+      document.head.appendChild(st);
+    }
+    let coins = ''; for (let i = 0; i < 46; i++) coins += '<i style="position:absolute;top:0;left:' + (Math.random() * 100).toFixed(1) + '%;font-style:normal;font-size:' + (18 + Math.random() * 26).toFixed(0) + 'px;animation:cfFall ' + (1.8 + Math.random() * 2.2).toFixed(2) + 's linear ' + (Math.random() * 1.6).toFixed(2) + 's both">🪙</i>';
+    let dots = ''; for (let i = 1; i <= 7; i++) dots += '<span style="width:15px;height:15px;border-radius:50%;display:inline-block;margin:0 4px;background:' + (i <= day ? '#ffd35c;box-shadow:0 0 10px #ffb300;animation:cfDot .5s ease ' + (0.9 + i * 0.07).toFixed(2) + 's both' : 'rgba(255,255,255,.2)') + '"></span>';
+    el.style.background = 'radial-gradient(circle at 50% 45%,rgba(90,52,0,.92),rgba(8,5,0,.96) 70%)';
+    el.innerHTML = '<div style="position:absolute;left:50%;top:44%;width:150vmax;height:150vmax;transform:translate(-50%,-50%);animation:cfRays 14s linear infinite;opacity:.35;background:repeating-conic-gradient(from 0deg,#ffd35c 0 6deg,transparent 6deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 55%);mask-image:radial-gradient(circle,#000 0,transparent 55%);pointer-events:none"></div>'
+      + '<div style="position:absolute;inset:0;overflow:hidden;pointer-events:none">' + coins + '</div>'
+      + '<div style="position:relative;max-width:440px;width:100%">'
+      + '<div style="font-size:92px;animation:cfPop .8s cubic-bezier(.2,1.4,.4,1) both">🎁</div>'
+      + '<div style="font-size:19px;color:#ffe9a8;margin-top:4px;animation:cfUp .5s ease .5s both">مبروك! استلمت مكافأة اليوم ' + day + '</div>'
+      + '<div id="cfNum" style="font-size:68px;font-weight:900;color:#ffd35c;margin:6px 0;animation:cfGlow 1.6s ease-in-out infinite,cfUp .5s ease .6s both;direction:ltr">+0</div>'
+      + '<div style="font-size:30px;animation:cfUp .5s ease .7s both">🪙🪙🪙</div>'
+      + '<div style="margin:16px 0 6px;animation:cfUp .5s ease .8s both">' + dots + '</div>'
+      + '<div style="font-size:15px;color:#d8c58a;animation:cfUp .5s ease .9s both">' + (day < 7 ? 'ارجع بكرة تستلم اليوم ' + (day + 1) + ' من 7' : 'خلّصت الـ7 أيام كلها 👑') + '</div>'
+      + '<button id="cfOk" style="margin-top:20px;padding:14px 46px;border:0;border-radius:16px;background:linear-gradient(#ffe066,#ffb300);color:#1a1208;font:800 20px inherit;cursor:pointer;box-shadow:0 6px 26px rgba(255,179,0,.55);animation:cfUp .5s ease 1.1s both">تمام 👌</button></div>';
+    document.getElementById('cfOk').onclick = () => { delete el.dataset.busy; el.remove(); };
+    const num = document.getElementById('cfNum'), t0 = performance.now(), dur = 1500;
+    const tick = (t) => { if (!document.body.contains(num)) return; const p = Math.min(1, Math.max(0, (t - t0 - 600) / dur)), e = 1 - Math.pow(1 - p, 3); num.textContent = '+' + Math.round(reward * e); if (p < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    try { if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 140]); } catch (e) { /* */ }
+    try {
+      const C = (window.Sound && Sound.ctx) || new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume();
+      [523, 659, 784, 1047, 1319].forEach((f, i) => { const o = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; o.frequency.value = f; const s = C.currentTime + 0.5 + i * 0.09; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.18, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.45); o.connect(g); g.connect(C.destination); o.start(s); o.stop(s + 0.5); });
+    } catch (e) { /* no audio */ }
+  },
   /* يعرض/يخفي كارت الحملة؛ بيتنادى بعد ما يجهز الحساب والكتالوج، وبعد أي استلام */
   compBox() {
     let el = document.getElementById('compBox');
-    if (!this.compAvailable()) { if (el) el.remove(); return; }
+    if (!this.compAvailable()) { if (el && !el.dataset.busy) el.remove(); return; }
     // لو اللاعب دوس "لاحقًا" النهاردة، منزعجوش بيها تاني كل مرة يفتح فيها اللعبة في نفس اليوم؛ هتظهر تاني بكرة أو لو جه يفتح
     // شاشة الحساب بنفسه. بتتخزن بتاريخ اليوم الحقيقي (FB.dayIdx) مش بس "عدم استلام" عشان ميفضلش متأجل أكتر من يوم.
     try { if (localStorage.getItem('qs-compSkipDay') === String(FB.dayIdx())) { if (el) el.remove(); return; } } catch (e) { /* no storage */ }
@@ -375,9 +407,9 @@ const Account = {
     // الهدية مش إجبارية: زرار "لاحقًا" بيقفل الكارت من غير ما يستلم حاجة، ومش هيظهر تاني إلا بكرة.
     document.getElementById('compSkipBtn').onclick = () => { el.remove(); try { localStorage.setItem('qs-compSkipDay', String(FB.dayIdx())); } catch (e) { /* no storage */ } };
     document.getElementById('compClaimBtn').onclick = async (ev) => {
-      ev.target.disabled = true; ev.target.textContent = 'جاري...';
-      const ok = await this.claimComp();
-      if (ok) { el.remove(); } else {
+      ev.target.disabled = true; ev.target.textContent = 'جاري...'; el.dataset.busy = '1';
+      const ok = await this.claimComp(); if (!ok) delete el.dataset.busy;
+      if (ok) { this.compCelebrate(el, day, reward); } else {
         ev.target.disabled = false; ev.target.textContent = 'استلم المكافأة';
         let er = document.getElementById('compErr'); if (!er) { er = document.createElement('div'); er.id = 'compErr'; er.style.cssText = 'margin-top:12px;color:#ff9a9a;font:600 14px inherit;direction:ltr;word-break:break-word'; ev.target.parentNode.appendChild(er); }
         er.textContent = 'مقدرتش أسلّمها: ' + (this._compErr || 'سبب غير معروف');
