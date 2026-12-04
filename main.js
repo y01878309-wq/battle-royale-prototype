@@ -488,7 +488,7 @@
   }
 
   const DEFAULT = { cab: [0, 0], inside: [0, -0.05], inside2: [0, -0.05], chase: [0, 0.24], top: [0, 1.15], front: [0.15, 0.12], side: [0, 0] };
-  function resetCam() { const d = DEFAULT[CAMERAS[camIdx][0]]; cam.yaw = d[0]; cam.pitch = d[1]; cam.zoom = 1; }
+  function resetCam() { const kk = CAMERAS[camIdx][0], d = (line && line.cat === 'metro' && kk === 'top') ? [0, 0.5] : DEFAULT[kk]; cam.yaw = d[0]; cam.pitch = d[1]; cam.zoom = 1; }
   function cycleCamera(i) { applyCamera(typeof i === 'number' ? i : (camIdx + 1) % CAMERAS.length); }
   /* Standalone "passenger camera" button: jumps straight to the passenger-cabin view, and jumps back to whatever
      camera was active before if pressed again, instead of making the player cycle through every view to reach it. */
@@ -538,7 +538,7 @@
 
   function updateCamera(dt) {
     const k = CAMERAS[camIdx][0], body = train.loco.body; body.updateMatrixWorld(true);
-    { const d = DEFAULT[k], q = 1 - Math.exp(-7 * dt); if (!cam.held) { cam.yaw += (d[0] - cam.yaw) * q; cam.pitch += (d[1] - cam.pitch) * q; } }   // the view always eases back to its fixed angle
+    { const d = (line && line.cat === 'metro' && k === 'top') ? [0, 0.5] : DEFAULT[k], q = 1 - Math.exp(-7 * dt); if (!cam.held) { cam.yaw += (d[0] - cam.yaw) * q; cam.pitch += (d[1] - cam.pitch) * q; } }   // the view always eases back to its fixed angle
     baseFov = (k === 'cab' ? 70 : 48) * Settings.d.fov; camera.fov = baseFov; camera.near = k === 'cab' || k === 'inside' || k === 'inside2' ? 0.12 : 0.8; const f = Math.min(1, game.v / 25) * (Settings.d.shake ? 1 : 0);
     if (k === 'cab') {
       train.eye.getWorldPosition(camera.position); train.eye.getWorldQuaternion(camera.quaternion);
@@ -548,6 +548,12 @@
     } else if ((k === 'inside' || k === 'inside2') && train.inside) {
       const fr = k === 'inside2', b = train.inside.body; b.updateMatrixWorld(true); camera.position.copy(b.localToWorld(v3.set(0.02, 2.5, train.insideZ + (fr ? 1 : -1) * (train.insideLen / 2 - 1.5)))); b.getWorldQuaternion(camera.quaternion);
       camera.position.y += Math.sin(game.t * 17) * 0.002 * f; eq.setFromEuler(eu.set(cam.pitch, cam.yaw + (fr ? 0 : Math.PI), 0, 'YXZ')); camera.quaternion.multiply(eq); camera.fov = U.clamp(baseFov / cam.zoom, 40, 100);
+    } else if (line && line.cat === 'metro') {
+      /* Metro runs in a tunnel only ~8.5 wide and 9.6 high: the normal cameras sit outside it (sky, void). These stay inside the tube. */
+      if (k === 'front') orbit(8, 0, dt, 1.8);
+      else if (k === 'chase') orbit(11, Math.PI, dt, 2.0);
+      else if (k === 'top') orbit(13, Math.PI, dt, 1.2);
+      else orbit(10, Math.PI * 0.88, dt, 1.8);
     } else if (k === 'front') { orbit(10.5, 0, dt, 2.2); }
     else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0); }
     else if (k === 'top') { orbit(60, Math.PI, dt, 1.0); }
