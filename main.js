@@ -555,10 +555,10 @@
       else if (k === 'chase') orbit(11, Math.PI, dt, 2.0);
       else if (k === 'top') orbit(13, Math.PI, dt, 1.2);
       else orbit(10, Math.PI * 0.88, dt, 1.8);
-    } else if (k === 'front') { orbit(10.5, 0, dt, 2.2); }
-    else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0); }
+    } else if (k === 'front') { orbit(10.5, 0, dt, 2.2, 0.7); }
+    else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0, 0.62); }   // floors: a pole/canopy in the way may pull the camera in, but never down to a few units from the train
     else if (k === 'top') { orbit(60, Math.PI, dt, 1.0); }
-    else { orbit(26, Math.PI / 2, dt, 2.6, 0.6); }   // side view: poles/canopies may pull it in only to ~15 units, never down to the train's own width   // side view travels alongside the locomotive (the old fixed trackside spot made the train a speck, then jumped ahead as it passed)
+    else { orbit(26, Math.PI / 2, dt, 2.6, 0.62); }   // side view: poles/canopies may pull it in only to ~15 units, never down to the train's own width   // side view travels alongside the locomotive (the old fixed trackside spot made the train a speck, then jumped ahead as it passed)
     camera.updateProjectionMatrix();
     sky.update(camera, body.getWorldPosition(v4), game.t);
   }
