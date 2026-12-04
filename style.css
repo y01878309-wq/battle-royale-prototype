@@ -303,3 +303,4 @@ a.mbtn{display:block;text-align:center;text-decoration:none}
 .radio-panel .rp-list button.on{border-color:#7cf2a0;background:#16301f;color:#baf7cc}
 .radio-panel .rp-stop{background:#7a1f1f!important;border-color:#b33!important;text-align:center!important}
 .rh-lamp.voice i{background:#4a2f55;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px;box-shadow:inset 0 0 0 3px #555}.rh-lamp.voice.on i{box-shadow:inset 0 0 0 3px #fff,0 0 12px #7cf2a0}.rh-lamp.voice.muted i{box-shadow:inset 0 0 0 3px #e55}
+@media (max-height:520px){#lobbyBox #lbIn>div:first-child{display:none}#lobbyBox h2{font-size:20px!important}#lbCode{font-size:30px!important;letter-spacing:8px!important;padding:4px 0!important}#lobbyBox #lbHint{font-size:13px!important}}

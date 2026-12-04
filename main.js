@@ -92,15 +92,15 @@
     build() {
       if (this.el) return this.el;
       const d = document.createElement('div'); d.id = 'lobbyBox';
-      d.style.cssText = 'position:fixed;inset:0;z-index:410;background:radial-gradient(circle at 50% 30%,#23314f,#0b0f18 70%);display:grid;place-items:center;padding:16px';
-      d.innerHTML = '<div style="max-width:420px;width:100%;text-align:center;display:grid;gap:12px;color:#fff;font-family:inherit">'
+      d.style.cssText = 'position:fixed;inset:0;z-index:410;background:radial-gradient(circle at 50% 30%,#23314f,#0b0f18 70%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px;box-sizing:border-box';
+      d.innerHTML = '<div id="lbIn" style="max-width:420px;width:100%;margin:0 auto;text-align:center;display:grid;gap:10px;color:#fff;font-family:inherit;padding-bottom:24px">'
         + '<div style="font-size:48px">👥</div><h2 style="margin:0;font-size:26px;color:#f7c531">غرفة الأصحاب</h2>'
         + '<p id="lbCode" style="font-size:40px;letter-spacing:10px;margin:0;font-weight:700"></p>'
         + '<p id="lbHint" style="margin:0;color:#c9d3e6;font-size:15px"></p>'
+        + '<button id="lbStart" class="mbtn primary" type="button" hidden>▶ ابدأ الرحلة للجميع</button>'
         + '<div id="lbList" style="background:rgba(255,255,255,.06);border-radius:12px;padding:10px;min-height:40px;font-size:15px;line-height:2"></div>'
         + '<button id="lbShare" class="mbtn" type="button">📤 ابعت الكود لصاحبك</button>'
         + '<button id="lbVoice" class="mbtn" type="button">🎙 شغّل المايك (تكلم صحابك)</button>'
-        + '<button id="lbStart" class="mbtn primary" type="button" hidden>▶ ابدأ الرحلة للجميع</button>'
         + '<button id="lbLeave" class="mbtn" type="button">خروج</button></div>';
       document.body.appendChild(d); this.el = d;
       d.querySelector('#lbStart').onclick = () => this.triggerStart();
