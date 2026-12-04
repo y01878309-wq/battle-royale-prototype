@@ -70,6 +70,11 @@ class Scenery {
   }
 
   async build() {
+    // Cairo metro lines 1-3 are underground end to end: no desert, palms, villages, level crossings, apartment blocks, highway or overpasses
+    // (nothing of the surface railway), only the tunnel with the line's own masts and signals inside it
+    if (['metro1', 'metro2', 'metro3'].includes(this.route.line && this.route.line.id)) {
+      U.setProgress(0.8, 'النفق…'); this.buildPoles(); await U.tick(); this.buildTunnels(); U.setProgress(0.95, 'النفق…'); await U.tick(); return;
+    }
     U.setProgress(0.52, 'الرمال…'); this.buildSand(); U.setProgress(0.55, 'النخيل والشجر…'); this.buildPalms(); await U.tick();
     U.setProgress(0.68, 'القرى والمآذن…'); this.buildVillages(); await U.tick();
     this.buildShubra();
