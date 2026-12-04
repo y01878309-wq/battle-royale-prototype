@@ -504,7 +504,8 @@
     train.setCabView(k === 'cab'); train.setInside(k === 'inside' || k === 'inside2'); ui.setCamLabel(CAMERAS[camIdx][1]); baseFov = k === 'cab' ? 70 : 60; resetCam(); sideS = -1e9; orbit.fresh = true;   // snap straight to the new view instead of sliding from the old camera's position and angle
   }
 
-  function orbit(dist, headingOffset, dt, height) {
+  function orbit(dist, headingOffset, dt, height, minF) {
+    const mf = minF || 0.3;
     const body = train.loco.body; body.getWorldPosition(tgt); tgt.y += height;
     body.getWorldDirection(v3); const psi = Math.atan2(v3.x, v3.z), a = psi + headingOffset + cam.yaw, p = cam.pitch, d = dist * cam.zoom;
     want.set(tgt.x + Math.sin(a) * Math.cos(p) * d, tgt.y + Math.sin(p) * d + 1.2, tgt.z + Math.cos(a) * Math.cos(p) * d);
@@ -519,7 +520,7 @@
       // pull in only as far as this view's own distance allows: a floor of "3" made sense for the close chase cam but was
       // dragging the far top/front views in to just a few units from the train (right against a sign or canopy post) any
       // time a station roof blocked the line of sight, which is what made them look "broken" near stations
-      if (hit.length) { const floorD = Math.max(dist * 0.3, hit[0].distance - 0.7); want.copy(tgt).addScaledVector(occDir, floorD); }
+      if (hit.length) { const floorD = Math.max(dist * mf, hit[0].distance - 0.7); want.copy(tgt).addScaledVector(occDir, floorD); }
       break;
     }
     // same safety away from stations too: telegraph poles, signal posts and apartment blocks line the whole route, not just platforms
@@ -528,7 +529,7 @@
       if (dd > 0.01) {
         occDir.multiplyScalar(1 / dd); occRay.set(tgt, occDir); occRay.far = dd;
         const hit = occRay.intersectObjects(world.scenery.occ, false);
-        if (hit.length) { const floorD = Math.max(dist * 0.3, hit[0].distance - 0.7); want.copy(tgt).addScaledVector(occDir, floorD); }
+        if (hit.length) { const floorD = Math.max(dist * mf, hit[0].distance - 0.7); want.copy(tgt).addScaledVector(occDir, floorD); }
       }
     }
     // smooth the offset from the train (not the world position), so the camera can never lag behind or drift away from a fast train
@@ -557,7 +558,7 @@
     } else if (k === 'front') { orbit(10.5, 0, dt, 2.2); }
     else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0); }
     else if (k === 'top') { orbit(60, Math.PI, dt, 1.0); }
-    else { orbit(26, Math.PI / 2, dt, 2.6); }   // side view travels alongside the locomotive (the old fixed trackside spot made the train a speck, then jumped ahead as it passed)
+    else { orbit(26, Math.PI / 2, dt, 2.6, 0.6); }   // side view: poles/canopies may pull it in only to ~15 units, never down to the train's own width   // side view travels alongside the locomotive (the old fixed trackside spot made the train a speck, then jumped ahead as it passed)
     camera.updateProjectionMatrix();
     sky.update(camera, body.getWorldPosition(v4), game.t);
   }
