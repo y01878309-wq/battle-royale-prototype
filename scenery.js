@@ -74,7 +74,7 @@ class Scenery {
     U.setProgress(0.68, 'القرى والمآذن…'); this.buildVillages(); await U.tick();
     this.buildShubra();
     U.setProgress(0.82, 'أعمدة التلغراف والمزلقانات…'); this.buildPoles(); this.buildCrossings(); this.buildValley(); await U.tick();
-    U.setProgress(0.9, 'العمارات والطريق السريع…'); this.buildBlocks(); this.buildTraffic(); this.buildOverpasses(); await U.tick();
+    U.setProgress(0.9, 'العمارات والطريق السريع…'); this.buildBlocks(); this.buildTraffic(); this.buildOverpasses(); this.buildTunnels(); await U.tick();
   }
 
   buildPalms() {
@@ -277,6 +277,29 @@ class Scenery {
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); sg.position.set(0, 9.4, 6.6); g.add(sg); }
     g.position.copy(w); { const p0 = this.track.at(s, 0, 0); g.rotation.y = name ? Math.atan2(p0.x - w.x, p0.z - w.z) : yaw; } g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     this.scene.add(g);
+  }
+
+  /* Metro tunnels: a closed concrete tube (walls, roof, light strips) around the line between two named stations, with a portal frame at each mouth.
+     It is a wide, tall tube so the masts, signals and platforms inside it stay inside. */
+  buildTunnels() {
+    const id = this.route.line && this.route.line.id, spans = { metro1: ['مار جرجس', 'غمرة'], metro2: ['الدقي', 'الشهداء'], metro3: ['الهايكستب', 'الكيت كات'] }[id];
+    if (!spans) return;
+    const A = this.route.stations.find((x) => x.name === spans[0]), B = this.route.stations.find((x) => x.name === spans[1]); if (!A || !B) return;
+    const tr = this.track, sA = A.s - 160, sB = B.s + B.pl + 160, W = 8.5, H = 9.6;
+    const concrete = new THREE.MeshStandardMaterial({ color: 0x77736a, roughness: 0.95, side: THREE.DoubleSide }), roofM = new THREE.MeshStandardMaterial({ color: 0x4b4944, roughness: 1, side: THREE.DoubleSide });
+    const strip = (lat0, y0, lat1, y1, mat) => { const n = Math.ceil((sB - sA) / 12), pos = [], idx = [];
+      for (let k = 0; k <= n; k++) { const sc = sA + (sB - sA) * k / n; for (const [lt, yy] of [[lat0, y0], [lat1, y1]]) { const w = tr.at(sc, lt, yy); pos.push(w.x, w.y, w.z); } }
+      for (let k = 0; k < n; k++) { const i = k * 2; idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; this.scene.add(m); };
+    strip(-W, 0, -W, H, concrete); strip(W, 0, W, H, concrete); strip(-W, H, W, H, roofM);
+    // light strips: two rows of warm glowing bars along the roof
+    const nl = Math.floor((sB - sA) / 16), bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.12, 4), new THREE.MeshBasicMaterial({ color: 0xfff1c9 }), nl * 2), o = new THREE.Object3D(); let c = 0;
+    for (let k = 0; k < nl; k++) { const sc = sA + 8 + k * 16, a = tr.at(sc, 0, 0), b = tr.at(sc + 4, 0, 0), yaw = Math.atan2(b.x - a.x, b.z - a.z); for (const lt of [-3.2, 3.2]) { const w = tr.at(sc, lt, H - 0.1); o.position.set(w.x, w.y, w.z); o.rotation.set(0, yaw, 0); o.updateMatrix(); bars.setMatrixAt(c++, o.matrix); } }
+    bars.count = c; bars.frustumCulled = false; this.scene.add(bars);
+    // portals: two piers and a lintel at each mouth
+    const portal = (sc) => { const a = tr.at(sc, 0, 0), b = tr.at(sc + 4, 0, 0), yaw = Math.atan2(b.x - a.x, b.z - a.z), mk = (lat, y, w, h) => { const q = tr.at(sc, lat, y + h / 2), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 3), concrete); m.position.set(q.x, q.y, q.z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; this.scene.add(m); };
+      mk(-W - 1.2, 0, 2.6, H + 2.4); mk(W + 1.2, 0, 2.6, H + 2.4); mk(0, H, 2 * W + 5.2, 2.4); };
+    portal(sA); portal(sB);
   }
 
   /* How built-up the ground beside the line is at s (0..1): rows of apartment blocks appear where it is high. */
