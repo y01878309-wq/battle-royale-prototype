@@ -105,7 +105,12 @@
       document.body.appendChild(d); this.el = d;
       d.querySelector('#lbStart').onclick = () => this.triggerStart();
       d.querySelector('#lbVoice').onclick = () => voiceTap();
-      d.querySelector('#lbShare').onclick = () => { const msg = 'تعالى نلعب قطارات مصر مع بعض! ادخل اللعبة واكتب كود الغرفة: ' + this.code + '  https://egypt-trains.vercel.app'; if (navigator.share) navigator.share({ text: msg }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); };
+      d.querySelector('#lbShare').onclick = () => { const msg = 'تعالى نلعب قطارات مصر مع بعض! ادخل اللعبة واكتب كود الغرفة: ' + this.code + '  https://egypt-trains.vercel.app';
+        try { if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {}); } catch (e) { /* */ }
+        if (navigator.share) { navigator.share({ text: msg }).catch(() => {}); return; }
+        /* A hidden frame opens WhatsApp without navigating the game page away (location.href / window.open used to reload the game on return). */
+        try { const f = document.createElement('iframe'); f.style.display = 'none'; f.src = 'whatsapp://send?text=' + encodeURIComponent(msg); document.body.appendChild(f); setTimeout(() => f.remove(), 4000); } catch (e) { /* */ }
+        ui.toast('📋 الرسالة اتنسخت. لو الواتساب معفتحش، الصقها عند صاحبك', 'good', 4500); };
       d.querySelector('#lbLeave').onclick = () => { this.leave(); ui.el.menu.hidden = false; };
       return d;
     },
@@ -123,7 +128,6 @@
       this.metaRef = rt.ref('lobbies/' + code + '/meta');
       this.memberRef = rt.ref('lobbies/' + code + '/members/' + FB.uid);
       await this.metaRef.set({ hostUid: FB.uid, hostName: pname, line: lineId, train: trainId, start: 0, at: SV.TIMESTAMP });
-      this.metaRef.onDisconnect().remove();
       await this.memberRef.set({ name: pname, t: SV.TIMESTAMP }); this.memberRef.onDisconnect().remove();
       this.listen(); this.show(); return true;
     },
@@ -134,7 +138,7 @@
       const snap = await rt.ref('lobbies/' + code + '/meta').once('value');
       const meta = snap.val();
       if (!meta) { ui.toast('الكود ده مش موجود. اتأكد منه مع صاحبك', 'bad', 3500); return false; }
-      if (meta.start) { ui.toast('الرحلة دي بدأت خلاص. اطلب كود جديد', 'bad', 3500); return false; }
+      if (meta.start || (meta.at && Date.now() - meta.at > 10800000)) { ui.toast('الغرفة دي خلصت. اطلب كود جديد', 'bad', 3500); return false; }
       this.code = code; this.host = false; this.started = false;
       this.metaRef = rt.ref('lobbies/' + code + '/meta');
       this.memberRef = rt.ref('lobbies/' + code + '/members/' + FB.uid);
@@ -142,6 +146,9 @@
       this.listen(); this.show(); return true;
     },
     listen() {
+      /* If the connection drops (e.g. the app sits in WhatsApp for a while) the server wipes our member entry: put it back on reconnect. */
+      try { if (this._cn) this._cn.off(); this._cn = firebase.database().ref('.info/connected'); let first = true;
+        this._cn.on('value', (s) => { if (s.val() === true) { if (first) { first = false; return; } if (this.code && !this.started && this.memberRef) { const nm = (Account.d && Account.d.name) || 'سواق'; this.memberRef.set({ name: nm, t: firebase.database.ServerValue.TIMESTAMP }).catch(() => {}); this.memberRef.onDisconnect().remove(); } } }); } catch (e) { /* */ }
       this.metaRef.on('value', (snap) => {
         const v = snap.val(); if (!v) return;
         const hint = this.el && this.el.querySelector('#lbHint'); if (hint) hint.textContent = (this.host ? 'الكود اتعمل لوحده. ابعته لصاحبك وهو يكتبه في «ادخل بالكود». ابدأ لما يظهر اسمه تحت' : 'الخط: ' + ((LINES.find((l) => l.id === v.line) || {}).name || v.line)) ;
@@ -169,6 +176,7 @@
     },
     leave() {
       try { Voice.stop(); } catch (e) { /* */ }
+      try { if (this._cn) this._cn.off(); } catch (e) { /* */ }
       try { if (this.memberRef) { this.memberRef.off(); this.memberRef.remove(); } if (this.metaRef) { this.metaRef.off(); if (this.host) this.metaRef.remove(); } firebase.database().ref('lobbies/' + this.code + '/members').off(); } catch (e) { /* */ }
       this.code = ''; this.host = false; this.started = false; if (this.el) this.el.hidden = true;
     }
