@@ -382,7 +382,7 @@ $('btnSettle').onclick = async () => {
       try { localStorage.setItem(K, key); } catch (e) { /* */ }
       try {
         st.textContent = 'بقرا التليفونات…'; const q = await db.collection('pushSubs').get(), all = q.docs.map((d) => Object.assign({ id: d.id }, d.data()));
-        if (!all.length) { st.textContent = 'لسه مفيش حد فعّل الإشعارات (من الإعدادات جوه اللعبة)'; return; }
+        if (!all.length) { st.textContent = 'لسه مفيش حد فعّل الإشعارات. ملحوظة: تطبيق الـAPK مبيسجلش هنا (الغلاف مبيدعمش إشعارات الويب)، إشعارات الـAPK من لوحة AppCreator24. الزرار ده للي فاتحين اللعبة من المتصفح أو مثبتينها من Chrome.'; return; }
         let ok = 0, failed = 0, gone = 0;
         for (let i = 0; i < all.length; i += 100) {
           const part = all.slice(i, i + 100), r = await fetch('/api/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, title, body, subs: part }) }), j = await r.json();
