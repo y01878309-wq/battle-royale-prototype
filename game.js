@@ -12,7 +12,7 @@ class Game {
   }
 
   reset() {
-    this.rev = false; this.gear = 'F'; this.s = this.st[0].stopS; this.v = 0; this.a = 0; this.t = 0;
+    this.rev = false; this.gear = 'F'; this.mood = 100; this.s = this.st[0].stopS; this.v = 0; this.a = 0; this.t = 0;
     this.brakeCmd = 0; this.brake = 0; this.power = 0; this.doors = 0; this.doorWant = 0; this._autoOpen = false;
     this.phase = 'running'; this.nextIdx = 1; this.prevStopS = this.st[0].stopS;
     this.score = 0; this.rec = []; this.penalty = { speed: 0, other: 0 }; this.missed = 0;
@@ -67,6 +67,11 @@ class Game {
     const d = this.v * dt; if (this.rev) { this.s -= d; if (this.s < 20) { this.s = 20; this.v = 0; } } else this.s += d; this.travelled += d;
     this.d = this.rev ? -d : d;
 
+    // passenger mood (100 = happy): hard braking/acceleration, speeding and danger upset them; calm driving slowly wins them back
+    { const aa = this.a; let dm = 0;
+      if (this.v > 1.5) { if (inp.emergency) dm -= 10; else if (aa < -0.85) dm -= (-aa - 0.85) * 25 + 3; else if (aa > 0.95) dm -= (aa - 0.95) * 20 + 2; }
+      if (this.over) dm -= 3; if (this.risk > 0.45) dm -= 4;
+      this.mood = U.clamp(this.mood + (dm < 0 ? dm * dt : 1.5 * dt), 0, 100); }
     // speed limit
     if (this.over && this.phase === 'running') {
       this.overT += dt; this.overAcc += dt;
@@ -87,13 +92,13 @@ class Game {
       const st = this.st[this.nextIdx], dist = this.distToStop();
       // starter signal stands 28 m beyond the stop mark and is red until the train has been dealt with
       if (st && this._spad !== this.nextIdx && dist < -28 && dist > -60 && this.kmh > 5 && !this.rev) {
-        this._spad = this.nextIdx; this.score = Math.max(0, this.score - 100); this.penalty.other += 100;
+        this._spad = this.nextIdx; this.mood = Math.max(0, this.mood - 15); this.score = Math.max(0, this.score - 100); this.penalty.other += 100;
         ev.push({ type: 'spad', idx: this.nextIdx, kmh: this.kmh });
         if (this.kmh > 40) return this.derail(ev, 'signal');
       }
       if (st) {
         if (this.v < 0.15 && dist > -30 && dist < 60) {
-          const err = dist, ae = Math.abs(err);
+          const err = dist, ae = Math.abs(err); this.mood = U.clamp(this.mood + (ae <= 4 ? 6 : ae > 15 ? -8 : 0), 0, 100);
           let pts = ae <= 1.5 ? 100 : ae <= 4 ? 85 : ae <= 8 ? 65 : ae <= 15 ? 45 : ae <= 30 ? 25 : 10;
           const planned = ((st.stopS - this.prevStopS) % this.L + this.L) % this.L / (this.VMAX * 0.21) + 30;
           const bonus = this.legT <= planned ? 50 : Math.max(0, Math.round(50 - (this.legT - planned) * 0.5));
@@ -105,7 +110,7 @@ class Game {
         } else if (this.v < 0.15 && dist >= 60 && dist < 400) {
           this.stoppedFar += dt; if (this.stoppedFar > 2.5) { this.stoppedFar = -6; ev.push({ type: 'tooFar', dist }); }
         } else if (dist <= -60) {
-          this.missed++; this.score = Math.max(0, this.score - 50); this.penalty.other += 50;
+          this.missed++; this.mood = Math.max(0, this.mood - 20); this.score = Math.max(0, this.score - 50); this.penalty.other += 50;
           ev.push({ type: 'missed', idx: this.nextIdx });
           this.prevStopS = st.stopS; this.legT = 0; this.nextIdx++;
           if (this.nextIdx >= this.st.length) { this.finished = true; ev.push({ type: 'finish' }); }
@@ -117,7 +122,7 @@ class Game {
       if (T > 0.6 && T < 0.8 && !this._autoOpen) { this._autoOpen = true; this.doorWant = 1; }
       if (T > 24 && this.doorWant) this.doorWant = 0;
       this.doors = U.clamp(this.doors + Math.sign((this.doorWant ? 1 : 0) - this.doors) * Math.min(Math.abs((this.doorWant ? 1 : 0) - this.doors), dt / 2), 0, 1);
-      if (this.v > 0.6 && this.doors > 0.05 && !this._moved) { this._moved = true; this.score = Math.max(0, this.score - 30); this.penalty.other += 30; ev.push({ type: 'moved' }); }
+      if (this.v > 0.6 && this.doors > 0.05 && !this._moved) { this._moved = true; this.mood = Math.max(0, this.mood - 10); this.score = Math.max(0, this.score - 30); this.penalty.other += 30; ev.push({ type: 'moved' }); }
       if (T >= 16 && this.doors < 0.02) {
         this._moved = false; this._autoOpen = false; this.doorWant = 0; const idx = this.nextIdx; this.prevStopS = this.st[idx].stopS; this.legT = 0; this.nextIdx++;
         ev.push({ type: 'depart', idx });
@@ -134,7 +139,7 @@ class Game {
 
   derail(ev, why) {
     this.derailed = true; this.derailWhy = why; this.derailT = 0; this.phase = 'derailed'; this.brakeCmd = 1;
-    this.score = Math.max(0, this.score * 0.4); ev.push({ type: 'derail', why, kmh: this.kmh }); return ev;
+    this.mood = 0; this.score = Math.max(0, this.score * 0.4); ev.push({ type: 'derail', why, kmh: this.kmh }); return ev;
   }
 
   /* A mechanical breakdown: the train just stops (no crash, no score penalty) until the driver pays for a repair at the workshop. */

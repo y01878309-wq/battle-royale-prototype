@@ -745,7 +745,7 @@
       rh: {
         nextLimit, sigDist: sd + ' م', sig: sigState, times: 'الوصول ' + hm(T0 + sch.arr[ni] * TK) + ' · القيام ' + hm(T0 + sch.dep[ni] * TK),
         now: 'الساعة ' + hm(nowSec) + ' · ' + (lateMin > 0 && !dwell ? 'متأخر ' + lateMin + ' د' : 'في ميعادك'), late: lateMin > 0 && !dwell,
-        salary: Math.round(game.score * 10), fines, pax, title: type.name + ' · ' + line.name, routeHtml
+        salary: Math.round(game.score * 10), fines, pax, mood: Math.round(game.mood), title: type.name + ' · ' + line.name, routeHtml
       },
       kmh: game.kmh, vmax: type.vmax, limit: game.limit, over: game.over && game.phase === 'running', notch: inp.notch, brake: game.brake,
       doorsOpen: game.doors > 0.5, lightsOn, nextName: st.name, nextLabel: dwell ? 'واقف في محطة' : game.finished ? 'وصلنا' : 'المحطة الجاية',

@@ -174,7 +174,7 @@ class UI {
       this.set('rn', (v) => { r.rhNow.textContent = v; r.rhNow.classList.toggle('late', q.late); }, q.now);
       this.set('rs', (v) => { r.rhSalary.innerHTML = v; }, 'المرتب ' + q.salary + ' ' + U.coinHTML(q.salary, 'sm'));
       this.set('rf', (v) => { r.rhFines.innerHTML = v; }, 'غرامات −' + q.fines + ' ' + U.coinHTML(q.fines, 'sm'));
-      this.set('rp', (v) => { r.rhPax.textContent = v; }, q.pax + ' راكب');
+      this.set('rp', (v) => { r.rhPax.textContent = v; r.rhPax.dataset.m = q.mood >= 70 ? 'g' : q.mood >= 40 ? 'y' : 'r'; }, (q.mood >= 70 ? '😊' : q.mood >= 40 ? '😐' : '😠') + ' ' + q.pax + ' راكب');   // passenger mood face
       this.set('rti', (v) => { r.rhTitle.textContent = v; }, q.title);
       this.set('rr', (v) => { r.rhLine.innerHTML = v; }, q.routeHtml);
       this.set('rk', (v) => { r.rhKnob.style.bottom = (v / 8 * 100) + '%'; r.rhPow.textContent = 'الباور ' + v; }, h.notch);
