@@ -118,7 +118,7 @@ const Sound = {
         if (this.hornSrc) return;
         for (const d of this.hornDying || []) { try { d.g.gain.cancelScheduledValues(t); d.g.gain.setValueAtTime(0, t); d.s.stop(); } catch (e) { /* already stopped */ } }   // a fading horn from a quick earlier press is cut so presses never stack
         this.hornDying = [];
-        const s = c.createBufferSource(), g = c.createGain(), h = { s, g }; s.buffer = this.buf.horn; g.gain.value = 1; s.connect(g); g.connect(this.master); s.loop = true; s.loopStart = 4.3; s.loopEnd = 5.7; s.start(0, 3.4); this.hornSrc = h;
+        const s = c.createBufferSource(), g = c.createGain(), h = { s, g }; s.buffer = this.buf.horn; g.gain.value = 1; s.connect(g); g.connect(this.master); s.loop = true; s.loopStart = 0.95; s.loopEnd = 1.85; s.start(0, 0);   /* horn2.wav: the owner's recording; 0.95-1.85 s is a crossfaded sustain that loops while the button is held */ this.hornSrc = h;
         s.onended = () => { if (this.hornSrc === h) this.hornSrc = null; };   // an old source ending must never clear a newer one (that left the horn stuck on)
       } else if (this.hornSrc) { const h = this.hornSrc; this.hornSrc = null; h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, 0.05); h.s.stop(t + 0.25); (this.hornDying = this.hornDying || []).push(h); }
       return;
