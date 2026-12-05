@@ -478,6 +478,13 @@ const Ge2595 = (() => {
           [-1.6, 0, 1.6].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: 0.8, roughness: 0.3 })), bx + o, 0.95, sd * 0.95));
         }));
         if (pal.pipes) { for (let i = 0; i < 6; i++) { const z = -0.9 + i * 0.36; add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.55 + (i % 3) * 0.1, 6), M.black), dir*10.55, 0.8, z, 0, 0, 0.25 * (i % 2 ? 1 : -1)); } [-0.45, 0.45].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0x3a3d42 })), dir*10.5, 1.0, z, 0, 0, Math.PI/2)); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.25, 0.7), new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.9 })), dir*10.35, 0.75, 0); }
+        if (pal.tanks && dir === 1) {
+          const uf = new THREE.MeshStandardMaterial({ color: 0x1b1d21, metalness: 0.3, roughness: 0.8 });
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.5, 2.1), uf), 0, 0.7, 0);
+          [-1, 1].forEach((sd) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(19.0, 0.34, 0.06), uf), 0, 0.82, sd * 1.4));
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 2.7), uf), 9.2, 0.75, 0);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 2.7), uf), -9.2, 0.75, 0);
+        }
         if (pal.skylight) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.03, 1.5), M.navyDark), dir*6.3, 4.27, 0), add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.03, 1.2), M.navyDark), dir*2.2, 4.27, 0);
       }
       // cab-door grab handles
