@@ -161,6 +161,7 @@ const Ge2595 = (() => {
           ctx.beginPath(); ctx.moveTo(96,0); ctx.lineTo(96,512); ctx.moveTo(416,0); ctx.lineTo(416,512); ctx.stroke();
           ctx.fillStyle='#f1f5f9'; ctx.font='bold 16px Arial'; ctx.textAlign='center';
           ctx.fillText('EGYPTIAN NATIONAL RAILWAYS', 256, 170);
+          if (pal.noseDark) { const dg = ctx.createLinearGradient(0,290,0,512); dg.addColorStop(0,'rgba(38,40,44,0)'); dg.addColorStop(0.25,'rgba(38,40,44,1)'); dg.addColorStop(1,'rgba(30,26,22,1)'); ctx.fillStyle=dg; ctx.fillRect(0,290,512,222); }
           if (pal.grime) { const gg = ctx.createLinearGradient(0,300,0,512); gg.addColorStop(0,'rgba(70,55,40,0)'); gg.addColorStop(1,'rgba(70,55,40,.55)'); ctx.fillStyle=gg; ctx.fillRect(0,300,512,212); for (let i=0;i<60;i++){ ctx.fillStyle='rgba(60,45,30,'+(0.05+Math.random()*0.12)+')'; ctx.fillRect(Math.random()*512, 380+Math.random()*130, 4+Math.random()*26, 3+Math.random()*14); } }
           const nt = new THREE.CanvasTexture(c); nt.encoding = THREE.sRGBEncoding; return nt;
         }
@@ -371,7 +372,7 @@ const Ge2595 = (() => {
             add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8), M.steel), dir*10.26, 2.52, wz, Math.PI/2, 0, 0);
           });
 
-          [-0.92, 0.92].forEach(lz => {
+          (pal.refFront ? [] : [-0.92, 0.92]).forEach(lz => {
             add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.06, 16), M.silver), dir*10.27, 2.34, lz, 0, 0, Math.PI/2);
             add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.075, 16), dir===1?ledAmberMat:M.lampR), dir*10.305, 2.34, lz, 0, dir===1?Math.PI/2:-Math.PI/2, 0);
             add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.06, 16), M.silver), dir*10.27, 2.16, lz+(lz>0?-0.13:0.13), 0, 0, Math.PI/2);
@@ -463,7 +464,14 @@ const Ge2595 = (() => {
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.92, 0.06), new THREE.MeshStandardMaterial({ color: 0xd6dade })), dir*8.95, 3.02, zz);
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.7, 0.1), new THREE.MeshStandardMaterial({ color: 0xf2f4f6 })), dir*7.75, 2.45, sd * 1.5);
         });
-        if (pal.pipes) { [-0.55, 0.55].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 8), M.iron), dir*10.5, 0.95, z); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0x2c9fd1 })), dir*10.45, 1.2, z*1.9); }); add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 8), M.black), dir*10.5, 0.8, 0, Math.PI/2, 0, 0); [-1.28, 1.28].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.3), M.steel), dir*10.2, 1.15, z)); }
+        if (pal.refFront) {
+          const ring = new THREE.MeshStandardMaterial({ color: 0xaab0b8, metalness: 0.8, roughness: 0.3 });
+          const fy = dir === 1 ? 1 : 1, rotY = dir === 1 ? Math.PI/2 : -Math.PI/2;
+          [-0.22, 0.04].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.06, 18), ring), dir*10.33, 2.4, z, 0, 0, Math.PI/2); add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.09, 18), M.lampW), dir*10.365, 2.4, z, 0, rotY, 0); });
+          [-1.22, 1.22].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 14), ring), dir*10.3, 2.3, z, 0, 0, Math.PI/2); add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.058, 14), new THREE.MeshBasicMaterial({ color: 0x8a1420 })), dir*10.33, 2.3, z, 0, rotY, 0); });
+          add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.05, 12), new THREE.MeshBasicMaterial({ color: 0xb07a2e })), dir*10.34, 1.95, -0.09, 0, rotY, 0);
+        }
+        if (pal.pipes) { [-0.55, 0.55].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 8), M.iron), dir*10.5, 0.95, z); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0x2a2c30 })), dir*10.45, 1.2, z*1.9); }); add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 8), M.black), dir*10.5, 0.8, 0, Math.PI/2, 0, 0); [-1.28, 1.28].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.3), M.steel), dir*10.2, 1.15, z)); }
         if (pal.tanks && dir === 1) [-1, 1].forEach((sd) => [-5.8, 5.8].forEach((bx) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.75, 0.55), new THREE.MeshStandardMaterial({ color: 0x1b1d20, metalness: 0.3, roughness: 0.8 })), bx, 0.82, sd * 1.35)));
         if (pal.tanks && dir === 1) [-5.8, 5.8].forEach((bx) => [-1, 1].forEach((sd) => {
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.34, 0.2), new THREE.MeshStandardMaterial({ color: 0x1a1c1f, metalness: 0.4, roughness: 0.7 })), bx, 0.74, sd * 1.0);
@@ -476,11 +484,11 @@ const Ge2595 = (() => {
       [-1.52, 1.52].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.05, 8), baseM), dir * 8.6, 2.2, z); add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.05, 8), baseM), dir * 8.18, 2.2, z); });
       // number board and flag on the nose
       const nb = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.26), new THREE.MeshStandardMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 108; const g = c.getContext('2d'); g.fillStyle = pal.numBg || '#111'; g.fillRect(0, 0, 256, 108); g.fillStyle = '#fff'; g.font = 'bold 74px Tahoma'; g.textAlign = 'center'; g.fillText(pal.num, 128, 84); return new THREE.CanvasTexture(c); })(), roughness: 0.5 }));
-      add(locoRoot, nb, dir * 10.3, 2.62, pal.numZ || 0.0, 0, dir === 1 ? Math.PI / 2 : -Math.PI / 2, 0); nb.rotation.x = -0.055;
+      add(locoRoot, nb, dir * 10.3, 2.62, pal.numZ || 0.0, 0, dir === 1 ? Math.PI / 2 : -Math.PI / 2, 0); nb.rotation.x = -0.055; if (pal.refFront) nb.visible = false;
       // front step plates with edge grips either side of the coupler
       [-1.2, 1.2].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.4), diamondMat), dir * 10.2, 1.28, z));
       // grey louvre band under the windscreen (as on the real nose)
-      for (let r = 0; r < 5; r++) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.028, 1.1), M.iron), dir * 10.31, 1.96 + r * 0.055, 0);
+      for (let r = 0; r < (pal.refFront ? 0 : 5); r++) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.028, 1.1), M.iron), dir * 10.31, 1.96 + r * 0.055, 0);
     });
     // the painted canvas textures are sRGB images: tell the game's sRGB pipeline, otherwise the orange washes out to pink
     { const seen = new Set(); locoRoot.traverse((o) => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map && !seen.has(m.map)) { seen.add(m.map); m.map.encoding = THREE.sRGBEncoding; m.map.needsUpdate = true; m.needsUpdate = true; } }); }); }
