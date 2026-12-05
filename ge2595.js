@@ -3,6 +3,7 @@ const Ge2595 = (() => {
   const cache = {};
   function make(pal) {
     pal = Object.assign({ base: '#d5dae0', red: '#d9121a', redHex: 0xd9121a, noseBase: '#d9121a', noseStripe: '#d8dde3', num: '٢٥٩٥', wedge: false }, pal || {});
+    pal.hullHex = pal.hullHex != null ? pal.hullHex : pal.redHex; pal.cabHex = pal.cabHex != null ? pal.cabHex : pal.redHex; pal.roofHex = pal.roofHex != null ? pal.roofHex : pal.hullHex;
         function add(parent, mesh, x, y, z, rx = 0, ry = 0, rz = 0) {
           mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz); parent.add(mesh); return mesh;
         }
@@ -14,6 +15,9 @@ const Ge2595 = (() => {
           steel: new THREE.MeshStandardMaterial({ color: 0xb0bac8, metalness: 0.92, roughness: 0.18 }),
           brass: new THREE.MeshStandardMaterial({ color: 0xd4a038, metalness: 0.88, roughness: 0.22 }),
           red: new THREE.MeshStandardMaterial({ color: pal.redHex, metalness: 0.18, roughness: 0.28 }),
+          hull: new THREE.MeshStandardMaterial({ color: pal.hullHex, metalness: 0.18, roughness: 0.3 }),
+          cab: new THREE.MeshStandardMaterial({ color: pal.cabHex, metalness: 0.18, roughness: 0.3 }),
+          roofm: new THREE.MeshStandardMaterial({ color: pal.roofHex, metalness: 0.18, roughness: 0.3 }),
           silver: new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 0.35, roughness: 0.30 }),
           glass: new THREE.MeshStandardMaterial({ color: 0x091422, metalness: 0.95, roughness: 0.06, transparent: true, opacity: 0.85 }),
           lampW: new THREE.MeshBasicMaterial({ color: 0xfffbeb }),
@@ -75,13 +79,13 @@ const Ge2595 = (() => {
           ctxH.fillStyle='#808080'; ctxH.fillRect(0,0,w,h);
           ctxR.fillStyle='#505050'; ctxR.fillRect(0,0,w,h);
 
-          ctxA.fillStyle=pal.red; ctxA.fillRect(0,0,w,52);
-          ctxA.beginPath(); ctxA.moveTo(0,0); ctxA.lineTo(310,0); ctxA.lineTo(185,220); ctxA.lineTo(0,220); ctxA.closePath(); ctxA.fill();
-          ctxA.beginPath(); ctxA.moveTo(w,0); ctxA.lineTo(w-310,0); ctxA.lineTo(w-185,220); ctxA.lineTo(w,220); ctxA.closePath(); ctxA.fill();
-          ctxA.fillRect(0,415,w,97);
-          if (pal.wedge) { ctxA.fillStyle='#f2f2ef'; ctxA.beginPath(); ctxA.moveTo(330,70); ctxA.lineTo(330,415); ctxA.lineTo(640,415); ctxA.closePath(); ctxA.fill(); ctxA.beginPath(); ctxA.moveTo(w-330,70); ctxA.lineTo(w-330,415); ctxA.lineTo(w-640,415); ctxA.closePath(); ctxA.fill(); }
-          ctxA.beginPath(); ctxA.moveTo(0,330); ctxA.lineTo(240,330); ctxA.lineTo(360,415); ctxA.lineTo(0,415); ctxA.closePath(); ctxA.fill();
-          ctxA.beginPath(); ctxA.moveTo(w,330); ctxA.lineTo(w-240,330); ctxA.lineTo(w-360,415); ctxA.lineTo(w,415); ctxA.closePath(); ctxA.fill();
+          ctxA.fillStyle=pal.red; if (!pal.noBand) ctxA.fillRect(0,0,w,52);
+          if (pal.ends !== false) { ctxA.beginPath(); ctxA.moveTo(0,0); ctxA.lineTo(310,0); ctxA.lineTo(185,220); ctxA.lineTo(0,220); ctxA.closePath(); ctxA.fill();
+          ctxA.beginPath(); ctxA.moveTo(w,0); ctxA.lineTo(w-310,0); ctxA.lineTo(w-185,220); ctxA.lineTo(w,220); ctxA.closePath(); ctxA.fill(); }
+          if (pal.stripe === 'ends') { ctxA.fillRect(0,440,760,72); ctxA.fillRect(w-760,440,760,72); } else if (pal.stripe === 'dark') { ctxA.fillStyle='#23262b'; ctxA.fillRect(0,425,w,87); } else ctxA.fillRect(0,415,w,97);
+          if (pal.wedge) { ctxA.fillStyle='#f2f2ef'; ctxA.beginPath(); ctxA.moveTo(330,0); ctxA.lineTo(330,440); ctxA.lineTo(760,440); ctxA.closePath(); ctxA.fill(); ctxA.beginPath(); ctxA.moveTo(w-330,0); ctxA.lineTo(w-330,440); ctxA.lineTo(w-760,440); ctxA.closePath(); ctxA.fill(); }
+          if (pal.ends !== false) { ctxA.beginPath(); ctxA.moveTo(0,330); ctxA.lineTo(240,330); ctxA.lineTo(360,415); ctxA.lineTo(0,415); ctxA.closePath(); ctxA.fill();
+          ctxA.beginPath(); ctxA.moveTo(w,330); ctxA.lineTo(w-240,330); ctxA.lineTo(w-360,415); ctxA.lineTo(w,415); ctxA.closePath(); ctxA.fill(); }
 
           // أثر عوادم خفيف واقعي قرب السقف والرادياتير
           const soot = ctxA.createRadialGradient(980, 10, 20, 980, 40, 260);
@@ -120,6 +124,7 @@ const Ge2595 = (() => {
             ctxH.fillStyle='#d8d8d8'; ctxH.fillRect(x+118,255,8,26); ctxA.fillStyle='#475569'; ctxA.fillRect(x+118,255,8,26);
           }
 
+          if (pal.ribs) { ctxA.fillStyle='rgba(120,125,130,0.35)'; for (let y=150;y<420;y+=14) ctxA.fillRect(1000,y,1000,2); louver(380,110,420,300); ctxA.fillStyle='#e9ecef'; ctxA.fillRect(1420,118,185,294); for (let y=130;y<410;y+=14){ctxA.fillStyle='rgba(120,125,130,.4)';ctxA.fillRect(1420,y,185,2);} }
           const drawFlag = (fx, fy) => {
             ctxA.fillStyle='#ce1126'; ctxA.fillRect(fx,fy,64,14); ctxA.fillStyle='#ffffff'; ctxA.fillRect(fx,fy+14,64,14); ctxA.fillStyle='#000000'; ctxA.fillRect(fx,fy+28,64,14);
           };
@@ -191,14 +196,14 @@ const Ge2595 = (() => {
         hullShape.quadraticCurveTo(-1.38, 4.18, -1.47, 3.88); hullShape.closePath();
         const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 16.0, bevelEnabled: false, curveSegments: 8 });
         hullGeo.rotateY(Math.PI/2); hullGeo.translate(-8.0, 0, 0);
-        locoRoot.add(new THREE.Mesh(hullGeo, M.red));
+        locoRoot.add(new THREE.Mesh(hullGeo, M.hull));
 
         const sidePBR = create2595SidePBR();
         const sideMat = new THREE.MeshStandardMaterial({ map: sidePBR.map, normalMap: sidePBR.normalMap, roughnessMap: sidePBR.roughnessMap, metalness: 0.22, roughness: 0.55 });
         [-1.475, 1.475].forEach((z, i) => add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(16.0, 2.86), sideMat), 0, 2.45, z, 0, i===0?Math.PI:0, 0));
 
         // أجنحة الرادياتير البارزة + المراوح + المدخنة + التكييف + 3 أبواق
-        add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.44, 3.16), M.red), -3.8, 3.92, 0);
+        add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.44, 3.16), M.roofm), -3.8, 3.92, 0);
         [-4.8, -2.8].forEach(fx => {
           add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.76, 0.14, 20), M.black), fx, 4.30, 0);
           add(locoRoot, new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.035, 8, 20), M.steel), fx, 4.38, 0, Math.PI/2, 0, 0);
@@ -253,7 +258,8 @@ const Ge2595 = (() => {
         const winTilt = Math.atan2(0.56, 1.44);
 
         [1, -1].forEach(dir => {
-          locoRoot.add(new THREE.Mesh(createArchedCab(dir), M.red));
+          locoRoot.add(new THREE.Mesh(createArchedCab(dir), M.cab));
+          if (pal.cabRoof) { add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 2.0), M.hull), dir*8.9, 4.5, 0); }
           const nf = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(2.34, 1.42), noseMat), dir*10.285, 1.75, 0);
           nf.rotation.order='YXZ'; nf.rotation.y=dir===1?Math.PI/2:-Math.PI/2; nf.rotation.x=-0.055;
 
@@ -360,7 +366,7 @@ const Ge2595 = (() => {
       const key = pal ? JSON.stringify(pal) : '';
       if (!cache[key]) cache[key] = make(pal);
       const g = cache[key].root.clone(true), wrap = new THREE.Group(); g.rotation.y = -Math.PI / 2; wrap.add(g);
-      const s = (len || 21) / 20.9; wrap.scale.set(s, s, s);
+      const s = (len || 21) / 20.9, sy = (pal && pal.sy) || 1; wrap.scale.set(s, s * sy, s);
       wrap.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       return wrap;
     }
