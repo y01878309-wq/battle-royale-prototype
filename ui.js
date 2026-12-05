@@ -1,6 +1,6 @@
 'use strict';
 /* Input (keyboard, mouse, touch) and the HUD. */
-const CAMERAS = [['cab', 'داخل الكابينة'], ['chase', 'من ورا'], ['top', 'من فوق'], ['front', 'من قدام'], ['side', 'من جنب السكة'], ['flank', 'جنب القطر'], ['inside', 'ركاب'], ['inside2', 'ركاب من قدام']];
+const CAMERAS = [['cab', 'داخل الكابينة'], ['chase', 'من ورا'], ['top', 'من فوق'], ['side', 'من جنب السكة'], ['flank', 'جنب القطر'], ['inside', 'ركاب'], ['inside2', 'ركاب من قدام']];
 
 class UI {
   constructor() {
