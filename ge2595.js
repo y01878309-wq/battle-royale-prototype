@@ -266,14 +266,14 @@ const Ge2595 = (() => {
           for (let r=0; r<3; r++) for (let col=-1; col<=1; col++) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.036, 0.24), M.iron), dir*10.30, 1.56+r*0.11, col*0.34);
           [-0.86, 0.86].forEach(sz => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.16), M.red), dir*10.29, 1.24, sz));
 
-          const visor = add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.62, 0.05), M.navyDark), dir*9.95, 3.24, 0);
+          const visor = add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.62, 0.05), pal.visorHex!=null ? (M.visor = M.visor || new THREE.MeshStandardMaterial({ color: pal.visorHex, metalness: 0.15, roughness: 0.35 })) : M.navyDark), dir*9.95, 3.24, 0);
           visor.rotation.order='YXZ'; visor.rotation.y=dir===1?Math.PI/2:-Math.PI/2; visor.rotation.x=-winTilt;
 
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.44), M.silver), dir*9.56, 4.10, 0);
           [-0.10, 0.10].forEach(lz => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.075, 16), ledWhiteMat), dir*9.65, 4.10, lz, 0, dir===1?Math.PI/2:-Math.PI/2, 0));
 
           [-0.52, 0.52].forEach(wz => {
-            const glass = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.06), M.glass), dir*9.98, 3.20, wz);
+            const glass = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.06), pal.glassHex!=null ? (M.glass2 = M.glass2 || new THREE.MeshStandardMaterial({ color: pal.glassHex, metalness: 0.2, roughness: 0.5 })) : M.glass), dir*9.98, 3.20, wz);
             glass.rotation.order='YXZ'; glass.rotation.y=dir===1?Math.PI/2:-Math.PI/2; glass.rotation.x=-winTilt;
 
             for (let b=-0.40; b<=0.40; b+=0.088) {
@@ -350,7 +350,7 @@ const Ge2595 = (() => {
       // cab-door grab handles
       [-1.52, 1.52].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.05, 8), baseM), dir * 8.6, 2.2, z); add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.05, 8), baseM), dir * 8.18, 2.2, z); });
       // number board and flag on the nose
-      const nb = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.26), new THREE.MeshStandardMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 108; const g = c.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, 256, 108); g.fillStyle = '#fff'; g.font = 'bold 74px Tahoma'; g.textAlign = 'center'; g.fillText('٢٥٩٥', 128, 84); return new THREE.CanvasTexture(c); })(), roughness: 0.5 }));
+      const nb = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.26), new THREE.MeshStandardMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 108; const g = c.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, 256, 108); g.fillStyle = '#fff'; g.font = 'bold 74px Tahoma'; g.textAlign = 'center'; g.fillText(pal.num, 128, 84); return new THREE.CanvasTexture(c); })(), roughness: 0.5 }));
       add(locoRoot, nb, dir * 10.3, 2.62, 0.0, 0, dir === 1 ? Math.PI / 2 : -Math.PI / 2, 0); nb.rotation.x = -0.055;
       // front step plates with edge grips either side of the coupler
       [-1.2, 1.2].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.4), diamondMat), dir * 10.2, 1.28, z));
