@@ -1,7 +1,8 @@
 /* Egyptian GE "General" 2595 locomotive, built in code (author's own model). Long axis is X in the source; build() returns it rotated so the front points to +z. */
 const Ge2595 = (() => {
-  let cache = null;
-  function make() {
+  const cache = {};
+  function make(pal) {
+    pal = Object.assign({ base: '#d5dae0', red: '#d9121a', redHex: 0xd9121a, noseBase: '#d9121a', noseStripe: '#d8dde3', num: '٢٥٩٥', wedge: false }, pal || {});
         function add(parent, mesh, x, y, z, rx = 0, ry = 0, rz = 0) {
           mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz); parent.add(mesh); return mesh;
         }
@@ -12,7 +13,7 @@ const Ge2595 = (() => {
           iron: new THREE.MeshStandardMaterial({ color: 0x262d38, metalness: 0.65, roughness: 0.48 }),
           steel: new THREE.MeshStandardMaterial({ color: 0xb0bac8, metalness: 0.92, roughness: 0.18 }),
           brass: new THREE.MeshStandardMaterial({ color: 0xd4a038, metalness: 0.88, roughness: 0.22 }),
-          red: new THREE.MeshStandardMaterial({ color: 0xd9121a, metalness: 0.18, roughness: 0.28 }),
+          red: new THREE.MeshStandardMaterial({ color: pal.redHex, metalness: 0.18, roughness: 0.28 }),
           silver: new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 0.35, roughness: 0.30 }),
           glass: new THREE.MeshStandardMaterial({ color: 0x091422, metalness: 0.95, roughness: 0.06, transparent: true, opacity: 0.85 }),
           lampW: new THREE.MeshBasicMaterial({ color: 0xfffbeb }),
@@ -70,14 +71,15 @@ const Ge2595 = (() => {
           const cR=document.createElement('canvas'); cR.width=w; cR.height=h;
           const ctxA=cA.getContext('2d'), ctxH=cH.getContext('2d'), ctxR=cR.getContext('2d');
 
-          ctxA.fillStyle='#d5dae0'; ctxA.fillRect(0,0,w,h);
+          ctxA.fillStyle=pal.base; ctxA.fillRect(0,0,w,h);
           ctxH.fillStyle='#808080'; ctxH.fillRect(0,0,w,h);
           ctxR.fillStyle='#505050'; ctxR.fillRect(0,0,w,h);
 
-          ctxA.fillStyle='#d9121a'; ctxA.fillRect(0,0,w,52);
+          ctxA.fillStyle=pal.red; ctxA.fillRect(0,0,w,52);
           ctxA.beginPath(); ctxA.moveTo(0,0); ctxA.lineTo(310,0); ctxA.lineTo(185,220); ctxA.lineTo(0,220); ctxA.closePath(); ctxA.fill();
           ctxA.beginPath(); ctxA.moveTo(w,0); ctxA.lineTo(w-310,0); ctxA.lineTo(w-185,220); ctxA.lineTo(w,220); ctxA.closePath(); ctxA.fill();
           ctxA.fillRect(0,415,w,97);
+          if (pal.wedge) { ctxA.fillStyle='#f2f2ef'; ctxA.beginPath(); ctxA.moveTo(330,70); ctxA.lineTo(330,415); ctxA.lineTo(640,415); ctxA.closePath(); ctxA.fill(); ctxA.beginPath(); ctxA.moveTo(w-330,70); ctxA.lineTo(w-330,415); ctxA.lineTo(w-640,415); ctxA.closePath(); ctxA.fill(); }
           ctxA.beginPath(); ctxA.moveTo(0,330); ctxA.lineTo(240,330); ctxA.lineTo(360,415); ctxA.lineTo(0,415); ctxA.closePath(); ctxA.fill();
           ctxA.beginPath(); ctxA.moveTo(w,330); ctxA.lineTo(w-240,330); ctxA.lineTo(w-360,415); ctxA.lineTo(w,415); ctxA.closePath(); ctxA.fill();
 
@@ -123,7 +125,7 @@ const Ge2595 = (() => {
           };
           drawFlag(128,226); drawFlag(w-192,226);
           ctxA.fillStyle='#1e293b'; ctxA.textAlign='center'; ctxA.font='bold 42px Tahoma';
-          ctxA.fillText('٢٥٩٥', 160, 315); ctxA.fillText('٢٥٩٥', w-160, 315);
+          ctxA.fillText(pal.num, 160, 315); ctxA.fillText(pal.num, w-160, 315);
           ctxA.font='bold 46px Tahoma'; ctxA.fillText('١', 265, 225); ctxA.fillText('٢', w-265, 225);
           ctxA.strokeStyle='#c8102e'; ctxA.lineWidth=6; ctxA.beginPath(); ctxA.arc(1020,295,38,0,Math.PI*2); ctxA.stroke();
           ctxA.fillStyle='#c8102e'; ctxA.font='bold 24px Arial'; ctxA.fillText('ENR', 1020, 303);
@@ -134,8 +136,8 @@ const Ge2595 = (() => {
 
         function createNoseTex() {
           const c=document.createElement('canvas'); c.width=512; c.height=512;
-          const ctx=c.getContext('2d'); ctx.fillStyle='#d9121a'; ctx.fillRect(0,0,512,512);
-          ctx.fillStyle='#d8dde3';
+          const ctx=c.getContext('2d'); ctx.fillStyle=pal.noseBase; ctx.fillRect(0,0,512,512);
+          ctx.fillStyle=pal.noseStripe;
           ctx.beginPath(); ctx.moveTo(0,178); ctx.quadraticCurveTo(256,224,512,178);
           ctx.lineTo(512,336); ctx.quadraticCurveTo(256,382,0,336); ctx.closePath(); ctx.fill();
           ctx.strokeStyle='rgba(0,0,0,0.28)'; ctx.lineWidth=3;
@@ -354,9 +356,10 @@ const Ge2595 = (() => {
     return { root: locoRoot, wheels: wheelsList, fans: fansList };
   }
   return {
-    build(len) {
-      if (!cache) cache = make();
-      const g = cache.root.clone(true), wrap = new THREE.Group(); g.rotation.y = -Math.PI / 2; wrap.add(g);
+    build(len, pal) {
+      const key = pal ? JSON.stringify(pal) : '';
+      if (!cache[key]) cache[key] = make(pal);
+      const g = cache[key].root.clone(true), wrap = new THREE.Group(); g.rotation.y = -Math.PI / 2; wrap.add(g);
       const s = (len || 21) / 20.9; wrap.scale.set(s, s, s);
       wrap.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       return wrap;
