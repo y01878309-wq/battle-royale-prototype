@@ -507,7 +507,7 @@
   }
   function applyCamera(i) {
     camIdx = U.clamp(i, 0, CAMERAS.length - 1); const k = CAMERAS[camIdx][0];
-    train.setCabView(k === 'cab'); train.setInside(k === 'inside' || k === 'inside2'); ui.setCamLabel(CAMERAS[camIdx][1]); baseFov = k === 'cab' ? 70 : 60; resetCam(); sideS = -1e9; orbit.fresh = true;   // snap straight to the new view instead of sliding from the old camera's position and angle
+    train.setCabView(k === 'cab'); train.setInside(k === 'inside' || k === 'inside2'); ui.setCamLabel((camIdx + 1) + '/' + CAMERAS.length + ' · ' + CAMERAS[camIdx][1]); baseFov = k === 'cab' ? 70 : 60; resetCam(); sideS = -1e9; orbit.fresh = true;   // snap straight to the new view instead of sliding from the old camera's position and angle
   }
 
   function orbit(dist, headingOffset, dt, height, minF) {
