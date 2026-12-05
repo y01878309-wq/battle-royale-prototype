@@ -79,7 +79,7 @@ const Ge2595 = (() => {
           ctxH.fillStyle='#808080'; ctxH.fillRect(0,0,w,h);
           ctxR.fillStyle='#505050'; ctxR.fillRect(0,0,w,h);
 
-          ctxA.fillStyle=pal.red; if (!pal.noBand) ctxA.fillRect(0,0,w,52);
+          ctxA.fillStyle=pal.red; if (!pal.noBand) ctxA.fillRect(0,0,w,pal.bandH||52);
           if (pal.ends !== false) { ctxA.beginPath(); ctxA.moveTo(0,0); ctxA.lineTo(310,0); ctxA.lineTo(185,220); ctxA.lineTo(0,220); ctxA.closePath(); ctxA.fill();
           ctxA.beginPath(); ctxA.moveTo(w,0); ctxA.lineTo(w-310,0); ctxA.lineTo(w-185,220); ctxA.lineTo(w,220); ctxA.closePath(); ctxA.fill(); }
           if (pal.stripe === 'ends') { ctxA.fillRect(0,440,760,72); ctxA.fillRect(w-760,440,760,72); } else if (pal.stripe === 'dark') { ctxA.fillStyle='#23262b'; ctxA.fillRect(0,425,w,87); } else ctxA.fillRect(0,415,w,97);
@@ -124,7 +124,19 @@ const Ge2595 = (() => {
             ctxH.fillStyle='#d8d8d8'; ctxH.fillRect(x+118,255,8,26); ctxA.fillStyle='#475569'; ctxA.fillRect(x+118,255,8,26);
           }
 
-          if (pal.ribs) { ctxA.fillStyle='#11161c'; [[1640,130,150,100],[w-1790,130,150,100]].forEach(([x,y,ww,hh])=>{ctxA.fillRect(x,y,ww,hh); ctxA.strokeStyle='#e5e7eb'; ctxA.lineWidth=5; ctxA.strokeRect(x,y,ww,hh); ctxA.fillRect(x,y+120,ww,80);});  ctxA.fillStyle='rgba(120,125,130,0.35)'; for (let y=150;y<420;y+=14) ctxA.fillRect(1000,y,1000,2); louver(380,110,420,300); ctxA.fillStyle='#e9ecef'; ctxA.fillRect(1420,118,185,294); for (let y=130;y<410;y+=14){ctxA.fillStyle='rgba(120,125,130,.4)';ctxA.fillRect(1420,y,185,2);} }
+          if (pal.ribs) {
+            // silver vertical-slat grille + white door panel behind the cab, like the reference
+            ctxA.fillStyle='#c9ced4'; ctxA.fillRect(380,100,440,310); ctxA.fillStyle='#6f757c'; for (let sx=388; sx<816; sx+=11) ctxA.fillRect(sx,108,4,294);
+            ctxA.strokeStyle='#eef0f2'; ctxA.lineWidth=8; ctxA.strokeRect(380,100,440,310);
+            ctxA.fillStyle='#f2f4f6'; ctxA.fillRect(840,100,150,310); ctxA.strokeStyle='#8a9097'; ctxA.lineWidth=4; ctxA.strokeRect(850,112,130,286); ctxA.strokeRect(880,150,70,120);
+            // big two-pane cab window with silver frame
+            [[40],[w-300]].forEach(([wx]) => { ctxA.fillStyle=pal.red; ctxA.fillRect(wx-10,60,290,62); ctxA.fillStyle=pal.base; ctxA.fillRect(wx-10,122,290,110); if (pal.winCab) return; ctxA.fillStyle='#d6dade'; ctxA.fillRect(wx,45,260,175); ctxA.fillStyle='#2f6b78'; ctxA.fillRect(wx+12,57,114,151); ctxA.fillRect(wx+134,57,114,151); ctxA.fillStyle='rgba(255,255,255,.18)'; ctxA.fillRect(wx+12,57,114,40); ctxA.fillRect(wx+134,57,114,40); });
+            // zig-zag mountain line on the hood side
+            ctxA.strokeStyle='#111'; ctxA.lineWidth=3; ctxA.beginPath(); ctxA.moveTo(1180,410); ctxA.lineTo(1230,215); ctxA.lineTo(1262,330); ctxA.lineTo(1300,250); ctxA.lineTo(1335,410); ctxA.stroke();
+            // grime along the bottom edge
+            const gr = ctxA.createLinearGradient(0,380,0,512); gr.addColorStop(0,'rgba(60,50,40,0)'); gr.addColorStop(0.5,'rgba(60,50,40,.18)'); gr.addColorStop(1,'rgba(60,50,40,.6)'); ctxA.fillStyle=gr; ctxA.fillRect(0,380,w,132); for (let i=0;i<160;i++){ ctxA.fillStyle='rgba(70,58,45,'+(0.04+((i*37)%10)/100)+')'; ctxA.fillRect((i*131)%w, 300+((i*53)%110), 2+(i%5), 20+((i*17)%60)); }
+          }
+          if (pal.ribs) { ctxA.fillStyle='#11161c'; [[1480,130,150,100]].forEach(([x,y,ww,hh])=>{ctxA.fillRect(x,y,ww,hh); ctxA.strokeStyle='#e5e7eb'; ctxA.lineWidth=5; ctxA.strokeRect(x,y,ww,hh); ctxA.fillRect(x,y+120,ww,80);});  ctxA.fillStyle='rgba(120,125,130,0.35)'; for (let y=150;y<420;y+=14) ctxA.fillRect(1000,y,1000,2); ctxA.fillStyle='#e9ecef'; ctxA.fillRect(1420,118,185,294); for (let y=130;y<410;y+=14){ctxA.fillStyle='rgba(120,125,130,.4)';ctxA.fillRect(1420,y,185,2);} }
           const drawFlag = (fx, fy) => {
             ctxA.fillStyle='#ce1126'; ctxA.fillRect(fx,fy,64,14); ctxA.fillStyle='#ffffff'; ctxA.fillRect(fx,fy+14,64,14); ctxA.fillStyle='#000000'; ctxA.fillRect(fx,fy+28,64,14);
           };
@@ -149,7 +161,8 @@ const Ge2595 = (() => {
           ctx.beginPath(); ctx.moveTo(96,0); ctx.lineTo(96,512); ctx.moveTo(416,0); ctx.lineTo(416,512); ctx.stroke();
           ctx.fillStyle='#f1f5f9'; ctx.font='bold 16px Arial'; ctx.textAlign='center';
           ctx.fillText('EGYPTIAN NATIONAL RAILWAYS', 256, 170);
-          return new THREE.CanvasTexture(c);
+          if (pal.grime) { const gg = ctx.createLinearGradient(0,300,0,512); gg.addColorStop(0,'rgba(70,55,40,0)'); gg.addColorStop(1,'rgba(70,55,40,.55)'); ctx.fillStyle=gg; ctx.fillRect(0,300,512,212); for (let i=0;i<60;i++){ ctx.fillStyle='rgba(60,45,30,'+(0.05+Math.random()*0.12)+')'; ctx.fillRect(Math.random()*512, 380+Math.random()*130, 4+Math.random()*26, 3+Math.random()*14); } }
+          const nt = new THREE.CanvasTexture(c); nt.encoding = THREE.sRGBEncoding; return nt;
         }
 
         const locoRoot = new THREE.Group(); locoRoot.name = 'ENR_General_2595_Ultra';
@@ -189,6 +202,77 @@ const Ge2595 = (() => {
         });
         createBogie3(5.8); createBogie3(-5.8);
 
+        if (pal.model === 'c66') {
+          const mk = (c, m = 0.12, r = 0.5) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r });
+          const W = mk(pal.bodyHex || 0xeceff2), R = mk(pal.roofHex), D = mk(0x14181e, 0.3, 0.6), GR = mk(0x2a2f36, 0.4, 0.5), SIL = mk(0xc9ced4, 0.7, 0.3);
+          const GL = new THREE.MeshStandardMaterial({ color: 0x142230, metalness: 0.7, roughness: 0.15 });
+          const HX0 = -10.2, HX1 = 5.9, CX1 = 10.2, WZ = 1.33;
+          // ---- side texture for the hood (ribbed white, big louvre grille behind the cab, doors, number)
+          const tw = 2048, th = 340, cv = document.createElement('canvas'); cv.width = tw; cv.height = th; const t = cv.getContext('2d');
+          t.fillStyle = '#eceff2'; t.fillRect(0, 0, tw, th);
+          t.fillStyle = 'rgba(110,118,126,.33)'; for (let y = 6; y < th; y += 12) t.fillRect(0, y, tw, 2);
+          const hoodLen = HX1 - HX0, px = (xm) => tw - (xm - HX0) / hoodLen * tw;          // metres -> px (x grows towards the cab = texture right)
+          t.fillStyle = '#d9dde1'; for (let i = 0; i < 7; i++) { const x = px(-9.2 + i * 1.35); t.fillRect(x, 20, 3, 280); }
+          t.fillStyle = '#12171d'; t.fillRect(px(1.5), 24, px(4.7) - px(1.5), 268);       // big louvre grille behind the cab
+          t.fillStyle = '#272d35'; for (let y = 36; y < 290; y += 14) t.fillRect(px(1.5) + 6, y, px(4.7) - px(1.5) - 12, 3);
+          t.fillStyle = '#12171d'; t.fillRect(px(-9.6) - 170, 40, 170, 90); t.fillRect(px(-9.6) - 170, 170, 170, 90);   // dark rear panels
+          t.strokeStyle = '#f4f6f8'; t.lineWidth = 5; t.strokeRect(px(-9.6) - 170, 40, 170, 90);
+          t.fillStyle = '#c33'; t.fillRect(px(-6.2), 120, 60, 3);
+          t.beginPath(); t.arc(px(-3.4), 170, 34, 0, 7); t.lineWidth = 7; t.strokeStyle = '#d33'; t.stroke(); t.fillStyle = '#d33'; t.font = 'bold 22px sans-serif'; t.textAlign = 'center'; t.fillText('ENR', px(-3.4), 178);
+          t.fillStyle = '#222'; t.font = 'bold 36px sans-serif'; t.fillText(pal.num, px(5.0), 300);
+          t.fillStyle = '#000'; t.fillRect(px(5.0) - 44, 236, 36, 8); t.fillStyle = '#c1121f'; t.fillRect(px(5.0) - 44, 244, 36, 8);
+          const sideTex = new THREE.CanvasTexture(cv); sideTex.encoding = THREE.sRGBEncoding; sideTex.anisotropy = 4;
+          const sideM = new THREE.MeshStandardMaterial({ map: sideTex, metalness: 0.1, roughness: 0.5 });
+          [-1, 1].forEach((sd) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(hoodLen, 2.45), sideM); p.position.set((HX0 + HX1) / 2, 2.3, sd * (WZ + 0.002)); p.rotation.y = sd === 1 ? 0 : Math.PI; locoRoot.add(p); });
+          // ---- hood body, cab body, rear face
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(hoodLen, 2.45, 2.66), W), (HX0 + HX1) / 2, 2.3, 0);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(CX1 - HX1, 2.95, 2.66), W), (HX1 + CX1) / 2, 2.57, 0);
+          [-1, 1].forEach((sd) => { add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.75, 0.04), D), 7.4, 2.2, sd * 1.345); });
+          // ---- curved red roof over the whole hood
+          const rs = new THREE.Shape(); rs.moveTo(-1.36, 3.5); rs.lineTo(1.36, 3.5); rs.quadraticCurveTo(1.36, 3.85, 0.9, 4.0); rs.quadraticCurveTo(0, 4.16, -0.9, 4.0); rs.quadraticCurveTo(-1.36, 3.85, -1.36, 3.5);
+          const rg = new THREE.ExtrudeGeometry(rs, { depth: hoodLen + 0.04, bevelEnabled: false, curveSegments: 8 }); rg.rotateY(Math.PI / 2); rg.translate(HX0 - 0.02, 0, 0);
+          locoRoot.add(new THREE.Mesh(rg, R));
+          // ---- cab roof, rounded front lip, fan box with lamps
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(CX1 - HX1 + 0.5, 0.34, 2.74), R), (HX1 + CX1) / 2 + 0.25, 4.17, 0);
+          add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2.74, 18), R), CX1 + 0.5, 4.2, 0, Math.PI / 2, 0, 0);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 1.9), R), 8.6, 4.58, 0);
+          [-0.45, 0.45].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), M.lampW), 9.36, 4.6, o, 0, Math.PI / 2, 0));
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 1.2), D), 9.35, 4.6, 0);
+          for (let i = 0; i < 6; i++) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.4, 1.7), GR), 8.0 + i * 0.12, 4.58, 0).position.y = 4.58, 0;
+          // ---- roof details: skylights + fan housings
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.03, 1.2), GL), 4.0, 4.12, 0);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.03, 1.1), GL), 0.6, 4.14, 0);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.3), mk(0xd9dde1)), -3.2, 4.2, 0);
+          [-7.2, -5.2].forEach((x) => { const f = add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.12, 24), D), x, 4.2, 0); fansList.push(f); });
+          // ---- cab front: two grille windows, frames, number plate, lamps, bumper
+          const fz = [-0.62, 0.62];
+          fz.forEach((z) => {
+            add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.08, 1.04), SIL), CX1 + 0.01, 3.2, z);
+            add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.96), GL), CX1 + 0.04, 3.2, z, 0, Math.PI / 2, 0);
+            for (let b = -0.4; b <= 0.4; b += 0.08) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.96, 0.012), GR), CX1 + 0.05, 3.2, z + b);
+            add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.085, 14), M.lampW), CX1 + 0.03, 2.28, z * 0.82, 0, Math.PI / 2, 0);
+            add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.2), new THREE.MeshBasicMaterial({ color: 0x3aa9d6 })), CX1 + 0.02, 1.7, z * 1.9);
+          });
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.4, 2.6), D), CX1 + 0.12, 1.45, 0);
+          [-0.95, 0.95].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.3, 14), GR), CX1 + 0.4, 1.4, z, 0, 0, Math.PI / 2));
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.22, 0.62), D), CX1 + 0.02, 2.62, 0);
+          const nc = document.createElement('canvas'); nc.width = 256; nc.height = 90; const n = nc.getContext('2d'); n.fillStyle = '#fff'; n.fillRect(0, 0, 256, 90); n.fillStyle = '#111'; n.font = 'bold 54px sans-serif'; n.textAlign = 'center'; n.fillText(pal.num, 128, 66);
+          const nt = new THREE.CanvasTexture(nc); nt.encoding = THREE.sRGBEncoding;
+          add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.22), new THREE.MeshStandardMaterial({ map: nt })), CX1 + 0.04, 2.62, 0, 0, Math.PI / 2, 0);
+          // cab side windows (two panes), grab rails
+          [-1, 1].forEach((sd) => {
+            add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 0.04), SIL), 8.6, 3.2, sd * (WZ + 0.01));
+            add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.66), GL), 8.4, 3.2, sd * (WZ + 0.035), 0, sd === 1 ? 0 : Math.PI, 0);
+            add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.66), GL), 8.85, 3.2, sd * (WZ + 0.035), 0, sd === 1 ? 0 : Math.PI, 0);
+            add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.05, 8), SIL), 7.5, 2.2, sd * 1.4);
+          });
+          // rear (long-hood) end: flat face, lamps, vent
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 1.5), D), HX0 - 0.02, 2.2, 0);
+          [-0.9, 0.9].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.09, 14), M.lampR), HX0 - 0.06, 2.0, z, 0, -Math.PI / 2, 0));
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.4, 2.6), D), HX0 - 0.1, 1.45, 0);
+          return { root: locoRoot, wheels: wheelsList, fans: fansList };
+        }
+
         const hullShape = new THREE.Shape();
         hullShape.moveTo(-1.47, 1.02); hullShape.lineTo(1.47, 1.02); hullShape.lineTo(1.47, 3.88);
         hullShape.quadraticCurveTo(1.38, 4.18, 0.95, 4.24);
@@ -227,8 +311,8 @@ const Ge2595 = (() => {
           const ringSpec = [
             { y: 1.02, xF: 10.28, xB: 8.00, zW: 1.47, ch: 0.28, bow: 0.06, crown: 0.00 },
             { y: 2.48, xF: 10.20, xB: 8.00, zW: 1.47, ch: 0.28, bow: 0.06, crown: 0.00 },
-            { y: 3.92, xF: pal.flat ? 10.12 : 9.64,  xB: 8.00, zW: 1.45, ch: 0.30, bow: 0.05, crown: 0.00 },
-            { y: 4.24, xF: pal.flat ? 9.98 : 9.42,  xB: 8.00, zW: 1.15, ch: 0.20, bow: 0.04, crown: 0.08 }
+            { y: pal.cabLow ? 3.72 : 3.92, xF: pal.flat ? 10.12 : 9.64,  xB: 8.00, zW: 1.45, ch: 0.30, bow: 0.05, crown: 0.00 },
+            { y: pal.cabLow ? 4.0 : 4.24, xF: pal.flat ? 9.98 : 9.42,  xB: 8.00, zW: 1.15, ch: 0.20, bow: 0.04, crown: 0.08 }
           ];
           const makeRing = (r) => {
             const zC = r.zW - r.ch;
@@ -259,25 +343,25 @@ const Ge2595 = (() => {
 
         [1, -1].forEach(dir => {
           locoRoot.add(new THREE.Mesh(createArchedCab(dir), M.cab));
-          if (pal.cabRoof) { add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 2.0), M.hull), dir*8.9, 4.5, 0); }
+          if (pal.cabRoof) { add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 2.0), M.hull), dir*8.9, 4.5 - (pal.cabLow?0.22:0), 0); }
           const nf = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(2.34, 1.42), noseMat), dir*10.285, 1.75, 0);
           nf.rotation.order='YXZ'; nf.rotation.y=dir===1?Math.PI/2:-Math.PI/2; nf.rotation.x=-0.055;
 
           for (let r=0; r<3; r++) for (let col=-1; col<=1; col++) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.036, 0.24), M.iron), dir*10.30, 1.56+r*0.11, col*0.34);
           [-0.86, 0.86].forEach(sz => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.16), M.red), dir*10.29, 1.24, sz));
 
-          const visor = add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.62, 0.05), pal.visorHex!=null ? (M.visor = M.visor || new THREE.MeshStandardMaterial({ color: pal.visorHex, metalness: 0.15, roughness: 0.35 })) : M.navyDark), dir*(9.95+fo), 3.24, 0);
+          const visor = add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.62, 0.05), pal.visorHex!=null ? (M.visor = M.visor || new THREE.MeshStandardMaterial({ color: pal.visorHex, metalness: 0.15, roughness: 0.35 })) : M.navyDark), dir*(9.95+fo), 3.24 - (pal.cabLow?0.12:0), 0);
           visor.rotation.order='YXZ'; visor.rotation.y=dir===1?Math.PI/2:-Math.PI/2; visor.rotation.x=-winTilt;
 
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.44), M.silver), dir*(9.56+(pal.flat?0.4:0)), 4.10, 0);
           [-0.10, 0.10].forEach(lz => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.075, 16), ledWhiteMat), dir*(9.65+(pal.flat?0.4:0)), 4.10, lz, 0, dir===1?Math.PI/2:-Math.PI/2, 0));
 
-          [-0.52, 0.52].forEach(wz => {
-            const glass = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.92, pal.flat ? 1.3 : 1.06), pal.glassHex!=null ? (M.glass2 = M.glass2 || new THREE.MeshStandardMaterial({ color: pal.glassHex, metalness: 0.2, roughness: 0.5 })) : M.glass), dir*(9.98+fo), pal.flat ? 3.3 : 3.20, wz);
+          (pal.wide ? [-0.6, 0.6] : [-0.52, 0.52]).forEach(wz => {
+            const glass = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(pal.wide ? 1.06 : 0.92, pal.flat ? 1.3 : 1.06), pal.glassHex!=null ? (M.glass2 = M.glass2 || new THREE.MeshStandardMaterial({ color: pal.glassHex, metalness: 0.2, roughness: 0.5 })) : M.glass), dir*(9.98+fo), pal.flat ? 3.3 - (pal.cabLow?0.12:0) : 3.20, wz);
             glass.rotation.order='YXZ'; glass.rotation.y=dir===1?Math.PI/2:-Math.PI/2; glass.rotation.x=-winTilt;
 
-            for (let b=-0.40; b<=0.40; b+=0.088) {
-              const bar = add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1.04, 6), M.black), dir*(10.00+fo), pal.flat ? 3.3 : 3.20, wz+b);
+            for (let b=-(pal.wide?0.47:0.40); b<=(pal.wide?0.47:0.40); b+=0.088) {
+              const bar = add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1.04, 6), M.black), dir*(10.00+fo), pal.flat ? 3.3 - (pal.cabLow?0.12:0) : 3.20, wz+b);
               bar.rotation.order='YXZ'; bar.rotation.y=dir===1?Math.PI/2:-Math.PI/2; bar.rotation.x=-winTilt;
             }
 
@@ -352,7 +436,7 @@ const Ge2595 = (() => {
         const sg = dir === 1 ? 1 : -1;
         // twin top lamps on a bracket (Abara) / red rounded roof lip (Class)
         if (pal.twinLamp) { add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.5), M.black), dir*10.05, 4.36, -0.75); [-0.12, 0.12].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.075, 14), M.lampW), dir*10.21, 4.36, -0.75+o, 0, dir===1?Math.PI/2:-Math.PI/2, 0)); }
-        if (pal.lip) { const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.9, 20), M.hull); add(locoRoot, lip, dir*9.9, 4.1, 0, Math.PI/2, 0, 0); }
+        if (pal.lip) { const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.9, 20), M.hull); add(locoRoot, lip, dir*9.9, 4.1 - (pal.cabLow?0.2:0), 0, Math.PI/2, 0, 0); }
         // red buffer / coupler cylinders low on the pilot
         if (pal.redBuf) [-0.95, 0.95].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.42, 14), new THREE.MeshStandardMaterial({ color: 0xc8161c, roughness: 0.5 })), dir*10.42, 1.05, z, 0, 0, Math.PI/2));
         // teal marker lamps on the lower corners (Class)
@@ -360,7 +444,32 @@ const Ge2595 = (() => {
         // door outline on the lower front panel
         if (pal.doorLine) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.04), M.black), dir*10.31, 1.85, -0.45), add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.04), M.black), dir*10.31, 1.85, 0.45);
         // dark roof skylight strip just behind the cab (Class)
-        if (pal.cabRoof) { [-0.4, 0.4].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), M.lampW), dir*9.66, 4.62, o, 0, dir===1?Math.PI/2:-Math.PI/2, 0)); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 1.1), M.black), dir*9.64, 4.62, 0); }
+        if (pal.cabRoof) { [-0.4, 0.4].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), M.lampW), dir*9.66, 4.62 - (pal.cabLow?0.22:0), o, 0, dir===1?Math.PI/2:-Math.PI/2, 0)); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 1.1), M.black), dir*9.64, 4.62 - (pal.cabLow?0.22:0), 0); }
+        if (pal.tanks && dir === 1) [-1, 1].forEach((sd) => {
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.62, 0.5), new THREE.MeshStandardMaterial({ color: 0x35312e, metalness: 0.2, roughness: 0.8 })), -0.6, 0.86, sd * 1.5);
+          [-2.9, 2.0].forEach((x) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x35312e })), x, 0.9, sd * 1.72, Math.PI/2, 0, 0));
+        });
+        if (pal.hood) {
+          const hs = new THREE.Shape(); hs.moveTo(7.9, 3.9); hs.lineTo(7.9, 4.26); hs.lineTo(9.3, 4.3); hs.quadraticCurveTo(10.3, 4.3, 10.55, 3.95); hs.lineTo(10.55, 3.78); hs.lineTo(10.3, 3.86); hs.quadraticCurveTo(10.0, 4.04, 9.3, 4.04); hs.lineTo(7.9, 3.9);
+          const hg = new THREE.ExtrudeGeometry(hs, { depth: 2.3, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 3, curveSegments: 10 });
+          hg.translate(0, 0, -1.15);
+          const hm = new THREE.Mesh(hg, M.hull); hm.scale.x = dir; locoRoot.add(hm);
+          if (dir === -1) hm.position.x = 0;
+        }
+        if (pal.winCab) [-1, 1].forEach((sd) => {
+          const zz = sd * 1.495;
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.92, 0.05), new THREE.MeshStandardMaterial({ color: 0xd6dade, metalness: 0.5, roughness: 0.3 })), dir*8.95, 3.02, zz);
+          [8.5, 9.4].forEach((x) => { const p = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.78), new THREE.MeshStandardMaterial({ color: 0x2f6b78, metalness: 0.7, roughness: 0.15 })), dir*x, 3.02, zz + sd * 0.03); p.rotation.y = sd === 1 ? 0 : Math.PI; });
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.92, 0.06), new THREE.MeshStandardMaterial({ color: 0xd6dade })), dir*8.95, 3.02, zz);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.7, 0.1), new THREE.MeshStandardMaterial({ color: 0xf2f4f6 })), dir*7.75, 2.45, sd * 1.5);
+        });
+        if (pal.pipes) { [-0.55, 0.55].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 8), M.iron), dir*10.5, 0.95, z); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0x2c9fd1 })), dir*10.45, 1.2, z*1.9); }); add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 8), M.black), dir*10.5, 0.8, 0, Math.PI/2, 0, 0); [-1.28, 1.28].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.3), M.steel), dir*10.2, 1.15, z)); }
+        if (pal.tanks && dir === 1) [-1, 1].forEach((sd) => [-5.8, 5.8].forEach((bx) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.75, 0.55), new THREE.MeshStandardMaterial({ color: 0x1b1d20, metalness: 0.3, roughness: 0.8 })), bx, 0.82, sd * 1.35)));
+        if (pal.tanks && dir === 1) [-5.8, 5.8].forEach((bx) => [-1, 1].forEach((sd) => {
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.34, 0.2), new THREE.MeshStandardMaterial({ color: 0x1a1c1f, metalness: 0.4, roughness: 0.7 })), bx, 0.74, sd * 1.0);
+          [-1.6, 0, 1.6].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: 0.8, roughness: 0.3 })), bx + o, 0.95, sd * 0.95));
+        }));
+        if (pal.pipes) { for (let i = 0; i < 6; i++) { const z = -0.9 + i * 0.36; add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.55 + (i % 3) * 0.1, 6), M.black), dir*10.55, 0.8, z, 0, 0, 0.25 * (i % 2 ? 1 : -1)); } [-0.45, 0.45].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0x3a3d42 })), dir*10.5, 1.0, z, 0, 0, Math.PI/2)); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.25, 0.7), new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.9 })), dir*10.35, 0.75, 0); }
         if (pal.skylight) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.03, 1.5), M.navyDark), dir*6.3, 4.27, 0), add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.03, 1.2), M.navyDark), dir*2.2, 4.27, 0);
       }
       // cab-door grab handles

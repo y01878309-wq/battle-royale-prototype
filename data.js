@@ -236,7 +236,7 @@ const TRAIN_TYPES = [
     snd: { base: 28, span: 17, horn: [262, 330, 392, 494], turbo: 0.06 } },
   { id: 'class66', price: 80, cat: 'train', name: 'قطر الكلاس 66 (الأبيض بالسقف الأحمر - ٤٠٠١)', desc: 'جرار طويل على طراز الجنرال: جسم أبيض، سقف وقوس كابينة أحمر، ومقدمة رمادية فاتحة.',
     loco: { kind: 'ge', len: 18.6, top: 0xf2f4f6, low: 0xd9121a, trim: 0xd9121a, num: '٤٠٠١',
-      pal: { base: '#eef0f2', red: '#e0181c', redHex: 0xe0181c, hullHex: 0xe0181c, roofHex: 0xe0181c, cabHex: 0xe9ecef, noseBase: '#e9ecef', noseStripe: '#2c3338', num: 'ج/4001', wedge: false, ends: false, stripe: 'dark', ribs: true, cabRoof: true, flat: true, lip: true, tealLamp: true, skylight: true, visorHex: 0xe9ecef, glassHex: 0x2d4a52, sy: 0.93, nodim: true } },
+      pal: { base: '#eef0f2', red: '#e0181c', redHex: 0xe0181c, hullHex: 0xe0181c, roofHex: 0xe0181c, cabHex: 0xd2d6db, noseBase: '#d2d6db', noseStripe: '#2c3338', num: 'ج/4001', wedge: false, ends: false, stripe: 'dark', ribs: true, cabRoof: true, flat: true, hood: true, winCab: true, grime: true, bandH: 120, tanks: true, wide: true, cabLow: true, pipes: true, tealLamp: true, skylight: true, visorHex: 0xd2d6db, glassHex: 0x2f6b78, sy: 0.93, nodim: true } },
     coach: { style: 'std', body: 0xeceef0, band: 0xd9121a, trim: 0x23262a }, consist: Array(9).fill('coach'),
     locoMass: 124, vehMass: 45, fmax: 345, power: 3.2, vmax: 120, brake: 1.1,
     snd: { base: 26, span: 17, horn: [262, 330, 392, 494], turbo: 0.06 } },
