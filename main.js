@@ -556,11 +556,11 @@
       const fr = k === 'inside2', b = train.inside.body; b.updateMatrixWorld(true); camera.position.copy(b.localToWorld(v3.set(0.02, 2.5, train.insideZ + (fr ? 1 : -1) * (train.insideLen / 2 - 1.5)))); b.getWorldQuaternion(camera.quaternion);
       camera.position.y += Math.sin(game.t * 17) * 0.002 * f; eq.setFromEuler(eu.set(cam.pitch, cam.yaw + (fr ? 0 : Math.PI), 0, 'YXZ')); camera.quaternion.multiply(eq); camera.fov = U.clamp(baseFov / cam.zoom, 40, 100);
     } else if (line && line.cat === 'metro') {
-      /* Metro runs in a tunnel only ~8.5 wide and 9.6 high: the normal cameras sit outside it (sky, void). These stay inside the tube. */
-      if (k === 'front') orbit(8, 0, dt, 1.8);
-      else if (k === 'chase') orbit(11, Math.PI, dt, 2.0);
-      else if (k === 'top') orbit(13, Math.PI, dt, 1.2);
-      else orbit(10, Math.PI * 0.88, dt, 1.8);   // side + flank inside the tunnel
+      /* (minF 1: the usual pull-in toward the train for poles/platform roofs would drag the camera INTO the train here, where poles stand inside the tube.) Metro runs in a tunnel only ~8.5 wide and 9.6 high: the normal cameras sit outside it (sky, void). These stay inside the tube. */
+      if (k === 'front') orbit(8, 0, dt, 1.8, 1);
+      else if (k === 'chase') orbit(11, Math.PI, dt, 2.0, 1);
+      else if (k === 'top') orbit(13, Math.PI, dt, 1.2, 1);
+      else orbit(10, Math.PI * 0.88, dt, 1.8, 1);   // side + flank inside the tunnel
     } else if (k === 'flank') { orbit(26, Math.PI / 2, dt, 2.6, 1); }   // side-on, travels beside the train; poles and canopies can't pull it in against the train
     else if (k === 'front') { orbit(10.5, 0, dt, 2.2, 1); }
     else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0, 1); }   // floors: a pole/canopy in the way may pull the camera in, but never down to a few units from the train
