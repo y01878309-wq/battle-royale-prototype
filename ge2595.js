@@ -445,7 +445,7 @@ const Ge2595 = (() => {
         // door outline on the lower front panel
         if (pal.doorLine) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.04), M.black), dir*10.31, 1.85, -0.45), add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.04), M.black), dir*10.31, 1.85, 0.45);
         // dark roof skylight strip just behind the cab (Class)
-        if (pal.cabRoof) { [-0.4, 0.4].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), M.lampW), dir*9.66, 4.62 - (pal.cabLow?0.22:0), o, 0, dir===1?Math.PI/2:-Math.PI/2, 0)); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 1.1), M.black), dir*9.64, 4.62 - (pal.cabLow?0.22:0), 0); }
+        if (pal.cabRoof && !pal.roofLight) { [-0.4, 0.4].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), M.lampW), dir*9.66, 4.62 - (pal.cabLow?0.22:0), o, 0, dir===1?Math.PI/2:-Math.PI/2, 0)); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 1.1), M.black), dir*9.64, 4.62 - (pal.cabLow?0.22:0), 0); }
         if (pal.tanks && dir === 1) [-1, 1].forEach((sd) => {
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.62, 0.5), new THREE.MeshStandardMaterial({ color: 0x35312e, metalness: 0.2, roughness: 0.8 })), -0.6, 0.86, sd * 1.5);
           [-2.9, 2.0].forEach((x) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x35312e })), x, 0.9, sd * 1.72, Math.PI/2, 0, 0));
@@ -464,13 +464,25 @@ const Ge2595 = (() => {
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.92, 0.06), new THREE.MeshStandardMaterial({ color: 0xd6dade })), dir*8.95, 3.02, zz);
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.7, 0.1), new THREE.MeshStandardMaterial({ color: 0xf2f4f6 })), dir*7.75, 2.45, sd * 1.5);
         });
+        if (pal.roofLight) {
+          const cdy = pal.cabLow ? 0.22 : 0, by = 4.5 - cdy;
+          const rm = M.hull, dk = new THREE.MeshStandardMaterial({ color: 0x241a30, metalness: 0.5, roughness: 0.25 });
+          // taller front housing with an angled dark lens + two roof lamps, and the red L-shaped fin behind it (as in the reference)
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.62, 1.7), rm), dir*8.9, by + 0.12, 0);
+          const lens = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.5), dk), dir*9.22, by + 0.38, -0.3, 0, dir===1?Math.PI/2:-Math.PI/2, 0);
+          lens.rotation.order = 'YXZ'; lens.rotation.x = -0.95;
+          [-0.55, -0.05].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), M.lampW), dir*9.2, by + 0.5, z, 0, dir===1?Math.PI/2:-Math.PI/2, 0).rotation.x = 0);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.12), rm), dir*8.6, by + 0.6, 0.7);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.12), rm), dir*8.9, by + 0.88, 0.7);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), rm), dir*8.35, by + 0.28, 0.62);
+        }
         if (pal.refFront) {
           // red ball buffers on sticks, rust/pipe cluster under the face, tilted dark window on the roof box, heavier bogie frames
           [-1.45, 1.45].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 8), M.iron), dir*10.5, 1.2, z, 0, 0, Math.PI/2); add(locoRoot, new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), new THREE.MeshStandardMaterial({ color: 0xc8141a, roughness: 0.4 })), dir*10.78, 1.2, z); });
           const rust = new THREE.MeshStandardMaterial({ color: 0x4d3a2a, roughness: 0.95 });
           [[-0.5,0.9,0.4,0.5],[0.45,0.85,0.45,0.45],[0,1.15,0.35,0.3],[-0.9,0.8,0.3,0.35],[0.9,0.78,0.3,0.4]].forEach(([z,y,sz,sy]) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.3, sy, sz), rust), dir*10.4, y, z));
           [-0.7,-0.3,0.2,0.6].forEach((z,i) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 8), i%2 ? M.black : M.iron), dir*10.45, 0.9, z, 0, 0, Math.PI/2));
-          const tw = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.34), new THREE.MeshStandardMaterial({ color: 0x1b2a3a, metalness: 0.6, roughness: 0.3 })), dir*9.7, 4.5 - (pal.cabLow?0.22:0), 0, 0, dir===1?Math.PI/2:-Math.PI/2, 0);
+          const tw = pal.roofLight ? { rotation: { order: '', x: 0 } } : add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.34), new THREE.MeshStandardMaterial({ color: 0x1b2a3a, metalness: 0.6, roughness: 0.3 })), dir*9.7, 4.5 - (pal.cabLow?0.22:0), 0, 0, dir===1?Math.PI/2:-Math.PI/2, 0);
           tw.rotation.order='YXZ'; tw.rotation.x = -0.35;
           if (dir === 1) [-5.8, 5.8].forEach((bx) => [-1, 1].forEach((sd) => { add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 0.45), new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 0.3, roughness: 0.8 })), bx, 0.72, sd * 1.15); [-1.0, 1.0].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0x23262b, metalness: 0.4, roughness: 0.7 })), bx + o, 0.55, sd * 0.95, Math.PI/2, 0, 0)); }));
           const ring = new THREE.MeshStandardMaterial({ color: 0xaab0b8, metalness: 0.8, roughness: 0.3 });
