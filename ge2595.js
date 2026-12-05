@@ -227,8 +227,8 @@ const Ge2595 = (() => {
           const ringSpec = [
             { y: 1.02, xF: 10.28, xB: 8.00, zW: 1.47, ch: 0.28, bow: 0.06, crown: 0.00 },
             { y: 2.48, xF: 10.20, xB: 8.00, zW: 1.47, ch: 0.28, bow: 0.06, crown: 0.00 },
-            { y: 3.92, xF: 9.64,  xB: 8.00, zW: 1.45, ch: 0.30, bow: 0.05, crown: 0.00 },
-            { y: 4.24, xF: 9.42,  xB: 8.00, zW: 1.15, ch: 0.20, bow: 0.04, crown: 0.08 }
+            { y: 3.92, xF: pal.flat ? 10.12 : 9.64,  xB: 8.00, zW: 1.45, ch: 0.30, bow: 0.05, crown: 0.00 },
+            { y: 4.24, xF: pal.flat ? 9.98 : 9.42,  xB: 8.00, zW: 1.15, ch: 0.20, bow: 0.04, crown: 0.08 }
           ];
           const makeRing = (r) => {
             const zC = r.zW - r.ch;
@@ -255,7 +255,7 @@ const Ge2595 = (() => {
         const diamondMat = new THREE.MeshStandardMaterial({ map: createDiamondPlateTex(), metalness: 0.7, roughness: 0.4 });
         const ledWhiteMat = new THREE.MeshBasicMaterial({ map: createLedDotTex('#e2e8f0', '#fffbeb') });
         const ledAmberMat = new THREE.MeshBasicMaterial({ map: createLedDotTex('#7c2d12', '#fb923c') });
-        const winTilt = Math.atan2(0.56, 1.44);
+        const winTilt = pal.flat ? 0.04 : Math.atan2(0.56, 1.44), fo = pal.flat ? 0.27 : 0;
 
         [1, -1].forEach(dir => {
           locoRoot.add(new THREE.Mesh(createArchedCab(dir), M.cab));
@@ -266,22 +266,22 @@ const Ge2595 = (() => {
           for (let r=0; r<3; r++) for (let col=-1; col<=1; col++) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.036, 0.24), M.iron), dir*10.30, 1.56+r*0.11, col*0.34);
           [-0.86, 0.86].forEach(sz => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.16), M.red), dir*10.29, 1.24, sz));
 
-          const visor = add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.62, 0.05), pal.visorHex!=null ? (M.visor = M.visor || new THREE.MeshStandardMaterial({ color: pal.visorHex, metalness: 0.15, roughness: 0.35 })) : M.navyDark), dir*9.95, 3.24, 0);
+          const visor = add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.62, 0.05), pal.visorHex!=null ? (M.visor = M.visor || new THREE.MeshStandardMaterial({ color: pal.visorHex, metalness: 0.15, roughness: 0.35 })) : M.navyDark), dir*(9.95+fo), 3.24, 0);
           visor.rotation.order='YXZ'; visor.rotation.y=dir===1?Math.PI/2:-Math.PI/2; visor.rotation.x=-winTilt;
 
-          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.44), M.silver), dir*9.56, 4.10, 0);
-          [-0.10, 0.10].forEach(lz => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.075, 16), ledWhiteMat), dir*9.65, 4.10, lz, 0, dir===1?Math.PI/2:-Math.PI/2, 0));
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.44), M.silver), dir*(9.56+(pal.flat?0.4:0)), 4.10, 0);
+          [-0.10, 0.10].forEach(lz => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.075, 16), ledWhiteMat), dir*(9.65+(pal.flat?0.4:0)), 4.10, lz, 0, dir===1?Math.PI/2:-Math.PI/2, 0));
 
           [-0.52, 0.52].forEach(wz => {
-            const glass = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.06), pal.glassHex!=null ? (M.glass2 = M.glass2 || new THREE.MeshStandardMaterial({ color: pal.glassHex, metalness: 0.2, roughness: 0.5 })) : M.glass), dir*9.98, 3.20, wz);
+            const glass = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.92, pal.flat ? 1.3 : 1.06), pal.glassHex!=null ? (M.glass2 = M.glass2 || new THREE.MeshStandardMaterial({ color: pal.glassHex, metalness: 0.2, roughness: 0.5 })) : M.glass), dir*(9.98+fo), pal.flat ? 3.3 : 3.20, wz);
             glass.rotation.order='YXZ'; glass.rotation.y=dir===1?Math.PI/2:-Math.PI/2; glass.rotation.x=-winTilt;
 
             for (let b=-0.40; b<=0.40; b+=0.088) {
-              const bar = add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1.04, 6), M.black), dir*10.00, 3.20, wz+b);
+              const bar = add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1.04, 6), M.black), dir*(10.00+fo), pal.flat ? 3.3 : 3.20, wz+b);
               bar.rotation.order='YXZ'; bar.rotation.y=dir===1?Math.PI/2:-Math.PI/2; bar.rotation.x=-winTilt;
             }
 
-            const wiper = add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.64, 0.025), M.black), dir*9.99, 3.44, wz+(wz>0?-0.08:0.08));
+            const wiper = add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.64, 0.025), M.black), dir*(9.99+fo), 3.44, wz+(wz>0?-0.08:0.08));
             wiper.rotation.order='YXZ'; wiper.rotation.y=dir===1?Math.PI/2:-Math.PI/2; wiper.rotation.x=-winTilt; wiper.rotation.z=wz>0?0.35:-0.35;
 
             add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8), M.steel), dir*10.26, 2.52, wz, Math.PI/2, 0, 0);
