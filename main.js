@@ -493,7 +493,7 @@
     el.addEventListener('dblclick', resetCam);
   }
 
-  const DEFAULT = { cab: [0, 0], inside: [0, -0.05], inside2: [0, -0.05], chase: [0, 0.24], top: [0, 1.15], front: [0.15, 0.12], side: [0, 0] };
+  const DEFAULT = { cab: [0, 0], inside: [0, -0.05], inside2: [0, -0.05], chase: [0, 0.24], top: [0, 1.15], front: [0.15, 0.12], side: [0, 0], flank: [0, 0] };
   function resetCam() { const kk = CAMERAS[camIdx][0], d = (line && line.cat === 'metro' && kk === 'top') ? [0, 0.5] : DEFAULT[kk]; cam.yaw = d[0]; cam.pitch = d[1]; cam.zoom = 1; }
   function cycleCamera(i) { applyCamera(typeof i === 'number' ? i : (camIdx + 1) % CAMERAS.length); }
   /* Standalone "passenger camera" button: jumps straight to the passenger-cabin view, and jumps back to whatever
@@ -560,9 +560,10 @@
       if (k === 'front') orbit(8, 0, dt, 1.8);
       else if (k === 'chase') orbit(11, Math.PI, dt, 2.0);
       else if (k === 'top') orbit(13, Math.PI, dt, 1.2);
-      else orbit(10, Math.PI * 0.88, dt, 1.8);
-    } else if (k === 'front') { orbit(10.5, 0, dt, 2.2, 0.7); }
-    else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0, 0.62); }   // floors: a pole/canopy in the way may pull the camera in, but never down to a few units from the train
+      else orbit(10, Math.PI * 0.88, dt, 1.8);   // side + flank inside the tunnel
+    } else if (k === 'flank') { orbit(26, Math.PI / 2, dt, 2.6, 1); }   // side-on, travels beside the train; poles and canopies can't pull it in against the train
+    else if (k === 'front') { orbit(10.5, 0, dt, 2.2, 1); }
+    else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0, 1); }   // floors: a pole/canopy in the way may pull the camera in, but never down to a few units from the train
     else if (k === 'top') { orbit(60, Math.PI, dt, 1.0); }
     else {
       /* Trackside camera: waits beside the line a little AHEAD of the train, watches it arrive and go by, then hops ahead to the other side and waits again. */
