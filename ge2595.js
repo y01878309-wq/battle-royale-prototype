@@ -124,7 +124,7 @@ const Ge2595 = (() => {
             ctxH.fillStyle='#d8d8d8'; ctxH.fillRect(x+118,255,8,26); ctxA.fillStyle='#475569'; ctxA.fillRect(x+118,255,8,26);
           }
 
-          if (pal.ribs) { ctxA.fillStyle='rgba(120,125,130,0.35)'; for (let y=150;y<420;y+=14) ctxA.fillRect(1000,y,1000,2); louver(380,110,420,300); ctxA.fillStyle='#e9ecef'; ctxA.fillRect(1420,118,185,294); for (let y=130;y<410;y+=14){ctxA.fillStyle='rgba(120,125,130,.4)';ctxA.fillRect(1420,y,185,2);} }
+          if (pal.ribs) { ctxA.fillStyle='#11161c'; [[1640,130,150,100],[w-1790,130,150,100]].forEach(([x,y,ww,hh])=>{ctxA.fillRect(x,y,ww,hh); ctxA.strokeStyle='#e5e7eb'; ctxA.lineWidth=5; ctxA.strokeRect(x,y,ww,hh); ctxA.fillRect(x,y+120,ww,80);});  ctxA.fillStyle='rgba(120,125,130,0.35)'; for (let y=150;y<420;y+=14) ctxA.fillRect(1000,y,1000,2); louver(380,110,420,300); ctxA.fillStyle='#e9ecef'; ctxA.fillRect(1420,118,185,294); for (let y=130;y<410;y+=14){ctxA.fillStyle='rgba(120,125,130,.4)';ctxA.fillRect(1420,y,185,2);} }
           const drawFlag = (fx, fy) => {
             ctxA.fillStyle='#ce1126'; ctxA.fillRect(fx,fy,64,14); ctxA.fillStyle='#ffffff'; ctxA.fillRect(fx,fy+14,64,14); ctxA.fillStyle='#000000'; ctxA.fillRect(fx,fy+28,64,14);
           };
@@ -347,11 +347,27 @@ const Ge2595 = (() => {
     add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.24), M.black), -8.7, 4.34, -0.6);
     [-1.2, 1.2].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 4.2, 6), M.steel), -3.8, 4.46, z, 0, 0, Math.PI / 2));
     [1, -1].forEach((dir) => {
+
+      if (pal.flat) {
+        const sg = dir === 1 ? 1 : -1;
+        // twin top lamps on a bracket (Abara) / red rounded roof lip (Class)
+        if (pal.twinLamp) { add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.5), M.black), dir*10.05, 4.36, -0.75); [-0.12, 0.12].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.075, 14), M.lampW), dir*10.21, 4.36, -0.75+o, 0, dir===1?Math.PI/2:-Math.PI/2, 0)); }
+        if (pal.lip) { const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.9, 20), M.hull); add(locoRoot, lip, dir*9.9, 4.1, 0, Math.PI/2, 0, 0); }
+        // red buffer / coupler cylinders low on the pilot
+        if (pal.redBuf) [-0.95, 0.95].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.42, 14), new THREE.MeshStandardMaterial({ color: 0xc8161c, roughness: 0.5 })), dir*10.42, 1.05, z, 0, 0, Math.PI/2));
+        // teal marker lamps on the lower corners (Class)
+        if (pal.tealLamp) [-1.2, 1.2].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.22), new THREE.MeshBasicMaterial({ color: 0x3aa9d6 })), dir*10.33, 1.55, z));
+        // door outline on the lower front panel
+        if (pal.doorLine) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.04), M.black), dir*10.31, 1.85, -0.45), add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.04), M.black), dir*10.31, 1.85, 0.45);
+        // dark roof skylight strip just behind the cab (Class)
+        if (pal.cabRoof) { [-0.4, 0.4].forEach((o) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), M.lampW), dir*9.66, 4.62, o, 0, dir===1?Math.PI/2:-Math.PI/2, 0)); add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 1.1), M.black), dir*9.64, 4.62, 0); }
+        if (pal.skylight) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.03, 1.5), M.navyDark), dir*6.3, 4.27, 0), add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.03, 1.2), M.navyDark), dir*2.2, 4.27, 0);
+      }
       // cab-door grab handles
       [-1.52, 1.52].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.05, 8), baseM), dir * 8.6, 2.2, z); add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.05, 8), baseM), dir * 8.18, 2.2, z); });
       // number board and flag on the nose
-      const nb = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.26), new THREE.MeshStandardMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 108; const g = c.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, 256, 108); g.fillStyle = '#fff'; g.font = 'bold 74px Tahoma'; g.textAlign = 'center'; g.fillText(pal.num, 128, 84); return new THREE.CanvasTexture(c); })(), roughness: 0.5 }));
-      add(locoRoot, nb, dir * 10.3, 2.62, 0.0, 0, dir === 1 ? Math.PI / 2 : -Math.PI / 2, 0); nb.rotation.x = -0.055;
+      const nb = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.26), new THREE.MeshStandardMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 108; const g = c.getContext('2d'); g.fillStyle = pal.numBg || '#111'; g.fillRect(0, 0, 256, 108); g.fillStyle = '#fff'; g.font = 'bold 74px Tahoma'; g.textAlign = 'center'; g.fillText(pal.num, 128, 84); return new THREE.CanvasTexture(c); })(), roughness: 0.5 }));
+      add(locoRoot, nb, dir * 10.3, 2.62, pal.numZ || 0.0, 0, dir === 1 ? Math.PI / 2 : -Math.PI / 2, 0); nb.rotation.x = -0.055;
       // front step plates with edge grips either side of the coupler
       [-1.2, 1.2].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.4), diamondMat), dir * 10.2, 1.28, z));
       // grey louvre band under the windscreen (as on the real nose)
