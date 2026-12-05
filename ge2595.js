@@ -464,6 +464,20 @@ const Ge2595 = (() => {
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.92, 0.06), new THREE.MeshStandardMaterial({ color: 0xd6dade })), dir*8.95, 3.02, zz);
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.7, 0.1), new THREE.MeshStandardMaterial({ color: 0xf2f4f6 })), dir*7.75, 2.45, sd * 1.5);
         });
+        if (pal.refFront) {
+          const wh = new THREE.MeshStandardMaterial({ color: 0xeef0f2, roughness: 0.5 }), dk2 = new THREE.MeshStandardMaterial({ color: 0x23262b, metalness: 0.4, roughness: 0.6 });
+          [-1, 1].forEach((sd) => {
+            // cab-door ladder steps and handle
+            [1.25, 1.62, 1.99].forEach((y) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.16), wh), dir*7.75, y, sd * 1.58));
+            add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), wh), dir*7.45, 1.7, sd * 1.56);
+            add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), wh), dir*8.05, 1.7, sd * 1.56);
+            // amber side marker + silver trim line along the hood foot
+            add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 10), new THREE.MeshBasicMaterial({ color: 0xf59e0b })), dir*9.95, 1.5, sd * 1.485, Math.PI/2, 0, 0);
+          });
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.04, 2.98), new THREE.MeshStandardMaterial({ color: 0xaeb4bb, metalness: 0.7, roughness: 0.3 })), dir === 1 ? -1.1 : -1.1, 1.0, 0);
+          // vent ribs across the red roof behind the cab
+          if (dir === 1) for (let i = 0; i < 6; i++) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 1.5), dk2), 5.2 + i * 0.28, 4.2, 0);
+        }
         if (pal.roofLight) {
           const cdy = pal.cabLow ? 0.22 : 0, by = 4.5 - cdy;
           const rm = M.hull, dk = new THREE.MeshStandardMaterial({ color: 0x241a30, metalness: 0.5, roughness: 0.25 });
