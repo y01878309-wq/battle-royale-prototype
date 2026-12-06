@@ -1,6 +1,9 @@
 'use strict';
 /* Shared helpers: seeded random, math, noise, geometry merging. */
 const U = {
+  /* speech pieces (same split the voice player uses) and the file name each piece has in audio/voice/ */
+  vpieces(text) { const parts = []; String(text).split('|').forEach((seg) => seg.split(/(?<=[.؟!،])\s+/).forEach((p) => { p = p.trim(); while (p.length > 170) { let i = p.lastIndexOf(' ', 170); if (i < 40) i = 170; parts.push(p.slice(0, i)); p = p.slice(i).trim(); } if (p) parts.push(p); })); return parts; },
+  vhash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); },
   rng(seed) {
     let a = seed >>> 0;
     return function () {

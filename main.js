@@ -648,7 +648,7 @@
       if (e.type === 'arrive') {
         const ae = Math.abs(e.err), word = ae <= 1.5 ? 'وقفة مظبوطة!' : ae <= 4 ? 'وقفة ممتازة' : ae <= 8 ? 'وقفة كويسة' : e.err > 0 ? 'وقفت قبل العلامة' : 'عديت العلامة';
         ui.toast(`${st.name}: ${word} (${ae.toFixed(1)} م) +${e.pts + e.bonus} نقطة`, 'good', 4500);
-        Sound.chime(true); Commentary.say('وصلنا محطة ' + st.name + '.|' + word, 'pa', 'at' + e.idx);
+        Sound.chime(true); Commentary.say('وصلنا محطة|' + st.name + '.|' + word, 'pa', 'at' + e.idx);
       } else if (e.type === 'depart') { stations.setSignal(e.idx, true); stations.setBoarding(e.idx, 1); Sound.chime(true); if (!game.finished) ui.toast('الإشارة خضرا. تقدر تتحرك', 'good'); }
       else if (e.type === 'missed') { ui.toast('فوّتّ محطة ' + st.name + '. خصم 50 نقطة', 'bad', 4500); Sound.chime(false); }
       else if (e.type === 'moved') { Commentary.tip('الأبواب مفتوحة، متتحركش.', 'moved'); ui.toast('اتحركت والأبواب مفتوحة! خصم 30 نقطة', 'bad'); Sound.chime(false); }

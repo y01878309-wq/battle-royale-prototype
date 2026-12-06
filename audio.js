@@ -203,7 +203,8 @@ const Sound = {
   speak(text, kind) {
     if (this.muted || this.vol('vVoice') <= 0) return;
     if (kind !== 'pa' && this.isSpeaking()) return;
-    this.paChime();
+    this.loadVoiceIndex(); this.paChime();
+    if (this.hasRecorded(text)) { this.speakOnline(text, kind); return; }
     if (!('speechSynthesis' in window) || !this.voice() || this.ttsBad) { this.speakOnline(text, kind); return; }   // APK/WebView without an Arabic voice: stream the speech instead
     const ss = window.speechSynthesis;
     const go = () => {
@@ -221,14 +222,18 @@ const Sound = {
     setTimeout(go, 900);
   },
   /* Streamed Arabic voice. The text is split at '|' marks (and at full stops) into short pieces; each piece comes from /api/tts, is kept by the service worker, and so plays again with no internet. */
+  /* Recorded voice files (audio/voice/<hash>.mp3, listed in index.json): used first when every piece of a line has one, so the voice works with no internet and always finishes. */
+  loadVoiceIndex() { if (this._vxp) return; this._vxp = fetch('audio/voice/index.json').then((r) => (r.ok ? r.json() : [])).then((l) => { this._vx = new Set((l || []).map((f) => String(f).replace(/\.mp3$/, ''))); }).catch(() => {}); },
+  hasRecorded(text) { const p = U.vpieces(text); return !!(this._vx && this._vx.size && p.length && p.every((x) => this._vx.has(U.vhash(x)))); },
   voiceBlob(piece) {
+    if (this._vx && this._vx.has(U.vhash(piece))) return Promise.resolve('audio/voice/' + U.vhash(piece) + '.mp3');
     this._vc = this._vc || new Map(); if (this._vc.has(piece)) return this._vc.get(piece);
     const p = fetch('/api/tts?q=' + encodeURIComponent(piece)).then((r) => { if (!r.ok) throw new Error('tts'); return r.blob(); }).then((b) => URL.createObjectURL(b));
     this._vc.set(piece, p); p.catch(() => this._vc.delete(piece)); return p;
   },
   speakOnline(text, kind) {
     if (kind !== 'pa' && this.isSpeaking()) return;   // ambient tip arriving while something else is already playing: skip it, don't chop the other line
-    const parts = []; String(text).split('|').forEach((seg) => seg.split(/(?<=[.؟!،])\s+/).forEach((p) => { p = p.trim(); while (p.length > 170) { let i = p.lastIndexOf(' ', 170); if (i < 40) i = 170; parts.push(p.slice(0, i)); p = p.slice(i).trim(); } if (p) parts.push(p); }));
+    const parts = U.vpieces(text);
     const id = this._sid = (this._sid || 0) + 1; if (kind === 'pa' && this._au) { try { this._au.pause(); } catch (e) { /* */ } }
     const vol = Math.min(1, this.vol('vVoice')), next = async (k) => {
       if (id !== this._sid || k >= parts.length || this.muted) return;
@@ -236,7 +241,7 @@ const Sound = {
       if (!url && navigator.onLine) url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=' + encodeURIComponent(parts[k]);
       if (id !== this._sid) return; if (!url) { next(k + 1); return; }
       if (parts[k + 1]) this.voiceBlob(parts[k + 1]).catch(() => {});   // get the next piece ready while this one plays
-      const au = this._au = new Audio(url); au.volume = vol; try { au.preservesPitch = false; au.mozPreservesPitch = false; au.webkitPreservesPitch = false; au.playbackRate = 1.1; } catch (e) { /* */ }   // the new voice: a little faster and higher, same for every kind of speech au.onended = () => next(k + 1); au.onerror = () => next(k + 1);
+      const au = this._au = new Audio(url); au.volume = vol; try { au.preservesPitch = false; au.mozPreservesPitch = false; au.webkitPreservesPitch = false; au.playbackRate = /^audio\/voice\//.test(url) ? 1 : 1.1; } catch (e) { /* */ }   // the new voice: a little faster and higher, same for every kind of speech au.onended = () => next(k + 1); au.onerror = () => next(k + 1);
       const p = au.play(); if (p && p.catch) p.catch(() => {});
     };
     setTimeout(() => next(0), 700);
