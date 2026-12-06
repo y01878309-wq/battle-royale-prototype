@@ -714,7 +714,7 @@
     } else atcAct = false;
     if (Settings.d.cine && game.phase === 'running' && game.kmh > 25 && !game.derailed) { cineT -= dt; if (cineT <= 0) { cineT = 9 + Math.random() * 6; const c = [1, 3, 4].filter((i) => i !== camIdx); applyCamera(c[Math.floor(Math.random() * c.length)]); } }
     /* admin test speed: run the simulation several times per frame (small steps so the physics stay stable) */
-    const tx = Settings.adminPass() ? Math.max(1, Math.min(8, +Settings.d.tx || 1)) : 1;
+    const tx = Math.max(1, Math.min(8, +Settings.d.tx || 1));
     let ev = game.step(dt, inp);
     for (let k = 1; k < tx; k++) { const e2 = game.step(dt, inp); if (e2.length) ev = ev.concat(e2); }
     if (ev.length) handle(ev);

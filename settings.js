@@ -5,7 +5,7 @@ const Settings = {
   def: {
     lang: 'ar', gfx: 'medium', detail: 1, shadows: 1, reflect: 1, view: 1, autoDN: true, weather: false,
     route: true, limits: true, notif: true, ctl: 'lever', sens: 1, invert: false,
-    vMaster: 1, vEngine: 1, vVoice: 1, cam: 0, fov: 1, shake: true, lockres: true, uiScale: 1, uiAlpha: 1, atc: false, cine: false, tx: 1, tracks: 3, paint: {}, texts: {}
+    vMaster: 1, vEngine: 1, vVoice: 1, cam: 0, fov: 1, shake: true, lockres: true, uiScale: 1, uiAlpha: 1, atc: false, cine: false, tx: 5, tracks: 3, paint: {}, texts: {}
   },
   d: null, remote: {},
   fresh: false,   // true once the live config was read this session (so an old saved "maintenance" flag can never lock someone out while offline)

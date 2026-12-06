@@ -482,7 +482,7 @@ const SetUI = {
     this.toggle(c, 'notif', L('إشعارات اللعبة', 'Game notifications'), L('رسايل الوصول والتنبيهات. الأخطاء بتظهر دايمًا', 'Arrival and tip messages. Errors always show'));
     this.toggle(c, 'atc', L('ATC حماية السرعة والإشارة', 'ATC speed & signal protection'), L('بيفرمل لوحده لو عديت الحد أو الإشارة', 'Brakes by itself over the limit or at a red signal'));
     this.toggle(c, 'cine', L('لقطات سينما تلقائية', 'Automatic cinematic cameras'), L('الكاميرا بتتغير لوحدها وانت ماشي', 'The camera changes by itself'));
-    if (Settings.adminPass()) { this.note(c, L('سرعة اللعبة (للأدمن بس، للاختبار)', 'Game speed (admin only, for testing)')); this.seg(c, [[1, '1×', '', ''], [2, '2×', '', ''], [3, '3×', '', ''], [5, '5×', '', '']], Settings.d.tx || 1, (v) => Settings.set('tx', +v)); }
+    { this.note(c, L('سرعة اللعبة', 'Game speed')); this.seg(c, [[1, '1×', '', ''], [2, '2×', '', ''], [3, '3×', '', ''], [5, '5×', '', '']], Settings.d.tx || 1, (v) => Settings.set('tx', +v)); }
     const r = this.toggle(c, 'comm', L('التعليق الصوتي وإعلانات المحطات', 'Commentary and announcements'), ''); const i = r.querySelector('input'); i.checked = Commentary.on; i.onchange = () => { if (Commentary.on !== i.checked) Commentary.toggle(); };
   },
   t_ctl(m) {
