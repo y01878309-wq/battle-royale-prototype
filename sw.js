@@ -1,5 +1,5 @@
 /* Offline play: the game files are kept on the device. Only the online race needs the internet. */
-const BUILD = '20261206g', CORE = 'qs-core-' + BUILD, ASSETS = 'qs-assets';
+const BUILD = '20261206i', CORE = 'qs-core-' + BUILD, ASSETS = 'qs-assets';
 const off = () => self.navigator && self.navigator.onLine === false;   // no connection: never wait for the network, use the saved copy at once
 const fresh = (url) => /(^|\/)(index\.html|version\.json)?$/.test(new URL(url).pathname) || /version\.json$/.test(url);
 self.addEventListener('install', (e) => e.waitUntil((async () => {
@@ -17,6 +17,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   try {   // models, pictures and the rest are fetched once in the background
     const list = await (await fetch('precache.json')).json(), c = await caches.open(ASSETS);
     for (const f of list.assets) { if (!(await c.match(f))) await c.add(f).catch(() => {}); }
+    for (const u of ['app', 'auth', 'firestore', 'database'].map((n) => 'https://www.gstatic.com/firebasejs/10.12.2/firebase-' + n + '-compat.js')) { if (!(await c.match(u))) { try { await c.add(new Request(u, { mode: 'no-cors' })); } catch (e) { /* later */ } } }   // so the very first offline start has them too
   } catch (err) { /* offline right now */ }
 })()));
 self.addEventListener('fetch', (e) => {

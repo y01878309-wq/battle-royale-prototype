@@ -17,6 +17,7 @@ const FB = {
     return this._p;
   },
   async _init() {
+    if (window.__fbReady && navigator.onLine !== false) { try { await window.__fbReady; } catch (e) { /* */ } }
     const f = window.firebase;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { this.error = 'offline'; return false; }
     if (!f || !f.initializeApp || !f.auth || !f.firestore) { this.error = 'nosdk'; return false; }

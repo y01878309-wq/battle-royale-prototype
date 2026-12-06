@@ -418,7 +418,7 @@
   }
 
   function restart() {
-    ui.el.result.hidden = true; train.divJ = null; jwant = null; game.reset(); ui.input.notch = 0; ui.input.brakeHeld = false; ui.input.emergency = false;
+    ui.el.result.hidden = true; train.divJ = null; jwant = null; game.reset(); orbit.psi = null; ui.input.notch = 0; ui.input.brakeHeld = false; ui.input.emergency = false;
     stations.list.forEach((st, i) => stations.setSignal(i, i === 0)); crowd.cur = -1; crowd.hideAll(); crowd.prepare(0);
     train.setDoors(0); sideS = -1e9; ui.last = {};
     ui.toast('رحلة جديدة. بالتوفيق!', '', 3000);
@@ -513,7 +513,8 @@
   function orbit(dist, headingOffset, dt, height, minF) {
     const mf = minF || 0.3;
     const body = train.loco.body; body.getWorldPosition(tgt); tgt.y += height;
-    body.getWorldDirection(v3); const psi = Math.atan2(v3.x, v3.z), a = psi + headingOffset + cam.yaw, p = cam.pitch, d = dist * cam.zoom;
+    body.getWorldDirection(v3); const psi0 = Math.atan2(v3.x, v3.z); if (!game.derailed || orbit.psi == null || !isFinite(orbit.psi)) orbit.psi = psi0; const psi = orbit.psi,   /* after a derailment the loco tumbles: keep the last heading along the track so the camera doesn't swing off to the side */
+      a = psi + headingOffset + cam.yaw, p = cam.pitch, d = dist * cam.zoom;
     want.set(tgt.x + Math.sin(a) * Math.cos(p) * d, tgt.y + Math.sin(p) * d + 1.2, tgt.z + Math.cos(a) * Math.cos(p) * d);
     if (want.y < tgt.y - height + 1.8) want.y = tgt.y - height + 1.8;   // never below the roof line of the rails
     { const dd = want.distanceTo(tgt), lo = dist * 0.9, hi = dist * 1.1; if (dd > hi) want.sub(tgt).multiplyScalar(hi / dd).add(tgt); else if (dd < lo) want.sub(tgt).multiplyScalar(lo / Math.max(dd, 0.01)).add(tgt); }   // fixed distance: no one can get closer or further
