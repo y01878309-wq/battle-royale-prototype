@@ -541,7 +541,7 @@
     }
     // smooth the offset from the train (not the world position), so the camera can never lag behind or drift away from a fast train
     { const o = orbit.off || (orbit.off = new THREE.Vector3()); want.sub(tgt); if (orbit.fresh || o.distanceTo(want) > 40) o.copy(want); else o.lerp(want, 1 - Math.exp(-9 * dt)); camera.position.copy(tgt).add(o); }
-    { const q0 = camera.quaternion.clone(); camera.lookAt(tgt); if (!orbit.fresh) camera.quaternion.copy(q0).slerp(camera.quaternion, 1 - Math.exp(-8 * dt)); orbit.fresh = false; }   // smooth turning of the view
+    { const q0 = camera.quaternion.clone(); camera.lookAt(tgt); if (!orbit.fresh) { const qt = camera.quaternion.clone(); camera.quaternion.copy(q0).slerp(qt, 1 - Math.exp(-8 * dt)); } orbit.fresh = false; }   // (slerp towards a saved copy of the target: slerping towards camera.quaternion itself after copy(q0) never turned the camera, so on curves the train drifted out of frame)   // smooth turning of the view
   }
 
   function updateCamera(dt) {
@@ -574,7 +574,7 @@
       }
       const sp = sidePos || (sidePos = new THREE.Vector3()); track.at(sideS, sideLat, tgt.y + 2.3, sp); camera.position.copy(sp);
       const q0 = camera.quaternion.clone(); camera.lookAt(tgt.x, tgt.y + 1.6, tgt.z);
-      if (!sideSnap && !orbit.fresh) camera.quaternion.copy(q0).slerp(camera.quaternion, 1 - Math.exp(-7 * dt)); sideSnap = false; orbit.fresh = false;
+      if (!sideSnap && !orbit.fresh) { const qt = camera.quaternion.clone(); camera.quaternion.copy(q0).slerp(qt, 1 - Math.exp(-7 * dt)); } sideSnap = false; orbit.fresh = false;
     }   // side view: poles/canopies may pull it in only to ~15 units, never down to the train's own width   // side view travels alongside the locomotive (the old fixed trackside spot made the train a speck, then jumped ahead as it passed)
     camera.updateProjectionMatrix();
     sky.update(camera, body.getWorldPosition(v4), game.t);
