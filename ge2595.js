@@ -12,11 +12,86 @@ const Ge2595 = (() => {
       return geo; }).catch(() => null);
     return meshes[name];
   }
-  let meshMat = null;
+  /* painted textures for the mesh body (colours sampled from the reference photo); side / front / rear are separate planar projections */
+  function paintSet() {
+    const RED = '#ed2120', WHITE = '#f6f6f6', DARK = '#393430', GLASS = '#5c828b';
+    const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.08 }); };
+    const paintSide = (flip) => (x, w, h) => {
+      const X = (fz) => fz * w, Y = (fy) => (1 - fy) * h;
+      x.fillStyle = WHITE; x.fillRect(0, 0, w, h);
+      x.fillStyle = 'rgba(150,155,160,.35)'; for (let y = Y(0.78); y < Y(0.24); y += 8) x.fillRect(X(0.03), y, X(0.58) - X(0.03), 2);   // hood ribs
+      x.fillStyle = RED; x.fillRect(0, 0, w, Y(0.80));
+      x.fillStyle = DARK; x.fillRect(0, Y(0.22), w, h - Y(0.22));
+      // vertical-slat louvre grille behind the cab + white door panel
+      const gx = X(0.60), gw = X(0.80) - X(0.60), gy = Y(0.74), gh = Y(0.30) - Y(0.74);
+      x.fillStyle = '#aeaea4'; x.fillRect(gx, gy, gw, gh); x.fillStyle = '#323228'; for (let sx = gx + 6; sx < gx + gw - 4; sx += 10) x.fillRect(sx, gy + 6, 4, gh - 12);
+      x.strokeStyle = '#e8e8e8'; x.lineWidth = 8; x.strokeRect(gx, gy, gw, gh);
+      x.strokeStyle = '#8f9399'; x.lineWidth = 4; x.strokeRect(X(0.805), Y(0.76), X(0.832) - X(0.805), Y(0.28) - Y(0.76)); x.strokeRect(X(0.81), Y(0.62), X(0.826) - X(0.81), Y(0.42) - Y(0.62));
+      // cab window: silver frame, two glass panes
+      const wx = X(0.84), ww = X(0.915) - X(0.84), wy = Y(0.78), wh = Y(0.55) - Y(0.78);
+      x.fillStyle = '#d3d6da'; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12); x.fillStyle = GLASS; x.fillRect(wx, wy, ww / 2 - 4, wh); x.fillRect(wx + ww / 2 + 4, wy, ww / 2 - 4, wh);
+      x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(wx, wy, ww / 2 - 4, wh * 0.35); x.fillRect(wx + ww / 2 + 4, wy, ww / 2 - 4, wh * 0.35);
+      x.strokeStyle = '#8f9399'; x.lineWidth = 4; x.strokeRect(X(0.925), Y(0.80), X(0.955) - X(0.925), Y(0.28) - Y(0.80));   // cab door
+      if (!flip) { x.fillStyle = '#111'; x.font = 'bold 54px sans-serif'; x.textAlign = 'center'; x.fillText('ج/4001', X(0.88), Y(0.40)); }
+      // zig-zag line
+      x.strokeStyle = '#111'; x.lineWidth = 4; x.beginPath(); x.moveTo(X(0.32), Y(0.28)); x.lineTo(X(0.345), Y(0.62)); x.lineTo(X(0.36), Y(0.42)); x.lineTo(X(0.378), Y(0.55)); x.lineTo(X(0.395), Y(0.28)); x.stroke();
+      // rear dark window panel
+      x.fillStyle = '#2b2a28'; x.fillRect(X(0.035), Y(0.78), X(0.095) - X(0.035), Y(0.50) - Y(0.78)); x.strokeStyle = '#eee'; x.lineWidth = 5; x.strokeRect(X(0.035), Y(0.78), X(0.095) - X(0.035), Y(0.50) - Y(0.78));
+      const gr = x.createLinearGradient(0, Y(0.45), 0, h); gr.addColorStop(0, 'rgba(60,50,40,0)'); gr.addColorStop(1, 'rgba(60,50,40,.45)'); x.fillStyle = gr; x.fillRect(0, Y(0.45), w, h - Y(0.45));
+    };
+    const side = mk(2048, 512, paintSide(false));
+    const sideB = mk(2048, 512, (x, w, h) => { paintSide(true)(x, w, h); x.save(); x.translate(0.88 * w, 0); x.scale(-1, 1); x.fillStyle = '#111'; x.font = 'bold 54px sans-serif'; x.textAlign = 'center'; x.fillText('ج/4001', 0, (1 - 0.40) * h); x.restore(); });
+    const front = mk(1024, 512, (x, w, h) => {
+      const Y = (fy) => (1 - fy) * h, U = (u) => u * w;
+      x.fillStyle = '#d3d6d9'; x.fillRect(0, 0, w, h); x.fillStyle = RED; x.fillRect(0, 0, w, Y(0.80)); x.fillStyle = '#2c2a28'; x.fillRect(0, Y(0.52), w, h - Y(0.52));
+      const gg = x.createLinearGradient(0, Y(0.52), 0, Y(0.40)); gg.addColorStop(0, 'rgba(44,42,40,0)'); gg.addColorStop(1, 'rgba(44,42,40,1)'); x.fillStyle = gg; x.fillRect(0, Y(0.60), w, Y(0.40) - Y(0.60));
+      [[0.545, 0.915], [0.085, 0.455]].forEach(([a, b]) => { const wx = U(a), ww = U(b) - U(a), wy = Y(0.78), wh = Y(0.56) - Y(0.78);
+        x.fillStyle = '#c9ced3'; x.fillRect(wx - 7, wy - 7, ww + 14, wh + 14); x.fillStyle = '#35616b'; x.fillRect(wx, wy, ww, wh); x.fillStyle = '#1b2c31'; for (let sx = wx + 6; sx < wx + ww - 3; sx += 12) x.fillRect(sx, wy, 5, wh); });
+      x.fillStyle = '#e8eaec'; [0.46, 0.54].forEach((u) => { x.beginPath(); x.arc(U(u), Y(0.46), 15, 0, 7); x.fill(); x.strokeStyle = '#9aa0a6'; x.lineWidth = 4; x.stroke(); });
+      x.fillStyle = '#8a1420'; [0.07, 0.93].forEach((u) => { x.beginPath(); x.arc(U(u), Y(0.46), 11, 0, 7); x.fill(); });
+      x.fillStyle = '#6b4a2a'; x.beginPath(); x.arc(U(0.5), Y(0.40), 8, 0, 7); x.fill();
+      const dg = x.createLinearGradient(0, Y(0.35), 0, h); dg.addColorStop(0, 'rgba(70,52,36,0)'); dg.addColorStop(1, 'rgba(70,52,36,.6)'); x.fillStyle = dg; x.fillRect(0, Y(0.35), w, h - Y(0.35));
+    });
+    const rear = mk(512, 256, (x, w, h) => { x.fillStyle = WHITE; x.fillRect(0, 0, w, h); x.fillStyle = RED; x.fillRect(0, 0, w, h * 0.2); x.fillStyle = DARK; x.fillRect(0, h * 0.78, w, h * 0.22); x.fillStyle = '#c0151b'; [0.2, 0.8].forEach((u) => { x.beginPath(); x.arc(u * w, h * 0.6, 9, 0, 7); x.fill(); }); });
+    const other = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.08 });
+    return { side, sideB, front, rear, other };
+  }
+  let meshMats = null;
+  /* split the triangles into 5 classes (+x side, -x side, front, rear, everything else) with their own planar UVs; returns one geometry with material groups */
+  function splitGeo(src) {
+    const P = src.getAttribute('position').array, C = src.getAttribute('color').array, I = src.index.array, L = 20.9, H = 4.42, W = 3.07;
+    const cls = [[], [], [], [], []];
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      let k = 4; if (Math.abs(ny) <= 0.7) { if (Math.abs(nx) >= Math.abs(nz)) k = nx > 0 ? 0 : 1; else k = nz > 0 ? 2 : 3; }
+      cls[k].push(I[t], I[t + 1], I[t + 2]);
+    }
+    const pos = [], uv = [], col = [], idx = [], groups = []; const mats = [0, 1, 2, 3, 4];
+    cls.forEach((tris, k) => {
+      const map = new Map(), start = idx.length;
+      tris.forEach((v) => {
+        let n = map.get(v);
+        if (n === undefined) {
+          n = pos.length / 3; map.set(v, n); const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+          pos.push(x, y, z); col.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]);
+          const fz = (z + L / 2) / L, fy = y / H, fx = (x + W / 2) / W;
+          if (k === 0) uv.push(fz, fy); else if (k === 1) uv.push(fz, fy); else if (k === 2) uv.push(fx, fy); else if (k === 3) uv.push(1 - fx, fy); else uv.push(0, 0);
+        }
+        idx.push(n);
+      });
+      groups.push([start, idx.length - start, mats[k]]);
+    });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx.length > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); geo.computeVertexNormals(); groups.forEach((g) => geo.addGroup(g[0], g[1], g[2])); return geo;
+  }
   function attachMesh(root, name) {
     const h = root.getObjectByName('meshHolder'); if (!h) return;
-    loadMesh(name).then((geo) => { if (!geo) return; meshMat = meshMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.08 });
-      const m = new THREE.Mesh(geo, meshMat); m.rotation.y = Math.PI / 2; m.castShadow = true; m.receiveShadow = true; h.add(m); });
+    loadMesh(name).then((src) => { if (!src) return;
+      if (!src.userData.split) { meshMats = meshMats || paintSet(); src.userData.split = splitGeo(src); }
+      const M = meshMats, m = new THREE.Mesh(src.userData.split, [M.sideB, M.side, M.front, M.rear, M.other]);
+      m.rotation.y = Math.PI / 2; m.castShadow = true; m.receiveShadow = true; h.add(m); });
   }
   function make(pal) {
     pal = Object.assign({ base: '#d5dae0', red: '#d9121a', redHex: 0xd9121a, noseBase: '#d9121a', noseStripe: '#d8dde3', num: '٢٥٩٥', wedge: false }, pal || {});
