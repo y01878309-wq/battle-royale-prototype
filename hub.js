@@ -594,7 +594,6 @@ const SetUI = {
     row(c, this.esc(T('owners1a')), this.esc(T('owners1b'))); row(c, this.esc(T('owners2a')), this.esc(T('owners2b')));
     c = this.card(m, L('أصوات', 'Sounds'), '🔊'); row(c, 'Freight Train Passing By — Alex_Jauk (Pixabay)', ''); row(c, 'Loud Train Horn — u_c0ee1mc2q3 (Pixabay)', 'مرخّصة للاستخدام حسب رخصة Pixabay.');
     c = this.card(m, L('المكتبات المستخدمة', 'Libraries'), '🧩'); row(c, 'three.js (MIT License)', 'مكتبة الرسوم ثلاثية الأبعاد.'); row(c, 'Firebase (Google)', 'الحسابات والتصنيف واللعب الأونلاين.');
-    if (typeof Models !== 'undefined') { c = this.card(m, L('موديلات ثلاثية الأبعاد (CC BY 4.0)', '3D models credits (CC BY 4.0)'), '🚆'); this.note(c, L('الموديلات دي مرخّصة CC BY 4.0، وأسماء أصحابها محفوظة هنا. بعضها اتعدّل ودهن بألوان مصرية.', 'Models under CC BY 4.0; some repainted.')); for (const t of Models.CREDITS().concat(typeof People !== 'undefined' ? People.CREDITS() : [])) row(c, t, ''); }
     c = this.card(m, L('ممنوع', 'Not allowed'), '⛔');
     for (const t of ['نسخ اللعبة أو أي جزء منها (الكود أو الرسومات أو الأصوات أو النصوص).', 'إعادة نشرها أو رفعها على أي موقع أو متجر تطبيقات باسم غير اسم أصحابها.', 'تعديلها أو فك تغليفها أو استخراج ملفاتها وبيعها أو إعادة استخدامها.', 'بيع حسابات اللاعبين أو العملات أو التلاعب بالرصيد أو الغش بأي طريقة.', 'الطباعة أو التصوير لأغراض تجارية من غير إذن مكتوب.']) row(c, '✖ ' + t, '');
     row(c, 'المخالفة', 'أي نسخ أو استغلال من غير إذن بيعرّض صاحبه للمساءلة القانونية، وبنحتفظ بحقنا في إيقاف أي حساب مخالف.');
@@ -608,6 +607,7 @@ const SetUI = {
     row(c, 'التواصل', 'رقم التواصل اللي بتكتبه في حسابك اختياري، ومبيظهرش لأي لاعب.');
     c = this.card(m, L('شكر ومصادر', 'Credits'), 'ℹ');
     for (const [a, b] of [['القطارات والمحطات والعربيات والناس والمباني', 'مرسومة بالكود جوه اللعبة نفسها'], ['مكتبة الرسم ثلاثي الأبعاد', 'Three.js (MIT)'], ['الخطوط', 'Reem Kufi · Tajawal (OFL)'], ['الأصوات', 'مولّدة بالكود'], ['اللعبة مستوحاة من', 'السكك الحديدية المصرية — مع احترام كل ملاك العلامات المذكورة']]) row(c, a, b);
+    if (typeof Models !== 'undefined') { c = this.card(m, L('موديلات ثلاثية الأبعاد (CC BY 4.0)', '3D models credits (CC BY 4.0)'), '🚆');  for (const t of Models.CREDITS().concat(typeof People !== 'undefined' ? People.CREDITS() : [])) { const r = c.appendChild(Menu.el('div', 'set-row', '<span><small style="font-size:1.2vh;opacity:.6;line-height:1.3">' + this.esc(t) + '</small></span>')); } }
   },
   t_reset(m) {
     const L = (a, e) => this.L(a, e), c = this.card(m, L('إعادة تعيين', 'Reset'), '↻');
