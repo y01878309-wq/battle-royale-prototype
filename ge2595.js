@@ -47,7 +47,7 @@ const Ge2595 = (() => {
       const gg = x.createLinearGradient(0, Y(0.52), 0, Y(0.40)); gg.addColorStop(0, 'rgba(44,42,40,0)'); gg.addColorStop(1, 'rgba(44,42,40,1)'); x.fillStyle = gg; x.fillRect(0, Y(0.60), w, Y(0.40) - Y(0.60));
       [[0.545, 0.915], [0.085, 0.455]].forEach(([a, b]) => { const wx = U(a), ww = U(b) - U(a), wy = Y(0.78), wh = Y(0.56) - Y(0.78);
         x.fillStyle = '#c9ced3'; x.fillRect(wx - 7, wy - 7, ww + 14, wh + 14); x.fillStyle = '#35616b'; x.fillRect(wx, wy, ww, wh); x.fillStyle = '#1b2c31'; for (let sx = wx + 6; sx < wx + ww - 3; sx += 12) x.fillRect(sx, wy, 5, wh); });
-      x.fillStyle = '#e8eaec'; [0.46, 0.54].forEach((u) => { x.beginPath(); x.arc(U(u), Y(0.46), 15, 0, 7); x.fill(); x.strokeStyle = '#9aa0a6'; x.lineWidth = 4; x.stroke(); });
+      
       x.fillStyle = '#8a1420'; [0.07, 0.93].forEach((u) => { x.beginPath(); x.arc(U(u), Y(0.46), 11, 0, 7); x.fill(); });
       x.fillStyle = '#6b4a2a'; x.beginPath(); x.arc(U(0.5), Y(0.40), 8, 0, 7); x.fill();
       const dg = x.createLinearGradient(0, Y(0.35), 0, h); dg.addColorStop(0, 'rgba(70,52,36,0)'); dg.addColorStop(1, 'rgba(70,52,36,.6)'); x.fillStyle = dg; x.fillRect(0, Y(0.35), w, h - Y(0.35));
@@ -65,6 +65,7 @@ const Ge2595 = (() => {
       const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
       const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      if (Math.max(P[a+1], P[b+1], P[c+1]) < 1.55 && Math.min(P[a+2], P[b+2], P[c+2]) > 8.9) continue;
       let k = 4; if (Math.abs(ny) <= 0.7) { if (Math.abs(nx) >= Math.abs(nz)) k = nx > 0 ? 0 : 1; else k = nz > 0 ? 2 : 3; }
       cls[k].push(I[t], I[t + 1], I[t + 2]);
     }
@@ -86,12 +87,31 @@ const Ge2595 = (() => {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setIndex(idx.length > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); geo.computeVertexNormals(); groups.forEach((g) => geo.addGroup(g[0], g[1], g[2])); return geo;
   }
+  /* clean replacement for the noisy lower nose: dark skirt, red buffers, red/brown posts, coupler (mesh-local axes, front = +z) */
+  function cleanFront() {
+    const G = new THREE.Group(), mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.15 });
+    const box = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); G.add(m); return m; };
+    const cyl = (r, l, x, y, z, c, ax) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 16), mat(c)); m.position.set(x, y, z); if (ax === 'z') m.rotation.x = Math.PI / 2; G.add(m); return m; };
+    box(2.74, 0.95, 1.1, 0, 1.05, 9.85, 0x151413);                // dark skirt under the face
+    box(2.9, 0.12, 1.2, 0, 0.55, 9.85, 0x1d1c1a);                 // bottom plate
+    [-1, 1].forEach((s) => {
+      cyl(0.09, 0.9, s * 1.0, 0.95, 10.15, 0x4a4a4a, 'z');         // buffer stem
+      cyl(0.21, 0.12, s * 1.0, 0.95, 10.62, 0xc4141a, 'z');       // red buffer head
+      cyl(0.11, 0.55, s * 0.5, 1.28, 10.3, 0xc4141a);              // post, red upper
+      cyl(0.11, 0.5, s * 0.5, 0.78, 10.3, 0x6b4a2a);               // post, brown lower
+    });
+    box(0.5, 0.14, 0.9, 0, 0.72, 10.25, 0x55575a);                // coupler bar
+    box(0.9, 0.05, 0.05, 0, 1.0, 10.45, 0x333333);                // wire
+    [-0.28, 0.28].forEach((s) => cyl(0.1, 0.06, s, 1.95, 10.47, 0xfff1b8, 'z')); // headlamps
+    return G;
+  }
   function attachMesh(root, name) {
     const h = root.getObjectByName('meshHolder'); if (!h) return;
     loadMesh(name).then((src) => { if (!src) return;
       if (!src.userData.split) { meshMats = meshMats || paintSet(); src.userData.split = splitGeo(src); }
       const M = meshMats, m = new THREE.Mesh(src.userData.split, [M.sideB, M.side, M.front, M.rear, M.other]);
-      m.rotation.y = Math.PI / 2; m.castShadow = true; m.receiveShadow = true; h.add(m); });
+      const grp = new THREE.Group(); grp.rotation.y = Math.PI / 2; grp.add(m); grp.add(cleanFront());
+      m.castShadow = true; m.receiveShadow = true; h.add(grp); });
   }
   function make(pal) {
     pal = Object.assign({ base: '#d5dae0', red: '#d9121a', redHex: 0xd9121a, noseBase: '#d9121a', noseStripe: '#d8dde3', num: '٢٥٩٥', wedge: false }, pal || {});
