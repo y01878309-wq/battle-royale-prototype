@@ -161,7 +161,7 @@ const Ge2595 = (() => {
           ctx.beginPath(); ctx.moveTo(96,0); ctx.lineTo(96,512); ctx.moveTo(416,0); ctx.lineTo(416,512); ctx.stroke();
           ctx.fillStyle='#f1f5f9'; ctx.font='bold 16px Arial'; ctx.textAlign='center';
           ctx.fillText('EGYPTIAN NATIONAL RAILWAYS', 256, 170);
-          if (pal.noseDark) { const dg = ctx.createLinearGradient(0,290,0,512); dg.addColorStop(0,'rgba(38,40,44,0)'); dg.addColorStop(0.25,'rgba(38,40,44,1)'); dg.addColorStop(1,'rgba(30,26,22,1)'); ctx.fillStyle=dg; ctx.fillRect(0,290,512,222); }
+          if (pal.noseDark) { const dg = ctx.createLinearGradient(0,150,0,512); dg.addColorStop(0,'rgba(38,40,44,0)'); dg.addColorStop(0.18,'rgba(38,40,44,1)'); dg.addColorStop(1,'rgba(30,26,22,1)'); ctx.fillStyle=dg; ctx.fillRect(0,150,512,362); }
           if (pal.grime) { const gg = ctx.createLinearGradient(0,300,0,512); gg.addColorStop(0,'rgba(70,55,40,0)'); gg.addColorStop(1,'rgba(70,55,40,.55)'); ctx.fillStyle=gg; ctx.fillRect(0,300,512,212); for (let i=0;i<60;i++){ ctx.fillStyle='rgba(60,45,30,'+(0.05+Math.random()*0.12)+')'; ctx.fillRect(Math.random()*512, 380+Math.random()*130, 4+Math.random()*26, 3+Math.random()*14); } }
           const nt = new THREE.CanvasTexture(c); nt.encoding = THREE.sRGBEncoding; return nt;
         }
@@ -345,8 +345,8 @@ const Ge2595 = (() => {
         [1, -1].forEach(dir => {
           locoRoot.add(new THREE.Mesh(createArchedCab(dir), M.cab));
           if (pal.cabRoof) { add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 2.0), M.hull), dir*8.9, 4.5 - (pal.cabLow?0.22:0), 0); }
-          const nf = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(2.34, 1.42), noseMat), dir*10.285, 1.75, 0);
-          nf.rotation.order='YXZ'; nf.rotation.y=dir===1?Math.PI/2:-Math.PI/2; nf.rotation.x=-0.055;
+          const nf = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(pal.refFront ? 2.74 : 2.34, pal.refFront ? 1.9 : 1.42), noseMat), dir*(pal.refFront ? 10.31 : 10.285), pal.refFront ? 1.85 : 1.75, 0);
+          nf.rotation.order='YXZ'; nf.rotation.y=dir===1?Math.PI/2:-Math.PI/2; nf.rotation.x=-0.055; if (pal.hideNose) nf.visible = false;
 
           for (let r=0; r<(pal.refFront?0:3); r++) for (let col=-1; col<=1; col++) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.036, 0.24), M.iron), dir*10.30, 1.56+r*0.11, col*0.34);
           (pal.refFront ? [] : [-0.86, 0.86]).forEach(sz => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.16), M.red), dir*10.29, 1.24, sz));
