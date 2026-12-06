@@ -378,6 +378,17 @@ class Train {
         f.position.set(cx + o + (Math.random() - 0.5) * 0.06, FL - 0.02, z + 0.02); f.rotation.y = (Math.random() - 0.5) * 0.35; f.scale.setScalar(0.92 + Math.random() * 0.14); g.add(f); ppl.push(f);
       }
     }
+    // tea: a vendor's cart in the aisle near the far end (urn, glasses on a tray, biscuits) + glasses of tea on the window sills
+    { const teaM = new THREE.MeshStandardMaterial({ color: 0xb2561a, transparent: true, opacity: 0.88, roughness: 0.15 }), steel = L(0xb8bcc2, 0.3), cartM = L(0x2f6b4a, 0.25), tray = L(0xd8d8d8, 0.35), bisc = L(0xd9a65a, 0.3);
+      const cz = hl - 3.4, glassAt = (x, y, z) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.075, 12), teaM); c.position.set(x, y, z); g.add(c); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.01, 12), tray); s.position.set(x, y - 0.042, z); g.add(s); };
+      bx(0.5, 0.62, 0.9, cartM, 0, FL + 0.37, cz); bx(0.54, 0.04, 0.94, steel, 0, FL + 0.7, cz);                      // cart body + top
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 12), dark); w.rotation.z = Math.PI / 2; w.position.set(sx * 0.26, FL + 0.08, cz + sz * 0.34); g.add(w); }
+      const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.34, 16), steel); urn.position.set(0, FL + 0.9, cz - 0.25); g.add(urn);
+      const lid = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), steel); lid.position.set(0, FL + 1.07, cz - 0.25); g.add(lid);
+      const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.1, 8), dark); tap.rotation.z = Math.PI / 2; tap.position.set(0.15, FL + 0.82, cz - 0.25); g.add(tap);
+      for (let i = 0; i < 6; i++) glassAt(-0.14 + (i % 3) * 0.14, FL + 0.77, cz + 0.12 + Math.floor(i / 3) * 0.14);
+      bx(0.22, 0.05, 0.18, bisc, 0.14, FL + 0.74, cz + 0.36);
+      for (const sx of [-1, 1]) for (let k = -Math.floor(hl / 1.95); k <= Math.floor(hl / 1.95); k += 2) if (Math.abs(k * 1.95) < hl - 1.2) glassAt(sx * (hw - 0.09), 1.9 + 0.04, k * 1.95 + (sx > 0 ? 0.3 : -0.3)); }
     g.position.z = isFinite(zc) ? zc : 0; g.visible = false; v.body.add(g); this.interior = g; this.insideLen = len; this.insideZ = g.position.z;
   }
   buildCoach0(style, ci) {

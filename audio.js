@@ -211,7 +211,7 @@ const Sound = {
       try {
         const v = this.voice(), u = new SpeechSynthesisUtterance(plain);
         if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-EG';   // no Arabic voice listed: still ask for Arabic and let the browser choose
-        u.rate = 0.88; u.pitch = 0.95; u.volume = Math.min(1, this.vol('vVoice'));
+        u.rate = kind === 'comm' ? 1.0 : 0.88; u.pitch = kind === 'comm' ? 1.12 : 0.95; u.volume = Math.min(1, this.vol('vVoice'));
         let started = false; u.onstart = () => { started = true; }; u.onerror = () => { if (!started) { this.ttsBad = true; this.speakOnline(text, kind); } };
         setTimeout(() => { if (!started && !ss.speaking) { this.ttsBad = true; try { ss.cancel(); } catch (e) { /* */ } this.speakOnline(text, kind); } }, 3000);   // the phone's own voice never started (common in the APK): stream the speech instead
         const talk = () => { try { ss.resume(); ss.speak(u); } catch (e) { this.ttsBad = true; this.speakOnline(text, kind); } };
