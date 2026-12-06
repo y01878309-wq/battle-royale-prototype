@@ -564,7 +564,7 @@
     } else if (k === 'flank') { orbit(26, Math.PI / 2, dt, 2.6, 1); }   // side-on, travels beside the train; poles and canopies can't pull it in against the train
     else if (k === 'front') { orbit(10.5, 0, dt, 2.2, 1); }
     else if (k === 'chase') { orbit(23, Math.PI, dt, 3.0, 1); }   // floors: a pole/canopy in the way may pull the camera in, but never down to a few units from the train
-    else if (k === 'top') { orbit(60, Math.PI, dt, 1.0); }
+    else if (k === 'top') { orbit(60, Math.PI, dt, 1.0, 1); }   // minF 1: poles, canopies and buildings below can no longer drag the overhead camera in close to the train
     else {
       /* Trackside camera: waits beside the line a little AHEAD of the train, watches it arrive and go by, then hops ahead to the other side and waits again. */
       body.getWorldPosition(tgt); const sT = game.s, vv = game.v;
