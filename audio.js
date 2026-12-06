@@ -211,7 +211,7 @@ const Sound = {
       try {
         const v = this.voice(), u = new SpeechSynthesisUtterance(plain);
         if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-EG';   // no Arabic voice listed: still ask for Arabic and let the browser choose
-        u.rate = kind === 'comm' ? 1.0 : 0.88; u.pitch = kind === 'comm' ? 1.12 : 0.95; u.volume = Math.min(1, this.vol('vVoice'));
+        u.rate = 1.0; u.pitch = 1.12;   // the new voice, for every kind of speech u.volume = Math.min(1, this.vol('vVoice'));
         let started = false; u.onstart = () => { started = true; }; u.onerror = () => { if (!started) { this.ttsBad = true; this.speakOnline(text, kind); } };
         setTimeout(() => { if (!started && !ss.speaking) { this.ttsBad = true; try { ss.cancel(); } catch (e) { /* */ } this.speakOnline(text, kind); } }, 3000);   // the phone's own voice never started (common in the APK): stream the speech instead
         const talk = () => { try { ss.resume(); ss.speak(u); } catch (e) { this.ttsBad = true; this.speakOnline(text, kind); } };
@@ -236,7 +236,7 @@ const Sound = {
       if (!url && navigator.onLine) url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=' + encodeURIComponent(parts[k]);
       if (id !== this._sid) return; if (!url) { next(k + 1); return; }
       if (parts[k + 1]) this.voiceBlob(parts[k + 1]).catch(() => {});   // get the next piece ready while this one plays
-      const au = this._au = new Audio(url); au.volume = vol; au.onended = () => next(k + 1); au.onerror = () => next(k + 1);
+      const au = this._au = new Audio(url); au.volume = vol; try { au.preservesPitch = false; au.mozPreservesPitch = false; au.webkitPreservesPitch = false; au.playbackRate = 1.1; } catch (e) { /* */ }   // the new voice: a little faster and higher, same for every kind of speech au.onended = () => next(k + 1); au.onerror = () => next(k + 1);
       const p = au.play(); if (p && p.catch) p.catch(() => {});
     };
     setTimeout(() => next(0), 700);
