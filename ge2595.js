@@ -482,17 +482,19 @@ const Ge2595 = (() => {
           const cdy = pal.cabLow ? 0.22 : 0, by = 4.5 - cdy;
           const rm = M.hull, dk = new THREE.MeshStandardMaterial({ color: 0x241a30, metalness: 0.5, roughness: 0.25 });
           // taller front housing with an angled dark lens + two roof lamps, and the red L-shaped fin behind it (as in the reference)
-          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 1.25), rm), dir*8.9, by + 0.05, 0);
-          const lens = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.3), dk), dir*9.14, by + 0.26, -0.15, 0, dir===1?Math.PI/2:-Math.PI/2, 0);
-          lens.rotation.order = 'YXZ'; lens.rotation.x = -0.8;
-          [-0.3, 0.0].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), M.lampW), dir*9.12, by + 0.36, z, 0, dir===1?Math.PI/2:-Math.PI/2, 0).rotation.x = 0);
-          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.1), rm), dir*8.6, by + 0.45, 0.5);
-          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.1), rm), dir*8.8, by + 0.67, 0.5);
+          const hy = by + 0.42;
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.62, 1.5), rm), dir*8.75, hy, -0.15);
+          const lens = add(locoRoot, new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.5), dk), dir*9.32, hy + 0.04, -0.3, 0, dir===1?Math.PI/2:-Math.PI/2, 0);
+          lens.rotation.order = 'YXZ'; lens.rotation.x = -0.5;
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 1.5), rm), dir*9.15, hy - 0.08, -0.15);
+          [-0.6, -0.15].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.08, 16), M.lampW), dir*9.41, hy + 0.06, z, 0, dir===1?Math.PI/2:-Math.PI/2, 0));
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.14), rm), dir*8.45, hy + 0.55, 0.45);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.1, 0.14), rm), dir*8.8, hy + 0.8, 0.45);
         }
         if (pal.refFront) {
           // red ball buffers on sticks, rust/pipe cluster under the face, tilted dark window on the roof box, heavier bogie frames
           [-1.45, 1.45].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 8), M.iron), dir*10.5, 1.2, z, 0, 0, Math.PI/2); add(locoRoot, new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), new THREE.MeshStandardMaterial({ color: 0xc8141a, roughness: 0.4 })), dir*10.78, 1.2, z); });
-          [-1.0, 1.0].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 10), new THREE.MeshStandardMaterial({ color: 0xc8141a, roughness: 0.5 })), dir*10.5, 1.15, z));
+          [-1.0, 1.0].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0xc8141a, roughness: 0.5 })), dir*10.5, 1.3, z); add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 0.9 })), dir*10.5, 1.07, z); });
           [0.95, 0.8, 0.65].forEach((yy, i) => { const pts = [new THREE.Vector3(dir*10.5, yy + 0.35, -1.0), new THREE.Vector3(dir*10.62, yy - 0.05 - i*0.03, -0.35), new THREE.Vector3(dir*10.6, yy - 0.1, 0.35), new THREE.Vector3(dir*10.5, yy + 0.35, 1.0)]; add(locoRoot, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.012, 5), M.black), 0, 0, 0); });
           [-0.4, 0, 0.4].forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 8), M.iron), dir*10.45, 0.85, z, 0, 0, Math.PI/2));
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.3), M.iron), dir*10.42, 0.95, 0);
@@ -503,7 +505,7 @@ const Ge2595 = (() => {
           const fy = dir === 1 ? 1 : 1, rotY = dir === 1 ? Math.PI/2 : -Math.PI/2;
           [-0.15, 0.05].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 18), ring), dir*10.33, 2.4, z, 0, 0, Math.PI/2); add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.052, 18), M.lampW), dir*10.36, 2.4, z, 0, rotY, 0); });
           [-1.22, 1.22].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 14), ring), dir*10.3, 2.3, z, 0, 0, Math.PI/2); add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.058, 14), new THREE.MeshBasicMaterial({ color: 0x8a1420 })), dir*10.33, 2.3, z, 0, rotY, 0); });
-          add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.055, 12), new THREE.MeshBasicMaterial({ color: 0xf2c200 })), dir*10.34, 2.17, -0.05, 0, rotY, 0);
+          add(locoRoot, new THREE.Mesh(new THREE.CircleGeometry(0.055, 12), new THREE.MeshBasicMaterial({ color: 0x7a4a22 })), dir*10.34, 2.17, -0.05, 0, rotY, 0);
         }
         if (pal.pipes) { [-0.55, 0.55].forEach((z) => { add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 8), M.iron), dir*10.5, 0.95, z); if (!pal.refFront) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0x2a2c30 })), dir*10.45, 1.2, z*1.9); }); add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 8), M.black), dir*10.5, 0.8, 0, Math.PI/2, 0, 0); (pal.refFront ? [] : [-1.28, 1.28]).forEach((z) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.3), M.steel), dir*10.2, 1.15, z)); }
         if (pal.tanks && dir === 1) [-1, 1].forEach((sd) => [-5.8, 5.8].forEach((bx) => add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.75, 0.55), new THREE.MeshStandardMaterial({ color: 0x1b1d20, metalness: 0.3, roughness: 0.8 })), bx, 0.82, sd * 1.35)));
