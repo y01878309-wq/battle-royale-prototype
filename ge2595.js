@@ -43,8 +43,8 @@ const Ge2595 = (() => {
     const sideB = mk(2048, 512, (x, w, h) => { paintSide(true)(x, w, h); x.save(); x.translate(0.88 * w, 0); x.scale(-1, 1); x.fillStyle = '#111'; x.font = 'bold 54px sans-serif'; x.textAlign = 'center'; x.fillText('ج/4001', 0, (1 - 0.40) * h); x.restore(); });
     const front = mk(1024, 512, (x, w, h) => {
       const Y = (fy) => (1 - fy) * h, U = (u) => u * w;
-      x.fillStyle = '#d3d6d9'; x.fillRect(0, 0, w, h); x.fillStyle = RED; x.fillRect(0, 0, w, Y(0.80)); x.fillStyle = '#2c2a28'; x.fillRect(0, Y(0.52), w, h - Y(0.52));
-      const gg = x.createLinearGradient(0, Y(0.52), 0, Y(0.40)); gg.addColorStop(0, 'rgba(44,42,40,0)'); gg.addColorStop(1, 'rgba(44,42,40,1)'); x.fillStyle = gg; x.fillRect(0, Y(0.60), w, Y(0.40) - Y(0.60));
+      x.fillStyle = '#c7cacd'; x.fillRect(0, 0, w, h); x.fillStyle = RED; x.fillRect(0, 0, w, Y(0.80)); x.fillStyle = '#b81c24'; x.fillRect(0, Y(0.52), w, h - Y(0.52));
+      
       [[0.545, 0.915], [0.085, 0.455]].forEach(([a, b]) => { const wx = U(a), ww = U(b) - U(a), wy = Y(0.78), wh = Y(0.56) - Y(0.78);
         x.fillStyle = '#c9ced3'; x.fillRect(wx - 7, wy - 7, ww + 14, wh + 14); x.fillStyle = '#35616b'; x.fillRect(wx, wy, ww, wh); x.fillStyle = '#1b2c31'; for (let sx = wx + 6; sx < wx + ww - 3; sx += 12) x.fillRect(sx, wy, 5, wh); });
       
@@ -76,7 +76,7 @@ const Ge2595 = (() => {
         let n = map.get(v);
         if (n === undefined) {
           n = pos.length / 3; map.set(v, n); const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
-          pos.push(x, y, z); col.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]);
+          pos.push(x, y, z); { const f = y / H; if (k === 4) { if (f > 0.78) col.push(0.93, 0.13, 0.13); else if (f < 0.3) col.push(0.14, 0.13, 0.12); else col.push(0.72, 0.74, 0.76); } else col.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]); }
           const fz = (z + L / 2) / L, fy = y / H, fx = (x + W / 2) / W;
           if (k === 0) uv.push(fz, fy); else if (k === 1) uv.push(fz, fy); else if (k === 2) uv.push(fx, fy); else if (k === 3) uv.push(1 - fx, fy); else uv.push(0, 0);
         }
@@ -105,11 +105,13 @@ const Ge2595 = (() => {
     [-1.15, 1.15].forEach((s) => cyl(0.07, 0.05, s, 1.62, 10.47, 0xfff1b8, 'z')); // headlamps
     return G;
   }
-  function attachMesh(root, name) {
+  function attachMesh(root, name, sideTex) {
     const h = root.getObjectByName('meshHolder'); if (!h) return;
     loadMesh(name).then((src) => { if (!src) return;
       if (!src.userData.split) { meshMats = meshMats || paintSet(); src.userData.split = splitGeo(src); }
-      const M = meshMats, m = new THREE.Mesh(src.userData.split, [M.sideB, M.side, M.front, M.rear, M.other]);
+      const M = meshMats; let sm = [M.sideB, M.side];
+      if (sideTex) { const t = new THREE.TextureLoader().load(sideTex); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; const one = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0.1 }); sm = [one, one]; }
+      const m = new THREE.Mesh(src.userData.split, [sm[0], sm[1], M.front, M.rear, M.other]);
       const grp = new THREE.Group(); grp.rotation.y = Math.PI / 2; grp.add(m); grp.add(cleanFront());
       m.castShadow = true; m.receiveShadow = true; h.add(grp); });
   }
@@ -654,7 +656,7 @@ const Ge2595 = (() => {
     build(len, pal) {
       const key = pal ? JSON.stringify(pal) : '';
       if (!cache[key]) cache[key] = make(pal);
-      const g = cache[key].root.clone(true), wrap = new THREE.Group(); g.rotation.y = -Math.PI / 2; wrap.add(g); if (pal && pal.mesh) attachMesh(g, pal.mesh);
+      const g = cache[key].root.clone(true), wrap = new THREE.Group(); g.rotation.y = -Math.PI / 2; wrap.add(g); if (pal && pal.mesh) attachMesh(g, pal.mesh, pal.sideTex);
       const s = (len || 21) / 20.9, sy = (pal && pal.sy) || 1; wrap.scale.set(s, s * sy, s);
       wrap.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       return wrap;

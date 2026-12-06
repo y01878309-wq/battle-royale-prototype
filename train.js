@@ -343,7 +343,7 @@ class Train {
     this.inside = v; v.body.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(v.body.matrixWorld).invert(), bb = new THREE.Box3(), tb = new THREE.Box3();
     v.body.traverse((o) => { if (o.isMesh && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); tb.copy(o.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); bb.union(tb); } });
     const len = Math.min(v.len, Math.max(10, bb.max.z - bb.min.z)), zc = (bb.max.z + bb.min.z) / 2, g = new THREE.Group(), L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: e == null ? 0.32 : e });
-    const glass = new THREE.MeshBasicMaterial({ color: 0xa8d0e6, transparent: true, opacity: 0.16, depthWrite: false }), cream = L(0xe9e0c8), floorM = L(0x4a3a2c, 0.2), wood = L(0x9a6630, 0.2), dark = L(0x5a3c1c, 0.18);
+    const glass = new THREE.MeshBasicMaterial({ color: 0xa8d0e6, transparent: true, opacity: 0.16, depthWrite: false }), cream = L(0xe9e0c8), floorM = L(this.type.coach && this.type.coach.seat === 'red' ? 0x3d2a1e : 0x4a3a2c, 0.2), wood = L(0x9a6630, 0.2), dark = L(0x5a3c1c, 0.18);
     const bx = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = false; o.receiveShadow = false; g.add(o); return o; };
     const FL = 1.05, hw = 1.42, hl = len / 2 - 0.35;
     bx(hw * 2, 0.06, hl * 2, floorM, 0, FL, 0);
@@ -368,11 +368,16 @@ class Train {
         bx(0.5, 0.04, hl * 2 - 0.4, dark, sx * (hw - 0.27), 2.95, 0); bx(0.03, 0.14, hl * 2 - 0.4, dark, sx * (hw - 0.03), 3.0, 0);   // shelf + back rail
         for (let z = -hl + 0.9; z < hl - 0.7;) { const w = 0.45 + Math.random() * 0.5; if (Math.random() < 0.78) { const h2 = 0.22 + Math.random() * 0.28, bag = bx(0.34 + Math.random() * 0.1, h2, w, bagM[(Math.random() * bagM.length) | 0], sx * (hw - 0.27), 2.97 + h2 / 2, z); bag.rotation.y = (Math.random() - 0.5) * 0.2; if (Math.random() < 0.4) bx(0.26, 0.16, w * 0.6, bagM[(Math.random() * bagM.length) | 0], sx * (hw - 0.27), 2.97 + h2 + 0.08, z); } z += w + 0.15; }
       } }
+    const redSeat = !!(this.type.coach && this.type.coach.seat === 'red'), greySeat = L(0x70747a, 0.1), redM = L(0xa01c22, 0.1), whiteM = L(0xdcdde0, 0.18);
     const rows = Math.floor((hl * 2 - 1.2) / 1.05), z0 = -((rows - 1) * 1.05) / 2, ppl = [];
     const names = ['father', 'police'].filter((n) => typeof People !== 'undefined' && People.ready[n]);
     for (let r = 0; r < rows; r++) for (const sx of [-1, 1]) {
       const z = z0 + r * 1.05, cx = sx * 0.9;
-      bx(1.0, 0.07, 0.46, wood, cx, FL + 0.46, z); bx(1.0, 0.62, 0.07, wood, cx, FL + 0.82, z - 0.26); bx(0.06, 0.45, 0.4, dark, sx * 0.4, FL + 0.23, z); bx(0.06, 0.45, 0.4, dark, sx * 1.4, FL + 0.23, z);
+      if (redSeat) {   // grey seats with a red headrest and white cover, red armrests (2nd class of the new coaches)
+        bx(1.0, 0.1, 0.46, greySeat, cx, FL + 0.46, z); bx(1.0, 0.66, 0.08, greySeat, cx, FL + 0.82, z - 0.26);
+        for (const o of [-0.25, 0.25]) { bx(0.38, 0.2, 0.1, redM, cx + o, FL + 1.2, z - 0.25); bx(0.22, 0.15, 0.11, whiteM, cx + o, FL + 1.21, z - 0.245); }
+        bx(0.05, 0.05, 0.4, redM, cx - 0.5, FL + 0.62, z); bx(0.05, 0.05, 0.4, redM, cx + 0.5, FL + 0.62, z);
+      } else { bx(1.0, 0.07, 0.46, wood, cx, FL + 0.46, z); bx(1.0, 0.62, 0.07, wood, cx, FL + 0.82, z - 0.26); } bx(0.06, 0.45, 0.4, dark, sx * 0.4, FL + 0.23, z); bx(0.06, 0.45, 0.4, dark, sx * 1.4, FL + 0.23, z);
       for (const o of [-0.25, 0.25]) if (names.length && Math.random() < 0.7) {
         const nm = names.length > 1 && Math.random() < 0.6 ? names[0] : names[names.length - 1], f = People.makeSeated(nm); if (!f) continue;
         f.position.set(cx + o + (Math.random() - 0.5) * 0.06, FL - 0.02, z + 0.02); f.rotation.y = (Math.random() - 0.5) * 0.35; f.scale.setScalar(0.92 + Math.random() * 0.14); g.add(f); ppl.push(f);
@@ -391,7 +396,21 @@ class Train {
       for (const sx of [-1, 1]) for (let k = -Math.floor(hl / 1.95); k <= Math.floor(hl / 1.95); k += 2) if (Math.abs(k * 1.95) < hl - 1.2) glassAt(sx * (hw - 0.09), 1.9 + 0.04, k * 1.95 + (sx > 0 ? 0.3 : -0.3)); }
     g.position.z = isFinite(zc) ? zc : 0; g.visible = false; v.body.add(g); this.interior = g; this.insideLen = len; this.insideZ = g.position.z;
   }
+  /* Passenger coach drawn from a real side-view picture (type.coach.tex): the photo is the side wall, with bellows, roof air-conditioner and bogies. */
+  buildTexCoach(ci) {
+    const body = new THREE.Group(), len = 24, W = 3.0, H = 3.5, y0 = 0.62, cs = this.type.coach;
+    if (!Train._ctex) Train._ctex = {};
+    let side = Train._ctex[cs.tex]; if (!side) { const t = new THREE.TextureLoader().load(cs.tex); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; side = Train._ctex[cs.tex] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.08 }); }
+    const white = new THREE.MeshStandardMaterial({ color: 0xe6e8ea, roughness: 0.6 }), grey = new THREE.MeshStandardMaterial({ color: 0xb9bdc2, roughness: 0.5, metalness: 0.3 }), blk = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 });
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(W, H, len), [side, side, white, blk, white, white]); shell.position.y = y0 + H / 2; shell.castShadow = true; shell.receiveShadow = true; body.add(shell);
+    this.box(W - 0.3, 0.22, len - 0.8, white, 0, y0 + H + 0.1, 0, body);                   // rounded-ish roof slab
+    this.box(2.2, 0.32, 5.2, grey, 0, y0 + H + 0.36, 0, body);                               // roof air-conditioner
+    for (const sz of [-1, 1]) this.box(W - 0.5, H - 0.5, 0.7, blk, 0, y0 + H / 2, sz * (len / 2 + 0.3), body);   // gangway bellows
+    this.scene.add(body);
+    return { body, len, bs: 17.4, bogies: [this.makeBogie(2, 2.5), this.makeBogie(2, 2.5)], loco: false };
+  }
   buildCoach0(style, ci) {
+    if (this.type.coach && this.type.coach.tex) return this.buildTexCoach(ci);
     const M = this.cm, body = new THREE.Group();
     if ((style === 'std' || style === 'old' || style === 'talgo') && !this.type.real && typeof Models !== 'undefined' && Models.ready.coach1) {   // real passenger carriage
       const len = 25, cs = this.type.coach || {}, mdl = Models.get('coach1', len, { trim: cs.band != null ? cs.band : cs.trim }); body.add(mdl); this.scene.add(body);
