@@ -48,8 +48,8 @@ const Ge2595 = (() => {
       [[0.545, 0.915], [0.085, 0.455]].forEach(([a, b]) => { const wx = U(a), ww = U(b) - U(a), wy = Y(0.78), wh = Y(0.56) - Y(0.78);
         x.fillStyle = '#c9ced3'; x.fillRect(wx - 7, wy - 7, ww + 14, wh + 14); x.fillStyle = '#35616b'; x.fillRect(wx, wy, ww, wh); x.fillStyle = '#1b2c31'; for (let sx = wx + 6; sx < wx + ww - 3; sx += 12) x.fillRect(sx, wy, 5, wh); });
       
-      x.fillStyle = '#8a1420'; [0.07, 0.93].forEach((u) => { x.beginPath(); x.arc(U(u), Y(0.46), 11, 0, 7); x.fill(); });
-      x.fillStyle = '#6b4a2a'; x.beginPath(); x.arc(U(0.5), Y(0.40), 8, 0, 7); x.fill();
+      
+      
       const dg = x.createLinearGradient(0, Y(0.35), 0, h); dg.addColorStop(0, 'rgba(70,52,36,0)'); dg.addColorStop(1, 'rgba(70,52,36,.6)'); x.fillStyle = dg; x.fillRect(0, Y(0.35), w, h - Y(0.35));
     });
     const rear = mk(512, 256, (x, w, h) => { x.fillStyle = WHITE; x.fillRect(0, 0, w, h); x.fillStyle = RED; x.fillRect(0, 0, w, h * 0.2); x.fillStyle = DARK; x.fillRect(0, h * 0.78, w, h * 0.22); x.fillStyle = '#c0151b'; [0.2, 0.8].forEach((u) => { x.beginPath(); x.arc(u * w, h * 0.6, 9, 0, 7); x.fill(); }); });
@@ -89,11 +89,11 @@ const Ge2595 = (() => {
   }
   /* clean replacement for the noisy lower nose: dark skirt, red buffers, red/brown posts, coupler (mesh-local axes, front = +z) */
   function cleanFront() {
-    const G = new THREE.Group(), mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.15 });
+    const G = new THREE.Group(), mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, metalness: 0 });
     const box = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); G.add(m); return m; };
     const cyl = (r, l, x, y, z, c, ax) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 16), mat(c)); m.position.set(x, y, z); if (ax === 'z') m.rotation.x = Math.PI / 2; G.add(m); return m; };
-    box(2.74, 0.95, 1.1, 0, 1.05, 9.85, 0x151413);                // dark skirt under the face
-    box(2.9, 0.12, 1.2, 0, 0.55, 9.85, 0x1d1c1a);                 // bottom plate
+    box(2.6, 0.95, 0.9, 0, 1.05, 9.75, 0x0f0e0d);                // dark skirt under the face
+    box(2.6, 0.1, 0.9, 0, 0.55, 9.75, 0x0f0e0d);                 // bottom plate
     [-1, 1].forEach((s) => {
       cyl(0.09, 0.9, s * 1.0, 0.95, 10.15, 0x4a4a4a, 'z');         // buffer stem
       cyl(0.21, 0.12, s * 1.0, 0.95, 10.62, 0xc4141a, 'z');       // red buffer head
@@ -102,7 +102,7 @@ const Ge2595 = (() => {
     });
     box(0.5, 0.14, 0.9, 0, 0.72, 10.25, 0x55575a);                // coupler bar
     box(0.9, 0.05, 0.05, 0, 1.0, 10.45, 0x333333);                // wire
-    [-0.28, 0.28].forEach((s) => cyl(0.1, 0.06, s, 1.95, 10.47, 0xfff1b8, 'z')); // headlamps
+    [-1.15, 1.15].forEach((s) => cyl(0.07, 0.05, s, 1.62, 10.47, 0xfff1b8, 'z')); // headlamps
     return G;
   }
   function attachMesh(root, name) {
