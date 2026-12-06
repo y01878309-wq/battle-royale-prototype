@@ -1,6 +1,23 @@
 /* Egyptian GE "General" 2595 locomotive, built in code (author's own model). Long axis is X in the source; build() returns it rotated so the front points to +z. */
 const Ge2595 = (() => {
   const cache = {};
+  /* real scanned/AI mesh bodies (models/<name>.mbin: header n,tri; float32 positions; uint8 vertex colours; uint16 indices). Loaded once, shared by every clone. */
+  const meshes = {};
+  function loadMesh(name) {
+    if (!meshes[name]) meshes[name] = fetch('models/' + name + '.mbin').then((r) => r.arrayBuffer()).then((b) => {
+      const dv = new DataView(b), n = dv.getUint32(0, true), t = dv.getUint32(4, true);
+      const pos = new Float32Array(b.slice(8, 8 + n * 12)), col = new Uint8Array(b.slice(8 + n * 12, 8 + n * 15)), idx = new Uint16Array(b.slice(8 + n * 15, 8 + n * 15 + t * 6));
+      const cf = new Float32Array(n * 3); for (let i = 0; i < cf.length; i++) cf[i] = col[i] / 255;
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(cf, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals();
+      return geo; }).catch(() => null);
+    return meshes[name];
+  }
+  let meshMat = null;
+  function attachMesh(root, name) {
+    const h = root.getObjectByName('meshHolder'); if (!h) return;
+    loadMesh(name).then((geo) => { if (!geo) return; meshMat = meshMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.08 });
+      const m = new THREE.Mesh(geo, meshMat); m.rotation.y = Math.PI / 2; m.castShadow = true; m.receiveShadow = true; h.add(m); });
+  }
   function make(pal) {
     pal = Object.assign({ base: '#d5dae0', red: '#d9121a', redHex: 0xd9121a, noseBase: '#d9121a', noseStripe: '#d8dde3', num: '٢٥٩٥', wedge: false }, pal || {});
     pal.hullHex = pal.hullHex != null ? pal.hullHex : pal.redHex; pal.cabHex = pal.cabHex != null ? pal.cabHex : pal.redHex; pal.roofHex = pal.roofHex != null ? pal.roofHex : pal.hullHex;
@@ -195,7 +212,7 @@ const Ge2595 = (() => {
           return bogie;
         }
 
-        add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(20.6, 0.30, 2.94), M.black), 0, 0.96, 0);
+        if (!pal.mesh) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(20.6, 0.30, 2.94), M.black), 0, 0.96, 0);
         add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.62, 2.15), M.black), 0, 0.52, 0);
         [-1.18, 1.18].forEach(z => {
           add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.48, 0.22), M.iron), -1.7, 0.62, z);
@@ -203,6 +220,7 @@ const Ge2595 = (() => {
         });
         createBogie3(5.8); createBogie3(-5.8);
 
+        if (pal.mesh) { const holder = new THREE.Group(); holder.name = 'meshHolder'; holder.position.y = 0.62; locoRoot.add(holder); return { root: locoRoot, wheels: wheelsList, fans: fansList }; }
         if (pal.model === 'c66') {
           const mk = (c, m = 0.12, r = 0.5) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r });
           const W = mk(pal.bodyHex || 0xeceff2), R = mk(pal.roofHex), D = mk(0x14181e, 0.3, 0.6), GR = mk(0x2a2f36, 0.4, 0.5), SIL = mk(0xc9ced4, 0.7, 0.3);
@@ -541,7 +559,7 @@ const Ge2595 = (() => {
     build(len, pal) {
       const key = pal ? JSON.stringify(pal) : '';
       if (!cache[key]) cache[key] = make(pal);
-      const g = cache[key].root.clone(true), wrap = new THREE.Group(); g.rotation.y = -Math.PI / 2; wrap.add(g);
+      const g = cache[key].root.clone(true), wrap = new THREE.Group(); g.rotation.y = -Math.PI / 2; wrap.add(g); if (pal && pal.mesh) attachMesh(g, pal.mesh);
       const s = (len || 21) / 20.9, sy = (pal && pal.sy) || 1; wrap.scale.set(s, s * sy, s);
       wrap.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       return wrap;
