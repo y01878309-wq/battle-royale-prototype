@@ -7,10 +7,13 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email == 'y01878309@gmail.com';
     }
     function signed() { return request.auth != null; }
+    // موظف شحن: الأدمن بيضيف إيميله في staff/{email}. الموظف يشحن بس (من غير خصم) وكل شحنة لازم يتسجل لها لوج باسمه
+    function isStaff() { return signed() && request.auth.token.email != null && exists(/databases/$(database)/documents/staff/$(request.auth.token.email)); }
     function catalog() { return get(/databases/$(database)/documents/config/catalog).data; }
 
     match /players/{pid} {
       allow read: if isAdmin() || (signed() && (resource == null || resource.data.owner == request.auth.uid));
+      allow get: if isStaff();
       allow create: if signed() && pid.matches('[0-9]{6}')
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.coins == 50 && request.resource.data.get('gems', 0) == 0
@@ -21,7 +24,22 @@ service cloud.firestore {
       allow delete: if signed() && resource.data.owner == request.auth.uid
         && resource.data.coins <= 50 && resource.data.xp == 0;
 
-      allow update: if isAdmin()
+      function staffCredit() {
+        return isStaff() && d().diff(o()).affectedKeys().hasOnly(['gems', 'coins', 'lastLog'])
+          && d().lastLog is string && d().lastLog.size() > 10
+          && existsAfter(/databases/$(database)/documents/logs/$(d().lastLog))
+          && getAfter(/databases/$(database)/documents/logs/$(d().lastLog)).data.admin == request.auth.token.email
+          && getAfter(/databases/$(database)/documents/logs/$(d().lastLog)).data.id == pid
+          && getAfter(/databases/$(database)/documents/logs/$(d().lastLog)).data.amt > 0
+          && ((getAfter(/databases/$(database)/documents/logs/$(d().lastLog)).data.cur == 'gems'
+                && d().get('gems', 0) - o().get('gems', 0) == getAfter(/databases/$(database)/documents/logs/$(d().lastLog)).data.amt
+                && d().get('gems', 0) - o().get('gems', 0) <= 3000 && d().coins == o().coins)
+            || (getAfter(/databases/$(database)/documents/logs/$(d().lastLog)).data.cur == 'coins'
+                && d().coins - o().coins == getAfter(/databases/$(database)/documents/logs/$(d().lastLog)).data.amt
+                && d().coins - o().coins <= 300000 && d().get('gems', 0) == o().get('gems', 0)));
+      }
+
+      allow update: if isAdmin() || staffCredit()
         || (signed() && resource.data.owner == request.auth.uid
             && (nameOk() || contactOk() || buyOk() || tripOk() || claimOk() || giftOk() || compOk() || fineOk()))
         || xferOk() || referOk();
@@ -172,6 +190,17 @@ service cloud.firestore {
 
     match /results/{id} { allow read: if signed(); allow write: if isAdmin(); }
     match /settled/{key} { allow read: if signed(); allow write: if isAdmin(); }
-    match /logs/{id} { allow read, write: if isAdmin(); }
+    match /logs/{id} {
+      allow read, write: if isAdmin();
+      allow read: if isStaff() && resource.data.admin == request.auth.token.email;
+      allow create: if isStaff() && request.resource.data.keys().hasOnly(['at', 'admin', 'id', 'amt', 'cur', 'note', 'name'])
+        && request.resource.data.admin == request.auth.token.email && request.resource.data.amt is int && request.resource.data.amt > 0
+        && request.resource.data.cur in ['gems', 'coins'] && request.resource.data.id.matches('[0-9]{6}');
+    }
+    // قايمة موظفين الشحن (الدوكيومنت اسمه الإيميل بحروف صغيرة). الأدمن بس يكتب، والموظف يقرا نفسه بس
+    match /staff/{email} {
+      allow read: if isAdmin() || (signed() && request.auth.token.email == email);
+      allow write: if isAdmin();
+    }
   }
 }

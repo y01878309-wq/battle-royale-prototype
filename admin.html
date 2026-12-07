@@ -39,7 +39,7 @@ section[hidden]{display:none}textarea{width:100%;padding:11px 12px;border-radius
 </div>
 
 <div id="panel">
-  <nav id="tabs"><button data-t="players" class="on">👤 اللاعبين</button><button data-t="live">🟢 مين متصل دلوقتي</button><button data-t="contests">🏆 المسابقات</button><button data-t="prices">🏷️ الأسعار</button><button data-t="game">⚙️ إعدادات اللعبة</button></nav>
+  <nav id="tabs"><button data-t="players" class="on">👤 اللاعبين</button><button data-t="live">🟢 مين متصل دلوقتي</button><button data-t="contests">🏆 المسابقات</button><button data-t="prices">🏷️ الأسعار</button><button data-t="game">⚙️ إعدادات اللعبة</button><button data-t="staff">👥 موظفين الشحن</button></nav>
   <section data-sec="players">
   <div class="card">
     <h2>كل اللاعبين</h2>
@@ -101,6 +101,39 @@ section[hidden]{display:none}textarea{width:100%;padding:11px 12px;border-radius
     <button class="alt" id="btnLoadPrices">اعرض الأسعار الحالية</button>
     <div id="priceBox"></div>
     <button id="btnSavePrices" style="display:none">احفظ الأسعار</button>
+  </div>
+  </section>
+  <section data-sec="staff" hidden>
+  <div class="card">
+    <h2>إضافة موظف شحن</h2>
+    <p class="dim">اكتب إيميل جيميل الموظف. بعد ما تضيفه، يفتح صفحة الأدمن (admin.html) ويدخل بـ «جوجل» بنفس الإيميل، فيشوف صفحة الشحن وتقريره بس، ومش بيشوف أي حاجة تانية. لازم تنشر قواعد Firestore الجديدة الأول.</p>
+    <label>إيميل الموظف</label><input id="stMail" type="email" dir="ltr" placeholder="someone@gmail.com">
+    <button id="btnStaffAdd">أضف الموظف</button>
+    <div id="stList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>تقرير الشحن (كل الأدمنز)</h2>
+    <div class="row"><button class="alt" id="btnRepAll">حمّل التقرير</button></div>
+    <label>فلتر بإيميل الأدمن</label><select id="repWho"><option value="">الكل</option></select>
+    <div id="repAllTot" style="margin:8px 0;font-weight:700"></div>
+    <div style="overflow-x:auto"><table id="repAllTable" style="width:100%;border-collapse:collapse;font-size:13px"></table></div>
+  </div>
+  </section>
+  <section data-sec="staffwork" hidden>
+  <div class="card">
+    <h2>شحن لاعب</h2>
+    <label>الـ ID بتاع اللاعب (6 أرقام)</label><input id="sPid" inputmode="numeric" maxlength="6" dir="ltr" placeholder="123456">
+    <div class="row"><button class="alt" id="sFind">اعرض اللاعب</button></div>
+    <label>نوع العملة</label><select id="sCur"><option value="gems">💎 ماسة</option><option value="coins">🪙 جنيه لعبة</option></select>
+    <label>المبلغ (رقم موجب)</label><input id="sAmt" inputmode="numeric" dir="ltr" placeholder="100">
+    <label>ملاحظة (رقم العملية أو اسم اللاعب أو المبلغ المدفوع)</label><input id="sNote" placeholder="فودافون كاش 50 جنيه">
+    <button id="sCredit">اشحن</button>
+  </div>
+  <div class="card">
+    <h2>تقريري</h2>
+    <div class="row"><button class="alt" id="btnRepMine">حمّل تقريري</button></div>
+    <div id="repMineTot" style="margin:8px 0;font-weight:700"></div>
+    <div style="overflow-x:auto"><table id="repMineTable" style="width:100%;border-collapse:collapse;font-size:13px"></table></div>
   </div>
   </section>
   <section data-sec="game" hidden>
@@ -193,7 +226,7 @@ const why = (e) => (e && e.code === 'permission-denied') ? 'مرفوض: الحس
 
 if (auth) {
   auth.onAuthStateChanged((u) => {
-    if (u && !u.isAnonymous) { email = u.email || ''; $('panel').style.display = 'block'; $('who').textContent = 'داخل بـ ' + email; $('uidline').textContent = 'UID: ' + u.uid + '  (ده اللي بيتحط في القواعد)'; fillSettle(); watchLive(); }
+    if (u && !u.isAnonymous) { email = u.email || ''; $('who').textContent = 'داخل بـ ' + email; $('uidline').textContent = 'UID: ' + u.uid + '  (ده اللي بيتحط في القواعد)'; enterAs(); }
     else { $('panel').style.display = 'none'; $('who').textContent = ''; $('uidline').textContent = ''; }
   });
   const errTxt = (e) => ({ 'auth/invalid-credential': 'الإيميل أو كلمة السر غلط', 'auth/wrong-password': 'كلمة السر غلط', 'auth/user-not-found': 'الإيميل ده مش متسجل في Authentication', 'auth/invalid-email': 'الإيميل مكتوب غلط', 'auth/operation-not-allowed': 'لازم تفعّل Email/Password من Authentication ← Sign-in method', 'auth/network-request-failed': 'مفيش نت', 'auth/popup-blocked': 'المتصفح منع النافذة، استخدم الإيميل وكلمة السر', 'auth/unauthorized-domain': 'ضيف الدومين في Authentication ← Settings ← Authorized domains' }[e.code] || e.message);
@@ -396,6 +429,70 @@ $('btnSettle').onclick = async () => {
   { const st = () => { try { $('gx_passSt').textContent = localStorage.getItem('qs-adminpass') === '1' ? '✔ الجهاز ده بيدخل اللعبة حتى وهي مقفولة' : 'الجهاز ده بيشوف الصيانة زي أي لاعب'; } catch (e) { /* */ } };
     $('gx_pass').onclick = () => { try { localStorage.setItem('qs-adminpass', '1'); } catch (e) { /* */ } st(); window.open('./', '_blank'); };
     $('gx_passOff').onclick = () => { try { localStorage.removeItem('qs-adminpass'); } catch (e) { /* */ } st(); }; st(); }
+
+/* ---- roles: the owner sees everything; a charging staff member (added by the owner by Gmail) sees only the charge page and their own report ---- */
+const OWNER = 'y01878309@gmail.com', MAIL = (s) => String(s || '').trim().toLowerCase();
+let role = '';
+async function enterAs() {
+  role = '';
+  if (MAIL(email) === OWNER) role = 'owner';
+  else { try { role = (await db.collection('staff').doc(MAIL(email)).get()).exists ? 'staff' : ''; } catch (e) { role = ''; } }
+  if (!role) { $('panel').style.display = 'none'; return log('الإيميل ده (' + email + ') مش مضاف كأدمن أو موظف شحن.', 'bad'); }
+  $('panel').style.display = 'block';
+  const staff = role === 'staff';
+  $('tabs').style.display = staff ? 'none' : '';
+  document.querySelectorAll('section[data-sec]').forEach((s) => { s.hidden = staff ? s.dataset.sec !== 'staffwork' : s.dataset.sec !== 'players'; });
+  document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x.dataset.t === 'players'));
+  if (staff) log('أهلاً. اكتب ID اللاعب والمبلغ واشحن. كل شحنة بتتسجل باسمك.', 'ok'); else { fillSettle(); watchLive(); loadStaff(); }
+}
+const fmtAt = (t) => { try { return t.toDate().toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return '—'; } };
+const curName = (c) => (c === 'gems' ? '💎' : '🪙');
+function drawReport(rows, tbl, tot, showWho) {
+  const sums = { gems: 0, coins: 0 }; rows.forEach((r) => { sums[r.cur] = (sums[r.cur] || 0) + (r.amt || 0); });
+  $(tot).textContent = 'عدد الشحنات: ' + rows.length + ' · إجمالي الماس 💎 ' + sums.gems + ' · إجمالي الجنيه 🪙 ' + sums.coins;
+  $(tbl).innerHTML = '<tr style="text-align:right;opacity:.7"><th>الوقت</th>' + (showWho ? '<th>الأدمن</th>' : '') + '<th>اللاعب</th><th>المبلغ</th><th>ملاحظة</th></tr>' + rows.map((r) =>
+    '<tr style="border-top:1px solid rgba(255,255,255,.12)"><td>' + esc(fmtAt(r.at)) + '</td>' + (showWho ? '<td dir="ltr">' + esc(r.admin || '') + '</td>' : '') + '<td>' + esc(r.name || '') + ' <span dir="ltr">(' + esc(r.id || '') + ')</span></td><td>' + curName(r.cur) + ' ' + (r.amt || 0) + '</td><td>' + esc(r.note || '') + '</td></tr>').join('');
+}
+const atMs = (r) => (r.at && r.at.toMillis ? r.at.toMillis() : 0);
+async function loadLogs(own) {
+  const q = own ? db.collection('logs').where('admin', '==', email) : db.collection('logs').orderBy('at', 'desc').limit(1000);
+  return (await q.get()).docs.map((d) => d.data()).sort((a, b) => atMs(b) - atMs(a)).slice(0, 1000);
+}
+let allLogs = [];
+$('btnRepMine').onclick = async () => { try { log('بحمّل…'); drawReport(await loadLogs(true), 'repMineTable', 'repMineTot', false); log('تم ✔', 'ok'); } catch (e) { log(why(e), 'bad'); } };
+function drawAll() { const w = $('repWho').value, rows = allLogs.filter((r) => !w || r.admin === w); drawReport(rows, 'repAllTable', 'repAllTot', true); }
+$('btnRepAll').onclick = async () => {
+  try { log('بحمّل…'); allLogs = await loadLogs(false); const ws = [...new Set(allLogs.map((r) => r.admin).filter(Boolean))], cur = $('repWho').value;
+    $('repWho').innerHTML = '<option value="">الكل</option>' + ws.map((w) => '<option value="' + esc(w) + '">' + esc(w) + '</option>').join(''); $('repWho').value = ws.includes(cur) ? cur : ''; drawAll(); log('تم ✔', 'ok'); } catch (e) { log(why(e), 'bad'); }
+};
+$('repWho').onchange = drawAll;
+async function loadStaff() {
+  try { const sn = await db.collection('staff').get(); $('stList').innerHTML = sn.empty ? '<p class="dim">لسه مفيش موظفين.</p>' : sn.docs.map((d) => '<div class="row" style="align-items:center;margin-top:6px"><span dir="ltr" style="flex:3">' + esc(d.id) + '</span><button class="alt" style="margin:0;flex:1" data-rm="' + esc(d.id) + '">إزالة</button></div>').join('');
+    $('stList').querySelectorAll('[data-rm]').forEach((b) => { b.onclick = async () => { try { await db.collection('staff').doc(b.dataset.rm).delete(); log('اتشال ' + b.dataset.rm, 'ok'); loadStaff(); } catch (e) { log(why(e), 'bad'); } }; });
+  } catch (e) { $('stList').textContent = why(e); }
+}
+$('btnStaffAdd').onclick = async () => {
+  const m = MAIL($('stMail').value); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return log('اكتب إيميل صحيح', 'bad');
+  try { await db.collection('staff').doc(m).set({ at: ts(), by: email }); $('stMail').value = ''; log('اتضاف ' + m + ' ✔\nخليه يفتح admin.html ويدخل بجوجل بنفس الإيميل.', 'ok'); loadStaff(); } catch (e) { log(why(e), 'bad'); }
+};
+$('sFind').onclick = async () => {
+  try { const s = await player($('sPid').value).get(); if (!s.exists) return log('مفيش لاعب بالـ ID ده', 'bad'); const d = s.data(); log('الاسم: ' + d.name + '\nالرصيد: ' + d.coins + ' جنيه لعبة · ' + (d.gems || 0) + ' ماسة'); } catch (e) { log(why(e), 'bad'); }
+};
+$('sCredit').onclick = async () => {
+  const id = $('sPid').value.trim(), amt = parseInt(N($('sAmt').value), 10), cur = $('sCur').value;
+  if (!/^\d{6}$/.test(id) || !(amt > 0)) return log('اكتب ID من 6 أرقام ومبلغ موجب', 'bad');
+  $('sCredit').disabled = true;
+  try {
+    let res = null; const lref = db.collection('logs').doc();
+    await db.runTransaction(async (tx) => {
+      const ref = player(id), s = await tx.get(ref); if (!s.exists) throw new Error('مفيش لاعب بالـ ID ده');
+      const c = (s.data()[cur] || 0) + amt;
+      tx.update(ref, { [cur]: c, lastLog: lref.id });
+      tx.set(lref, { at: ts(), admin: email, id, amt, cur, note: $('sNote').value.slice(0, 80), name: s.data().name || '' }); res = { name: s.data().name, c };
+    });
+    log('تم ✔\n' + res.name + ' رصيده بقى ' + res.c + (cur === 'gems' ? ' ماسة' : ' جنيه لعبة'), 'ok'); $('sAmt').value = '';
+  } catch (e) { log(e && e.code === 'permission-denied' ? 'مرفوض: المبلغ كبير أو القواعد لسه ماتنشرتش (حد أقصى 3000 ماسة أو 300000 جنيه في الشحنة)' : (e.message || String(e)), 'bad'); } finally { $('sCredit').disabled = false; }
+};
 </script>
 </body>
 </html>
