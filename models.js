@@ -6,6 +6,7 @@ const Models = {
   /* which real loco model a train type uses: a stable variety so the different types in the shop do not all look the same */
   pickFor(type) {
     if (type.real) return type.real.head;
+    if (type.loco && type.loco.model && this.DEFS[type.loco.model]) return type.loco.model;   // a train can name its own real loco model (e.g. 'es4e')
     const k = type.loco.kind; if (k !== 'ge' && k !== 'box' && k !== 'hood') return null;
     let h = 0; for (const c of type.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     if (k === 'ge') return null;   // the GE kind uses the procedural Egyptian-style loco (sloped nose, arched roof, livery colours)
@@ -15,7 +16,7 @@ const Models = {
   /* synchronous copy, only if already loaded; scaled to len metres */
   get(name, len, tint) {
     const g = this.ready[name]; if (!g) return null; const c = g.clone(true), d = this.DEFS[name]; c.scale.setScalar(len / (d.h || d.len));
-    if (tint) c.traverse((o) => { if (o.isMesh && o.material.map) { const t = this.tinted(o.material.map, tint); if (t) { o.material = o.material.clone(); o.material.map = t; } } });
+    if (tint) c.traverse((o) => { if (o.isMesh && o.material.map && !o.userData.decal) { const t = this.tinted(o.material.map, tint); if (t) { o.material = o.material.clone(); o.material.map = t; } } });
     return c;
   },
   /* repaint the saturated livery pixels of a texture with the train's own colours (red/orange -> top, yellow -> trim, blue -> low); greys, blacks and whites are kept */
@@ -41,6 +42,7 @@ const Models = {
     es4e: { len: 21.6, credit: 'GE ES44DC BNSF by zairiq zairiq 8 (CC BY 4.0, Sketchfab), repainted in an Egyptian livery' },
     ge767: { len: 21.6, credit: 'GE AC4400CW "Awvr 767" by zairiq-zairiq-123-pixar-cars-bfdi (CC BY 4.0, Sketchfab)' },
     ge777: { len: 21.6, credit: 'GE AC4400CW "Awvr 777" by zairiq-zairiq-123-pixar-cars-bfdi (CC BY 4.0, Sketchfab)' },
+    egf59: { len: 17.5, decals: [{ text: '٢٤٧٦', w: 0.9, h: 0.45, y: 1.02, z: 2.4, xr: 0.662, xl: -0.739 }], credit: 'EMD F59PH \"Metrolink 861\" by Trashbulldogproductions (CC BY 4.0, Sketchfab); texture modified (repainted in an Egyptian 2476 livery, original logos and numbers removed)' },
     f59: { len: 17.5, credit: 'Metrolink EMD F59PH by Trashbulldogproductions (CC BY 4.0, Sketchfab)' },
     sd40: { len: 20.5, credit: 'BNSF EMD SD40 by zairiq zairiq 8 (CC BY 4.0, Sketchfab)' },
     honda: { len: 4.6, credit: '1994 Honda Accord Sedan low-poly by claries (CC BY 4.0, Sketchfab)' },
@@ -72,6 +74,14 @@ const Models = {
         if (glass && !m.tex) { mat.color = new THREE.Color(0x1c2a33); }
         if (m.tex) { let ok; waits.push(new Promise((res) => { ok = res; })); const t = loader.load('models/' + m.tex, () => ok(), undefined, () => ok()); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; mat.map = t; }
         const mesh = new THREE.Mesh(g, mat); mesh.castShadow = !(name === 'tgm' || name === 'wm' || name === 'wn' || name === 'coach1' || name === 'wh'); mesh.receiveShadow = true; inner.add(mesh); mats.push(mat); (root.userData.parts = root.userData.parts || []).push({ g, mat });
+      }
+      if (def.decals && typeof document !== 'undefined') for (const dc of def.decals) {   // fleet number as a decal plane on each cab side (reads the right way round from both sides)
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const cx = cv.getContext('2d'); let sz = 200; cx.font = 'bold ' + sz + 'px sans-serif';
+        const tw = cx.measureText(dc.text).width; if (tw > 480) { sz = Math.floor(sz * 480 / tw); cx.font = 'bold ' + sz + 'px sans-serif'; }
+        cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#f4f4f2'; cx.fillText(dc.text, 256, 132);
+        const dt = new THREE.CanvasTexture(cv); dt.encoding = THREE.sRGBEncoding; dt.anisotropy = 4;
+        const dm = new THREE.MeshStandardMaterial({ map: dt, transparent: true, depthWrite: false, roughness: 0.7, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        for (const sd of [1, -1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(dc.w, dc.h), dm); q.position.set(sd > 0 ? dc.xr : dc.xl, dc.y, dc.z); q.rotation.y = sd * Math.PI / 2; q.userData.decal = true; inner.add(q); }
       }
       root.userData.bake = { s, ox: -cx * s, oy: -y0 * s, oz: -cz * s }; root.userData.size = [(bb[1][0] - bb[0][0]) * s, (bb[1][1] - bb[0][1]) * s, def.len];
       return Promise.all(waits).then(() => { this.ready[name] = root; return root; });   // only 'ready' once the textures are in, so a model never shows up black
