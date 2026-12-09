@@ -108,7 +108,9 @@ section[hidden]{display:none}textarea{width:100%;padding:11px 12px;border-radius
     <h2>إضافة موظف شحن</h2>
     <p class="dim">اكتب إيميل جيميل الموظف. بعد ما تضيفه، يفتح صفحة الأدمن (admin.html) ويدخل بـ «جوجل» بنفس الإيميل، فيشوف صفحة الشحن وتقريره بس، ومش بيشوف أي حاجة تانية. لازم تنشر قواعد Firestore الجديدة الأول.</p>
     <label>إيميل الموظف</label><input id="stMail" type="email" dir="ltr" placeholder="someone@gmail.com">
+    <label>كلمة سر الموظف (اختياري، 6 حروف على الأقل)</label><input id="stPass" type="text" dir="ltr" autocomplete="off" placeholder="لو كتبتها هيتعمل له حساب بيها ويدخل بالإيميل وكلمة السر">
     <button id="btnStaffAdd">أضف الموظف</button>
+    <button id="btnStaffReset" class="ghost" style="margin-top:6px">أرسل له رابط تغيير كلمة السر (لو حسابه موجود)</button>
     <div id="stList" style="margin-top:10px"></div>
   </div>
   <div class="card">
@@ -473,7 +475,23 @@ async function loadStaff() {
 }
 $('btnStaffAdd').onclick = async () => {
   const m = MAIL($('stMail').value); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return log('اكتب إيميل صحيح', 'bad');
-  try { await db.collection('staff').doc(m).set({ at: ts(), by: email }); $('stMail').value = ''; log('اتضاف ' + m + ' ✔\nخليه يفتح admin.html ويدخل بجوجل بنفس الإيميل.', 'ok'); loadStaff(); } catch (e) { log(why(e), 'bad'); }
+  const pw = ($('stPass').value || '').trim(); if (pw && pw.length < 6) return log('كلمة السر لازم تكون 6 حروف على الأقل', 'bad');
+  try { await db.collection('staff').doc(m).set({ at: ts(), by: email }); } catch (e) { return log(why(e), 'bad'); }
+  let msg = 'اتضاف ' + m + ' ✔\n';
+  if (pw) {   // creates the Firebase login with a second app instance so you stay signed in as the owner
+    let sec = null;
+    try { sec = firebase.initializeApp(window.QS_FIREBASE, 'sec' + Date.now()); await sec.auth().createUserWithEmailAndPassword(m, pw); msg += 'اتعمل له حساب بكلمة السر اللي كتبتها. يدخل من admin.html بالإيميل وكلمة السر.'; }
+    catch (e) {
+      msg += e.code === 'auth/email-already-in-use' ? 'حسابه موجود قبل كده، فكلمة السر ما اتغيّرتش. دوس «أرسل له رابط تغيير كلمة السر» أو خليه يدخل بجوجل.'
+        : e.code === 'auth/operation-not-allowed' ? 'مقدرتش أعمل الحساب: فعّل «Email/Password» من Firebase ← Authentication ← Sign-in method.'
+        : 'مقدرتش أعمل الحساب: ' + (e.message || e.code);
+    } finally { try { if (sec) { await sec.auth().signOut(); await sec.delete(); } } catch (e) { /* */ } }
+  } else msg += 'خليه يفتح admin.html ويدخل بجوجل بنفس الإيميل.';
+  $('stMail').value = ''; $('stPass').value = ''; log(msg, 'ok'); loadStaff();
+};
+$('btnStaffReset').onclick = async () => {
+  const m = MAIL($('stMail').value); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return log('اكتب إيميل الموظف الأول', 'bad');
+  try { await auth.sendPasswordResetEmail(m); log('اتبعت رابط تغيير كلمة السر على ' + m + ' ✔', 'ok'); } catch (e) { log(e.code === 'auth/user-not-found' ? 'مفيش حساب بالإيميل ده. اكتب كلمة سر واضغط «أضف الموظف».' : why(e), 'bad'); }
 };
 $('sFind').onclick = async () => {
   try { const s = await player($('sPid').value).get(); if (!s.exists) return log('مفيش لاعب بالـ ID ده', 'bad'); const d = s.data(); log('الاسم: ' + d.name + '\nالرصيد: ' + d.coins + ' جنيه لعبة · ' + (d.gems || 0) + ' ماسة'); } catch (e) { log(why(e), 'bad'); }
