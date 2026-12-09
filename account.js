@@ -26,6 +26,27 @@ const Account = {
       if (keep.length && keep.length !== list.length) { list.length = 0; list.push(...keep); }
     }
   },
+  /* A train the owner designed in admin.html: a copy of a base train (its loco shape) with new colours, name, car count and speed.
+   * Optional: x.coach = another train whose coaches to pull, x.cab = the driver's-cab interior to force for this train (ge | desiro | lux | terra). */
+  customTrain(x) {
+    const b = x && TRAIN_TYPES.find((t) => t.id === x.base);
+    if (!b || !x.id || !x.name || TRAIN_TYPES.some((t) => t.id === x.id)) return null;
+    const hx = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : d;
+    const n = JSON.parse(JSON.stringify(b)); n.snd = b.snd; n.id = String(x.id); n.name = String(x.name); n.price = 0; n.gems = 0; n.custom = true;
+    n.loco.top = hx(x.top, b.loco.top); n.loco.low = hx(x.low, b.loco.low);
+    const cs = x.coach && x.coach !== x.base ? TRAIN_TYPES.find((t) => t.id === x.coach) : null;
+    if (cs && cs.coach) {   // pull the coaches of another train
+      n.coach = JSON.parse(JSON.stringify(cs.coach)); n.vehMass = cs.vehMass; if (cs.real) n.real = JSON.parse(JSON.stringify(cs.real)); else delete n.real;
+      const pat = cs.consist.slice(), kind = pat.find((k) => k !== 'cab') || 'coach', tail = pat[pat.length - 1] === 'cab' ? ['cab'] : [];
+      n.consist = x.cars > 0 ? Array(Math.min(12, x.cars)).fill(kind).concat(tail) : pat;
+    } else {
+      if (n.coach) n.coach.band = n.loco.top;
+      if (x.cars > 0) n.consist = Array(x.cars).fill('coach');
+    }
+    if (x.vmax > 0) n.vmax = x.vmax;
+    if (['ge', 'desiro', 'lux', 'terra'].includes(x.cab)) n.cab = x.cab;
+    return n;
+  },
   async applyCatalog() {
     try { this.applyHidden(JSON.parse(localStorage.getItem('qs-shopHidden') || '[]')); } catch (e) { /* */ }
     if (!FB.ok) return;
@@ -38,9 +59,7 @@ const Account = {
         // stickers the owner added from the admin page
         if (Array.isArray(sd.stickers)) for (const x of sd.stickers) { if (x && x.id && x.name && !STICKERS.some((t) => t.id === x.id)) STICKERS.push({ id: String(x.id), item: 'sticker', price: 0, emoji: x.emoji || '⭐', img: typeof x.img === 'string' && x.img.startsWith('data:image/') ? x.img : '', name: x.name, desc: x.desc || 'ملصق' }); }
       // trains the owner designed in the admin page: a copy of a base train with new colours and name
-      if (Array.isArray(sd.trains)) for (const x of sd.trains) { const b = x && TRAIN_TYPES.find((t) => t.id === x.base); if (!b || !x.id || !x.name || TRAIN_TYPES.some((t) => t.id === x.id)) continue; const hx = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : d;
-        const n = JSON.parse(JSON.stringify(b)); n.snd = b.snd; n.id = String(x.id); n.name = String(x.name); n.price = 0; n.gems = 0; n.custom = true; n.loco.top = hx(x.top, b.loco.top); n.loco.low = hx(x.low, b.loco.low); if (n.coach) n.coach.band = n.loco.top;
-          if (x.cars > 0) n.consist = Array(x.cars).fill('coach'); if (x.vmax > 0) n.vmax = x.vmax; TRAIN_TYPES.push(n); }
+      if (Array.isArray(sd.trains)) for (const x of sd.trains) { const n = this.customTrain(x); if (n) TRAIN_TYPES.push(n); }
       }
       // trains/cabs the owner hid from the admin page ("مخفي"): remove them from the live lists so they vanish from the store and the picker.
       // Arrays are filtered in place (never reassigned) since other modules hold a reference to the same TRAIN_TYPES/CABS array.

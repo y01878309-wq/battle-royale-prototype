@@ -26,6 +26,7 @@ class Train {
   /* Which interior this train shows: the metro always has its own; otherwise the one the player picked in the store (the terracotta one is gems-only). */
   static cabStyleFor(type) {
     if (type.loco.kind === 'metro') return 'metro';
+    if (type.cab === 'ge' || type.cab === 'desiro' || type.cab === 'lux' || type.cab === 'terra') return type.cab;   // a train the owner built with a fixed cab
     try { const c = localStorage.getItem('qs-cab'); if (c === 'ge' || c === 'desiro' || c === 'lux') return c; } catch (e) { /* */ }
     return 'terra';
   }
