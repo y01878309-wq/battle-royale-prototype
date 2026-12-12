@@ -1153,3 +1153,23 @@ body:has(#pause:not([hidden])) #hud{opacity:.22;transition:opacity .2s}
 #caption.pa{border-color:rgba(232,176,74,.85)}
 #caption.coach{border-color:rgba(255,255,255,.2)}
 @media (max-width:760px),(max-height:480px){#caption{top:calc(var(--sk-t) + 104px);font-size:15px;padding:6px 13px;max-width:min(66vw,440px)}}
+
+/* short landscape phones (height <= 480): the side rail keeps its own column and the bottom stack shrinks so nothing overlaps */
+@media (orientation:landscape) and (max-height:480px){
+  .u-rail{top:calc(var(--sk-t) + 56px);gap:6px}
+  .u-rb{padding:5px 0 4px;border-radius:13px}
+  .u-rb .u-ic{width:18px;height:18px}
+  .u-bottom{right:calc(var(--sk-r) + 74px);gap:8px}
+  .u-playcol{gap:5px}
+  .u-home .u-playcol button.u-online{height:38px;padding:0 10px}
+  .u-online b{font-size:13px}
+  .u-online small{display:none}
+  button.u-play{height:46px;border-radius:14px}
+  .u-play span{font-size:19px}
+  .u-free{min-height:0;padding-top:4px;padding-bottom:4px}
+  .u-free small{display:none}
+  .u-shopcard{padding:5px;gap:3px}
+  .u-sc-imgs img{height:32px}
+  .u-sc-t small{display:none}
+  .u-hero{top:24%}
+}
