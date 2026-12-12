@@ -61,6 +61,7 @@ const Models = {
     tuktuk: { len: 2.7, credit: 'Low Poly Autorickshaw aka TukTuk by Nirmal.Justin (CC BY 4.0, Sketchfab)' },
     moped: { len: 1.9, credit: 'Simple Moped / Bike by clownworldhouse (Sketchfab Standard license)' },
     hiace: { len: 5.3, credit: 'Toyota Hiace Microbus Port Said Al-5000 Line by Abdelrahman Elbaqsawi (CC BY 4.0, Sketchfab)' },
+    henschel: { len: 19.04, credit: 'Egyptian Henschel 3002 locomotive (model supplied by the game owner)' },
     wabtec: { len: 19.65, credit: 'Egyptian Wabtec locomotive 2525 (model supplied by the game owner)' },
     wabtec_cab: { len: 19.65, raw: true, credit: 'Egyptian Wabtec locomotive 2525 cab (model supplied by the game owner)' },
     xbuck: { h: 3.98, len: 1.54, credit: 'Railway Signs || Asset Pack by bjejchenz (CC BY 4.0, Sketchfab)' },
