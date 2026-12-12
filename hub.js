@@ -1,5 +1,6 @@
 'use strict';
 const ITCH_URL = 'https://youseeffarag.itch.io/egypt-train';
+const CHANNEL_URL = '';   // the game's WhatsApp channel link (also settable from the admin as Settings.remote.channelLink)
 /* The station (the walkable 3D station and its jobs) sits next to the game in this same folder: emp.html plus emp/.
    Free mode opens it from the same menu, so the station and the driving are one game instead of two.
    Empty string = no station card. */
@@ -157,6 +158,7 @@ const Hub = {
         <button class="u-rb" data-a="garage"><span class="u-rb-ic">${ic('train')}</span><small>${L('الورشة', 'Garage')}</small></button>
         <button class="u-rb" data-a="map"><span class="u-rb-ic">${ic('map')}</span><small>${L('الخطوط', 'Lines')}</small></button>
         <button class="u-rb" data-a="ach"><span class="u-rb-ic">${ic('star')}</span><small>${L('الجوائز', 'Awards')}</small></button>
+        ${((Settings.remote || {}).channelLink || CHANNEL_URL) ? `<button class="u-rb" data-a="follow"><span class="u-rb-ic">${ic('bell')}</span><small>${L('تابعنا', 'Follow us')}</small></button>` : ''}
       </div>
       <div class="u-hero">${m > 1 ? `<span class="u-event">${L('الأجرة ×2 النهاردة', 'Fare x2 today')}</span>` : ''}<span class="u-lvchip">${ic('star')}<b>${this.fmt(typeof Levels !== 'undefined' ? Levels.points() : 0)}</b> ${L('نقطة', 'pts')}<i></i><small>${typeof Levels !== 'undefined' ? this.fmt(Levels.load().s ? Object.keys(Levels.load().s).filter((k) => Levels.load().s[k].stars > 0).length : 0) : 0}/${this.fmt(typeof STAGES !== 'undefined' ? STAGES.length : 0)}</small></span></div>
       <div class="u-bottom">
@@ -350,6 +352,7 @@ const Hub = {
     else if (a === 'trains' || a === 'shop') this.show('shop');
     else if (a === 'topup') Menu.topup();
     else if (a === 'ach') this.awards('a');
+    else if (a === 'follow') this.openExt((Settings.remote || {}).channelLink || CHANNEL_URL);
     else if (a === 'garage') this.show('garage');
     else if (a === 'map') this.show('map');
     else if (a === 'compete') this.show('compete');
@@ -1020,7 +1023,7 @@ const SetUI = {
   },
   /* Download the whole game onto the phone (needs internet once) so it opens and plays with no connection; also checks for a newer version and installs it. */
   _update(m) {
-    const apk = (Settings.remote || {}).apkLink || ITCH_URL, chan = (Settings.remote || {}).channelLink;
+    const apk = (Settings.remote || {}).apkLink || ITCH_URL, chan = (Settings.remote || {}).channelLink || CHANNEL_URL;
     if (apk) { const dc = this.card(m, this.L('حمّل اللعبة', 'Download the app'), '📲'); this.btn(dc, this.L('حمّل اللعبة (APK)', 'Download the game (APK)'), () => this.openExt(apk), 'primary'); }
     if (chan) { const fc = this.card(m, this.L('تابعنا', 'Follow us'), '📣'); this.btn(fc, this.L('تابعنا', 'Follow us'), () => this.openExt(chan), 'primary'); }
     if (Account.d && Account.d.id) {   // invite a friend: share your own link, and once they make an account you both get coins

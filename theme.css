@@ -1187,3 +1187,9 @@ body:has(#pause:not([hidden])) #hud{opacity:.22;transition:opacity .2s}
   .rh-speed{width:min(76px,13vw)}
   .rh-power{height:min(200px,34vh)}
 }
+
+/* hide-UI button: it used to hide itself too, so there was no way back. Keep it (dimmed) when the rest is hidden */
+#hud.rh-off #rh>*:not(.rh-side.left){display:none!important}
+#hud.rh-off #rh .rh-side.left{display:flex!important;grid-template-columns:none}
+#hud.rh-off #rh .rh-side.left .rh-tool:not(#rhToggle){display:none!important}
+#hud.rh-off #rhToggle{opacity:.5;display:flex!important}
