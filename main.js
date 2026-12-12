@@ -522,18 +522,19 @@
       const dx = ev.clientX - p.x, dy = ev.clientY - p.y; p.x = ev.clientX; p.y = ev.clientY;
       if (ptr.size === 2) {
         const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch) cam.zoom = 1; pinch = d; return;
+        if (pinch && pinch > 0) zoomBy(pinch / Math.max(d, 1)); pinch = d; return;
       }
       // locked cameras: only the cab view can be glanced around (a little, and it springs back when the finger lifts); every other view stays put
-      if (CAMERAS[camIdx][0] === 'inside' || CAMERAS[camIdx][0] === 'inside2') { cam.yaw = U.clamp(cam.yaw - dx * 0.004, -2.6, 2.6); cam.pitch = U.clamp(cam.pitch - dy * 0.003, -0.6, 0.5); } else if (CAMERAS[camIdx][0] === 'cab') { cam.yaw = U.clamp(cam.yaw - dx * 0.004, -0.9, 0.9); cam.pitch = U.clamp(cam.pitch - dy * 0.003, -0.4, 0.4); }
+      if (CAMERAS[camIdx][0] === 'inside' || CAMERAS[camIdx][0] === 'inside2') { cam.yaw = U.clamp(cam.yaw - dx * 0.004, -2.6, 2.6); cam.pitch = U.clamp(cam.pitch - dy * 0.003, -0.6, 0.5); } else if (CAMERAS[camIdx][0] === 'cab') { cam.yaw = U.clamp(cam.yaw - dx * 0.004, -0.9, 0.9); cam.pitch = U.clamp(cam.pitch - dy * 0.003, -0.4, 0.4); } else if (!(line && line.cat === 'metro')) { cam.yaw -= dx * 0.006; cam.pitch = U.clamp(cam.pitch + dy * 0.005, -0.12, 1.5); cam.free = true; }   // outside views: drag to look from any direction
     });
     for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, (ev) => { ptr.delete(ev.pointerId); pinch = 0; if (!ptr.size) cam.held = false; cabPress(ev, false); });
-    el.addEventListener('wheel', (ev) => { ev.preventDefault(); cam.zoom = 1; }, { passive: false });
+    el.addEventListener('wheel', (ev) => { ev.preventDefault(); zoomBy(ev.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
     el.addEventListener('dblclick', resetCam);
   }
 
+  function zoomBy(f) { const k = CAMERAS[camIdx][0]; if (k === 'cab' || k === 'inside' || k === 'inside2') { cam.zoom = U.clamp(cam.zoom / f, 0.6, 2.2); return; } if (line && line.cat === 'metro') return; cam.zoom = U.clamp(cam.zoom * f, 0.45, 2.4); }
   const DEFAULT = { cab: [0, 0], inside: [0, -0.05], inside2: [0, -0.05], chase: [0, 0.24], top: [0, 1.15], front: [0.15, 0.12], side: [0, 0], flank: [0, 0] };
-  function resetCam() { const kk = CAMERAS[camIdx][0], d = (line && line.cat === 'metro' && kk === 'top') ? [0, 0.5] : DEFAULT[kk]; cam.yaw = d[0]; cam.pitch = d[1]; cam.zoom = 1; }
+  function resetCam() { const kk = CAMERAS[camIdx][0], d = (line && line.cat === 'metro' && kk === 'top') ? [0, 0.5] : DEFAULT[kk]; cam.yaw = d[0]; cam.pitch = d[1]; cam.zoom = 1; cam.free = false; }
   function cycleCamera(i) { applyCamera(typeof i === 'number' ? i : (camIdx + 1) % CAMERAS.length); }
   /* Standalone "passenger camera" button: jumps straight to the passenger-cabin view, and jumps back to whatever
      camera was active before if pressed again, instead of making the player cycle through every view to reach it. */
@@ -556,7 +557,7 @@
       a = psi + headingOffset + cam.yaw, p = cam.pitch, d = dist * cam.zoom;
     want.set(tgt.x + Math.sin(a) * Math.cos(p) * d, tgt.y + Math.sin(p) * d + 1.2, tgt.z + Math.cos(a) * Math.cos(p) * d);
     if (want.y < tgt.y - height + 1.8) want.y = tgt.y - height + 1.8;   // never below the roof line of the rails
-    { const dd = want.distanceTo(tgt), lo = dist * 0.9, hi = dist * 1.1; if (dd > hi) want.sub(tgt).multiplyScalar(hi / dd).add(tgt); else if (dd < lo) want.sub(tgt).multiplyScalar(lo / Math.max(dd, 0.01)).add(tgt); }   // fixed distance: no one can get closer or further
+    { const dd = want.distanceTo(tgt), lo = d * 0.9, hi = d * 1.1; if (dd > hi) want.sub(tgt).multiplyScalar(hi / dd).add(tgt); else if (dd < lo) want.sub(tgt).multiplyScalar(lo / Math.max(dd, 0.01)).add(tgt); }   // fixed distance: no one can get closer or further
     // keep the camera in front of roofs, canopies and the footbridge when the train is in a station
     for (const st of stations.list) {
       const f = st.fr; if (!f || !st.occ.length) continue; const dx = tgt.x - f.pos.x, dz = tgt.z - f.pos.z;
@@ -585,7 +586,7 @@
 
   function updateCamera(dt) {
     const k = CAMERAS[camIdx][0], body = train.loco.body; body.updateMatrixWorld(true);
-    { const d = (line && line.cat === 'metro' && k === 'top') ? [0, 0.5] : DEFAULT[k], q = 1 - Math.exp(-7 * dt); if (!cam.held) { cam.yaw += (d[0] - cam.yaw) * q; cam.pitch += (d[1] - cam.pitch) * q; } }   // the view always eases back to its fixed angle
+    { const d = (line && line.cat === 'metro' && k === 'top') ? [0, 0.5] : DEFAULT[k], q = 1 - Math.exp(-7 * dt); if (!cam.held && !cam.free) { cam.yaw += (d[0] - cam.yaw) * q; cam.pitch += (d[1] - cam.pitch) * q; } }   // the view always eases back to its fixed angle
     baseFov = (k === 'cab' ? 70 : 48) * Settings.d.fov; camera.fov = baseFov; camera.near = k === 'cab' || k === 'inside' || k === 'inside2' ? 0.12 : 0.8; const f = Math.min(1, game.v / 25) * (Settings.d.shake ? 1 : 0);
     if (k === 'cab') {
       train.eye.getWorldPosition(camera.position); train.eye.getWorldQuaternion(camera.quaternion);

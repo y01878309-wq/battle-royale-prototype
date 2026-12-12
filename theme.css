@@ -1173,3 +1173,17 @@ body:has(#pause:not([hidden])) #hud{opacity:.22;transition:opacity .2s}
   .u-sc-t small{display:none}
   .u-hero{top:24%}
 }
+
+/* short landscape phones: in-game HUD must not stack on itself (tools over the speedometer, route card over the money box) */
+@media (orientation:landscape) and (max-height:480px){
+  #rh .rh-side.left{grid-template-columns:repeat(2,44px);gap:6px;top:calc(var(--sk-t) + 86px)}
+  #rh .rh-side.left .rh-tool{width:44px;height:44px;min-height:0;padding:0}
+  .rh-speed{width:min(104px,16vw)}
+  #rh .rh-blue{width:37vw}
+  #rh .rh-green{width:38vw}
+}
+@media (orientation:landscape) and (max-height:380px){
+  #rh .rh-side.right{top:calc(var(--sk-t) + 118px)}
+  .rh-speed{width:min(76px,13vw)}
+  .rh-power{height:min(200px,34vh)}
+}
