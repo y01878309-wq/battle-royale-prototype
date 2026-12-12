@@ -26,7 +26,7 @@ class Train {
   /* Which interior this train shows: the metro always has its own; otherwise the one the player picked in the store (the terracotta one is gems-only). */
   static cabStyleFor(type) {
     if (type.loco.kind === 'metro') return 'metro';
-    if (type.cab === 'ge' || type.cab === 'desiro' || type.cab === 'lux' || type.cab === 'terra') return type.cab;   // a train the owner built with a fixed cab
+    if (type.cab === 'ge' || type.cab === 'desiro' || type.cab === 'lux' || type.cab === 'terra' || type.cab === 'wabtec') return type.cab;   // a train the owner built with a fixed cab
     try { const c = localStorage.getItem('qs-cab'); if (c === 'ge' || c === 'desiro' || c === 'lux') return c; } catch (e) { /* */ }
     return 'terra';
   }
@@ -238,7 +238,7 @@ class Train {
       this.locoHull = hull;
       const cab = new THREE.Group(), ic = new THREE.MeshStandardMaterial({ color: 0xcdb089, roughness: 0.92 }), dk = new THREE.MeshStandardMaterial({ color: 0x1c1b1a, roughness: 0.7 }), wood = new THREE.MeshStandardMaterial({ color: 0x6d4a30, roughness: 0.75 }), trimM = new THREE.MeshStandardMaterial({ color: 0x8a5a2c, roughness: 0.8 });
       this.cabShell(cab, this.cabStyle); this.addDriver(body, h - 9.8);
-      const ey = this.cabStyle === 'lux' ? new THREE.Vector3(-0.42, 2.8, 5.0) : new THREE.Vector3(-0.75, 3.05, 5.0);
+      const ey = this.cabStyle === 'wabtec' ? new THREE.Vector3(0.7, 2.93, 6.8) : this.cabStyle === 'lux' ? new THREE.Vector3(-0.42, 2.8, 5.0) : new THREE.Vector3(-0.75, 3.05, 5.0);
       this.dials = [];
       for (const [x, max, lab, big] of [[-0.75, this.dialMax, 'كم/س', 0.34], [-0.15, 10, 'بار', 0.26], [0.35, 10, 'قوة', 0.26]]) {
         const grp = new THREE.Group(); grp.position.set(x, 2.58, 6.2);
@@ -553,8 +553,8 @@ class Train {
 
   /* the driver sits on his seat (behind the player's eye, so he shows from the outside cameras) */
   addDriver(parent, ofs) {
-    if (typeof People === 'undefined' || !People.ready.police) return;
-    const f = People.makeSeated('police'); if (!f) return; f.scale.setScalar(1.15); if (this.cabStyle === 'lux') f.position.set(-0.49, 1.24, 5.08 + ofs); else f.position.set(-0.75, 1.08, 3.95 + ofs); this.addDriverFace(f); parent.add(f); this.driverFig = f;   // the lux cab has its own seat, further forward and higher
+    if (typeof People === 'undefined' || !People.ready.police || this.cabStyle === 'wabtec') return;   // the wabtec cab is seen through the driver's own eyes
+    const f = People.makeSeated('police'); if (!f) return; f.scale.setScalar(1.15); if (this.cabStyle === 'wabtec') f.position.set(0.7, 1.58, 6.6); else if (this.cabStyle === 'lux') f.position.set(-0.49, 1.24, 5.08 + ofs); else f.position.set(-0.75, 1.08, 3.95 + ofs); this.addDriverFace(f); parent.add(f); this.driverFig = f;   // the lux cab has its own seat, further forward and higher
   }
 
   /* The driver wears the owner's own face: his photo (models/driver_face.png) on a soft-edged plane over the head of the seated figure. */
@@ -754,6 +754,7 @@ class Train {
     const glassM = new THREE.MeshStandardMaterial({ color: 0xa8d0e8, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.13, depthWrite: false });
     if (style === 'ge') return this.cabGE(cab, dk, glassM);
     if (style === 'desiro') return this.cabDesiro(cab, dk, glassM);
+    if (style === 'wabtec') return this.cabWabtec(cab);
     if (style === 'lux') return this.cabLux(cab);
     const metro = style === 'metro';   // the metro cab reuses the verified rounded-window shell in light grey and white with a teal stripe
     {
@@ -865,10 +866,15 @@ class Train {
       T.mount.add(g.root); T.th = g.dyn.th; T.br = g.dyn.br; T.bounds = g.bounds;
     }).catch((e) => { try { console.warn('metro console', e); } catch (_) { /* */ } });
   }
+  /* 'wabtec': the full driver's cab of the Egyptian Wabtec 2525 (models/wabtec_cab.bin, already in cab coordinates); the driver sits in the left seat. */
+  cabWabtec(cab) {
+    if (typeof Models === 'undefined') return;
+    Models.load('wabtec_cab').then((g) => { cab.add(g.clone(true)); }).catch((e) => { try { console.warn('wabtec cab', e); } catch (_) { /* */ } });
+  }
   cabLux(cab) { const L = this.lux = CabLux.build(); cab.add(L.mount); }
 
   buildCabControls(cab) {
-    if (this.cabStyle === 'metro') { this.cabHits = []; this.cabCtl = {}; return; }
+    if (this.cabStyle === 'metro' || this.cabStyle === 'wabtec') { this.cabHits = []; this.cabCtl = {}; return; }
     if (this.cabStyle === 'lux') { this.cabHits = this.lux.hits; this.cabCtl = {}; return; }
     if (this.cabStyle === 'ge') return this.cabControlsGE(cab);
     this.cabHits = []; const C = this.cabCtl = {};
@@ -921,6 +927,7 @@ class Train {
   }
   setCabState(i) {
     const C = this.cabCtl; if (!C || !this.cab || !this.cab.visible) return;
+    if (this.cabStyle === 'wabtec') return;
     if (this.lux) return this.lux.update(i, this.dialMax);
     if (this.consoleGlb) { const T = this.consoleGlb; if (T.th) T.th.rotation.x = 0.5 - (i.notch / 8) * 1.0; if (T.br) T.br.rotation.x = 0.5 - i.brake * 1.0; return; }
     C.throttle.rotation.x = 0.55 - (i.notch / 8) * 1.1; C.brake.rotation.x = 0.55 - i.brake * 1.1;

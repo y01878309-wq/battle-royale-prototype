@@ -363,12 +363,12 @@
     if (S.reflect <= 0) scene.environment = null;
     scene.fog.density *= Settings.fogMul(); weather = new Weather(scene, sky); weather.rebase(); weather.on = !!S.weather;
     track.buildMeshes(scene, quality); await U.tick();
-    if (typeof Models !== 'undefined' && quality !== 'low') await Models.preload(['honda', 'signal']);
+    if (typeof Models !== 'undefined' && quality !== 'low') await Models.preload(['honda', 'signal', 'hiace', 'tuktuk', 'moped', 'palm3d', 'oak3d', 'maple3d', 'xbuck']);
     world = new World(scene, track, sky, quality, route); await world.build();
     U.setProgress(0.9, 'المحطات والقطر…'); await U.tick();
     stations = new Stations(scene, track, quality, route, type.vmax, type.brake); stations.build();
     planJunctions();
-    if (typeof Models !== 'undefined') { const names = type.real ? [type.real.head].concat(type.real.mid) : [Models.pickFor(type)].filter(Boolean).concat((type.consist.indexOf('coach') >= 0 || type.consist.indexOf('old') >= 0 || type.consist.indexOf('talgo') >= 0) ? ['coach1'] : []).concat(type.consist.some((k) => ['tank','box','flat','cont'].includes(k)) ? ['wbox'] : []).concat(type.consist.some((k) => ['hopper','gond','tank'].includes(k)) ? ['whop'] : []); if (names.length) await Models.preload(names); }
+    if (typeof Models !== 'undefined') { const names = type.real ? [type.real.head].concat(type.real.mid) : [Models.pickFor(type)].filter(Boolean).concat((type.consist.indexOf('coach') >= 0 || type.consist.indexOf('old') >= 0 || type.consist.indexOf('talgo') >= 0) ? ['coach1'] : []).concat(type.consist.some((k) => ['tank','box','flat','cont'].includes(k)) ? ['wbox'] : []).concat(type.consist.some((k) => ['hopper','gond','tank'].includes(k)) ? ['whop'] : []); if (type.cab === 'wabtec') names.push('wabtec_cab'); if (names.length) await Models.preload(names); }
     if (typeof People !== 'undefined') await Promise.all([People.load('father'), People.load('police')]).catch(() => null);
     train = new Train(scene, track, quality, type); train.setCabLight(Settings.d.cabLight || 'off');
     try { const sid = localStorage.getItem('qs-cabsticker'), sk = sid && STICKERS.find((x) => x.id === sid); if (sk && Account.d && Account.owns(sk)) train.setCabSticker(sk.emoji); } catch (e) { /* */ }

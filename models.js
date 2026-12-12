@@ -55,6 +55,15 @@ const Models = {
     tgm: { len: 26, fy: 0.74, credit: 'Tangara Sydney Trains T set (car) by PolyDucky (CC BY 4.0, Sketchfab)' },
     wbox: { len: 13.6, credit: 'Railway Boxcar Freight Wagon by saadthedesigner314 (CC BY 4.0, Sketchfab)' },
     whop: { len: 13.6, credit: 'Coal Hopper Railway Wagon by saadthedesigner314 (CC BY 4.0, Sketchfab)' },
+    palm3d: { len: 6.4, credit: 'Date Palm by evolveduk (CC BY 4.0, Sketchfab)' },
+    oak3d: { len: 8.4, credit: 'Oak tree by evolveduk (CC BY 4.0, Sketchfab)' },
+    maple3d: { len: 5.3, credit: 'Maple Tree by evolveduk (CC BY 4.0, Sketchfab)' },
+    tuktuk: { len: 2.7, credit: 'Low Poly Autorickshaw aka TukTuk by Nirmal.Justin (CC BY 4.0, Sketchfab)' },
+    moped: { len: 1.9, credit: 'Simple Moped / Bike by clownworldhouse (Sketchfab Standard license)' },
+    hiace: { len: 5.3, credit: 'Toyota Hiace Microbus Port Said Al-5000 Line by Abdelrahman Elbaqsawi (CC BY 4.0, Sketchfab)' },
+    wabtec: { len: 19.65, credit: 'Egyptian Wabtec locomotive 2525 (model supplied by the game owner)' },
+    wabtec_cab: { len: 19.65, raw: true, credit: 'Egyptian Wabtec locomotive 2525 cab (model supplied by the game owner)' },
+    xbuck: { h: 3.98, len: 1.54, credit: 'Railway Signs || Asset Pack by bjejchenz (CC BY 4.0, Sketchfab)' },
     waratah: { len: 150, credit: 'Sydney Trains Waratah by PolyDucky (CC BY 4.0, Sketchfab)' }
   },
   CREDITS() { return Object.keys(this.DEFS).map((k) => this.DEFS[k].credit).filter((c, i, a) => c.indexOf('(head car)') < 0 && c.indexOf('(car)') < 0 && a.indexOf(c) === i); },
@@ -64,13 +73,13 @@ const Models = {
     return (this.cache[name] = fetch('models/' + name + '.bin').then((r) => { if (!r.ok) throw new Error('model ' + name); return r.arrayBuffer(); }).then((buf) => {
       const hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
       let off = 4 + hl; const root = new THREE.Group(), loader = new THREE.TextureLoader(), mats = [], waits = [];
-      const bb = head.bbox, len = bb[1][2] - bb[0][2], s = def.h ? def.h / (bb[1][1] - bb[0][1]) : def.len / len, cx = (bb[0][0] + bb[1][0]) / 2, cz = (bb[0][2] + bb[1][2]) / 2, y0 = bb[0][1];
+      const bb = head.bbox, len = bb[1][2] - bb[0][2], raw = !!def.raw, s = raw ? 1 : def.h ? def.h / (bb[1][1] - bb[0][1]) : def.len / len, cx = raw ? 0 : (bb[0][0] + bb[1][0]) / 2, cz = raw ? 0 : (bb[0][2] + bb[1][2]) / 2, y0 = raw ? 0 : bb[0][1];   // raw: already in game metres and cab coordinates
       const inner = new THREE.Group(); root.add(inner); const fy = def.fy || 1; inner.scale.set(s, s * fy, s); inner.position.set(-cx * s, -y0 * s * fy, -cz * s);
       for (const m of head.mats) {
         const P = new Float32Array(buf, off, m.n * 3); off += m.n * 12; const N = new Float32Array(buf, off, m.n * 3); off += m.n * 12; const U = new Float32Array(buf, off, m.n * 2); off += m.n * 8; const I = new Uint32Array(buf, off, m.ni); off += m.ni * 4;
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1));
         const glass = /glass|window/i.test(m.name), c = m.color;
-        const mat = new THREE.MeshStandardMaterial({ color: m.tex ? 0xffffff : new THREE.Color(c[0], c[1], c[2]), roughness: glass ? 0.12 : Math.max(0.55, m.rough), metalness: glass ? 0.6 : 0.1, side: m.ds ? THREE.DoubleSide : THREE.FrontSide });
+        const mat = new THREE.MeshStandardMaterial({ color: m.tex ? 0xffffff : new THREE.Color(c[0], c[1], c[2]), roughness: glass ? 0.12 : Math.max(0.55, m.rough), metalness: glass ? 0.6 : 0.1, side: m.ds ? THREE.DoubleSide : THREE.FrontSide, alphaTest: m.at ? 0.5 : 0 });
         if (glass && !m.tex) { mat.color = new THREE.Color(0x1c2a33); }
         if (m.tex) { let ok; waits.push(new Promise((res) => { ok = res; })); const t = loader.load('models/' + m.tex, () => ok(), undefined, () => ok()); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; mat.map = t; }
         const mesh = new THREE.Mesh(g, mat); mesh.castShadow = !(name === 'tgm' || name === 'wm' || name === 'wn' || name === 'coach1' || name === 'wh'); mesh.receiveShadow = true; inner.add(mesh); mats.push(mat); (root.userData.parts = root.userData.parts || []).push({ g, mat });

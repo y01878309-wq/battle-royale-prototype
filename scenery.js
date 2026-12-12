@@ -135,6 +135,27 @@ class Scenery {
     }
     canopy.count = stem.count = c; canopy.instanceColor.needsUpdate = true;
     canopy.castShadow = stem.castShadow = true; this.scene.add(canopy, stem);
+    this.realTrees(R, tr);
+  }
+
+  /* real Sketchfab trees (date palm, oak, maple) as instanced meshes on top of the procedural ones; skipped when the models are not loaded */
+  realTrees(R, tr) {
+    if (typeof Models === 'undefined') return;
+    const o = new THREE.Object3D(), sets = [['palm3d', 190, false], ['oak3d', 70, true], ['maple3d', 30, true]];
+    for (const [name, n0, damp] of sets) {
+      const b = Models.ready[name] && Models.bake(name, Models.DEFS[name].len); if (!b) continue;
+      const n = Math.floor(n0 * this.k), im = new THREE.InstancedMesh(b.geo, b.mats, Math.max(1, n)); let c = 0;
+      for (let i = 0; i < n; i++) {
+        const p = this.spot(14, 380, R); if (!p) continue;
+        if (p.lat > 0 && p.lat > World.riverLat(p.s) - World.riverWidth(p.s) / 2 - 22) continue;
+        if (damp && R() < this.sandAt(p.s) * 0.85) continue;
+        if (Math.abs(p.lat) < 11 || (this.inStation(p.s) && Math.abs(p.lat) < 60)) continue;
+        if (p.lat < 0 && p.lat > -42 && this.urban(p.s) > 0.4) continue;
+        const w = tr.at(p.s, p.lat, 0), sc = 0.8 + R() * 0.5;
+        o.position.copy(w); o.rotation.set(0, R() * 6.28, 0); o.scale.setScalar(sc); o.updateMatrix(); im.setMatrixAt(c++, o.matrix);
+      }
+      im.count = c; im.frustumCulled = false; this.scene.add(im);
+    }
   }
 
   buildVillages() {
@@ -457,12 +478,14 @@ class Scenery {
     // paint is applied by instance colour to white vertices only: glass/tires stay dark because they multiply by their own vertex colour
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.35, envMapIntensity: 1.1 });
     const paints = [0xf0c020, 0xf2f2ee, 0x2a2a2d, 0xc43a2e, 0x3a6ac4, 0x8a9096, 0x2f7a4a];
-    const classOf = (k) => (k === 1 ? 1 : k === 5 ? 2 : 0), geos = [sedan, pick, bus], cnt = [0, 0, 0];
-    this.cars.forEach((car) => { if (car.kind === 'road' && car.k % 7 === 6) car.k = 5; car.cls = classOf(car.k); car.ci = cnt[car.cls]++; });
-    const hb = typeof Models !== 'undefined' && Models.ready.honda ? Models.bake('honda', 4.5) : null;   // the real sedan replaces the box one
-    this.carMesh = geos.map((g, i) => { const m = new THREE.InstancedMesh(i === 0 && hb ? hb.geo : g, i === 0 && hb ? hb.mats : mat, Math.max(1, cnt[i])); m.count = cnt[i]; m.frustumCulled = false; m.castShadow = true; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.visible = cnt[i] > 0; return m; });   // a vehicle class with no cars still needs its colour buffer, or the whole frame stops drawing at this mesh
+    const classOf = (k) => (k === 1 ? 1 : k === 5 ? 2 : 0), geos = [sedan, pick, bus, null, null], cnt = [0, 0, 0, 0, 0];
+    // real vehicles replace the box ones: Honda sedan, Toyota Hiace microbus (the old white bus slot), tuk-tuks and mopeds mixed into the road traffic
+    const REAL = [['honda', 4.5], null, ['hiace', 5.3], ['tuktuk', 2.7], ['moped', 1.9]], rb = REAL.map((r) => (r && typeof Models !== 'undefined' && Models.ready[r[0]] ? Models.bake(r[0], r[1]) : null));
+    this.cars.forEach((car) => { if (car.kind === 'road') { if (car.k % 7 === 6) car.k = 5; else if (rb[3] && car.k % 11 === 4) car.k = 8; else if (rb[4] && car.k % 13 === 6) car.k = 9; } car.cls = car.k === 8 ? 3 : car.k === 9 ? 4 : classOf(car.k); if (!geos[car.cls] && !rb[car.cls]) car.cls = 0; car.ci = cnt[car.cls]++; });
+    const hb = rb[0];
+    this.carMesh = geos.map((g, i) => { const r = rb[i], m = new THREE.InstancedMesh(r ? r.geo : (g || sedan), r ? r.mats : mat, Math.max(1, cnt[i])); m.count = cnt[i]; m.frustumCulled = false; m.castShadow = true; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.visible = cnt[i] > 0; return m; });   // a vehicle class with no cars still needs its colour buffer, or the whole frame stops drawing at this mesh
     const c = new THREE.Color();
-    this.cars.forEach((car) => { const m = this.carMesh[car.cls]; m.setColorAt(car.ci, c.setHex(car.k === 5 ? 0xf2f2ee : (car.cls === 0 && hb ? 0xffffff : paints[car.k % 5]))); });
+    this.cars.forEach((car) => { const m = this.carMesh[car.cls]; m.setColorAt(car.ci, c.setHex(rb[car.cls] ? 0xffffff : car.k === 5 ? 0xf2f2ee : paints[car.k % 5])); });
     this.carMesh.forEach((m) => { if (m.instanceColor) m.instanceColor.needsUpdate = true; this.scene.add(m); });
     this.carH = [0, 0, 0]; this._o = new THREE.Object3D(); this._p = new THREE.Vector3(); this._p2 = new THREE.Vector3();
   }
@@ -595,6 +618,10 @@ class Scenery {
       if (typeof Models !== 'undefined' && Models.ready.signal) for (const side of [-1, 1]) {   // real road traffic lights beside the road, facing the oncoming cars
         const sg = Models.get('signal', 4.6), px = fr.pos.x + fr.right.x * (side * 8.6 + (side > 0 ? TX() : 0)) - fr.fwd.x * 3.9, pz = fr.pos.z + fr.right.z * (side * 8.6 + (side > 0 ? TX() : 0)) - fr.fwd.z * 3.9;
         sg.position.set(px, 0.43, pz); sg.rotation.y = Math.atan2(-side * fr.right.x, -side * fr.right.z); this.scene.add(sg); this.occ.push(sg);
+      }
+      if (typeof Models !== 'undefined' && Models.ready.xbuck) for (const side of [-1, 1]) {   // real railway-crossing sign (crossbuck with the tracks tablet) on each side of the road
+        const xb = Models.get('xbuck', 3.6), px = fr.pos.x + fr.right.x * (side * 6.4 + (side > 0 ? TX() : 0)) + fr.fwd.x * 2.4, pz = fr.pos.z + fr.right.z * (side * 6.4 + (side > 0 ? TX() : 0)) + fr.fwd.z * 2.4;
+        xb.position.set(px, 0.43, pz); xb.rotation.y = Math.atan2(fr.right.x, fr.right.z) + (side > 0 ? Math.PI : 0); this.scene.add(xb); this.occ.push(xb);
       }
       this.crossings.push({ s, arms, lamps, ang: 0, closed: false });
     }
