@@ -270,24 +270,47 @@ const Account = {
   upgradeFx(trainId) { const r = { power: 1, vmax: 1, brake: 1 }; if (typeof UPGRADES === 'undefined') return r; for (const u of UPGRADES) if (this.hasUp(trainId, u)) { r.power *= u.power || 1; r.vmax *= u.vmax || 1; r.brake *= u.brake || 1; } return r; },
   owns(t) { return isFree(t) || this.d.owned.includes((t.item || 'train') + ':' + t.id); },
 
-  /* Buys a train (game coins, or gems for the gem-only trains). Returns 'ok' | 'coins' | 'gems' | 'offline'. */
+  /* Buys a train (game coins, or gems for the gem-only trains). Returns 'ok' | 'coins' | 'gems' | 'offline'.
+   * The answer comes from the phone's own copy of the account, so the shop opens the train the moment it is pressed:
+   * an unaffordable item is refused at once, an affordable one is marked owned at once. The server write runs behind
+   * it; if the server refuses (it is the one that decides), the local copy is put back and the player is told. */
   async buy(t) {
     if (this.owns(t)) return 'ok';
-    if (this.server) {
-      const item = (t.item || 'train') + ':' + t.id, pref = this.pref();
-      try {
-        const r = await FB.db.runTransaction(async (tx) => {
-          const p = (await tx.get(pref)).data(); if (p.owned.includes(item)) return 'ok';
-          if (t.gems) { if ((p.gems || 0) < t.gems) return 'gems'; tx.update(pref, { gems: (p.gems || 0) - t.gems, owned: [...p.owned, item] }); return 'ok'; }
-          if (p.coins < t.price) return 'coins';
-          tx.update(pref, { coins: p.coins - t.price, owned: [...p.owned, item] }); return 'ok';
-        });
-        await this.refresh().catch(() => {}); return r;
-      } catch (e) { return 'offline'; }
+    const item = (t.item || 'train') + ':' + t.id, gem = !!t.gems, cost = gem ? t.gems : (t.price || 0);
+    if (!this.d) return 'offline';
+    const have = gem ? (this.d.gems || 0) : (this.d.coins || 0);
+    if (have < cost) return gem ? 'gems' : 'coins';   // refused here, before anything is sent
+    if (!this.server) {
+      if (gem) return 'offline';                       // gems are topped up on the server, so they cannot be spent offline
+      this.d.coins -= cost; this.d.owned.push(item); this.save(); return 'ok';
     }
-    if (t.gems) return (this.d.gems || 0) < t.gems ? 'gems' : 'offline';
-    if (this.d.coins < t.price) return 'coins';
-    this.d.coins -= t.price; this.d.owned.push((t.item || 'train') + ':' + t.id); this.save(); return 'ok';
+    const before = { coins: this.d.coins || 0, gems: this.d.gems || 0, owned: this.d.owned.slice() };
+    if (gem) this.d.gems -= cost; else this.d.coins -= cost;
+    this.d.owned.push(item); this.save();
+    this._persist(item, gem, cost).then((r) => {
+      if (r === 'ok') { this.refresh().catch(() => {}); return; }   // quietly take the server's numbers
+      this.d.coins = before.coins; this.d.gems = before.gems; this.d.owned = before.owned; this.save();
+      try { Menu.refresh(); } catch (e) { /* */ }
+      try {
+        const msg = r === 'offline' ? 'الشراء موصلش للسيرفر، جرّب تاني' : 'رصيدك مش كفاية';
+        if (window.Hub && Hub.api && Hub.api.toast) Hub.api.toast(msg); else Menu.refresh();
+      } catch (e) { /* */ }
+    });
+    return 'ok';
+  },
+
+  /* The server side of a purchase: one transaction, and it decides (the rules and the stored balance win). */
+  async _persist(item, gem, cost) {
+    const pref = this.pref();
+    try {
+      return await FB.db.runTransaction(async (tx) => {
+        const p = (await tx.get(pref)).data();
+        if (p.owned.includes(item)) return 'ok';
+        if (gem) { if ((p.gems || 0) < cost) return 'gems'; tx.update(pref, { gems: (p.gems || 0) - cost, owned: [...p.owned, item] }); return 'ok'; }
+        if ((p.coins || 0) < cost) return 'coins';
+        tx.update(pref, { coins: p.coins - cost, owned: [...p.owned, item] }); return 'ok';
+      });
+    } catch (e) { return 'offline'; }
   },
 
   /* Small workshop fine after a derailment: coins only ever go down, and never below 0. Returns the amount actually taken. */
@@ -310,6 +333,7 @@ const Account = {
 
   /* Coins and experience for a finished trip. Also records the trip in today's contests. Returns the coins actually paid. */
   async trip(coins, xp, extra) {
+    if (!this.d) return 0;   // no account on this device (lost or never made): the trip still ends, nothing is paid
     const before = this.d.coins; extra = extra || {};
     const cl = (v, m) => Math.max(0, Math.min(m, Math.floor(+v || 0)));
     if (this.server) {
@@ -342,7 +366,7 @@ const Account = {
           const p = (await tx.get(pref)).data(); if (p.claimed.includes(key)) return false;
           tx.update(pref, { claimed: [...p.claimed, key], coins: p.coins + reward }); return true;
         });
-        await this.refresh().catch(() => {}); return ok;
+        await this.refresh().catch(() => {}); return true;
       } catch (e) { return false; }
     }
     this.d.claimed.push(key); this.d.coins += reward; this.save(); return true;

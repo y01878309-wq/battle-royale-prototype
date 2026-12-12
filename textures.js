@@ -32,6 +32,7 @@ const Tex = {
       const stripe = 0.5 + 0.5 * Math.sin((x * Math.cos(s.ang) + y * Math.sin(s.ang)) * s.freq);
       let k = s.k * (0.78 + 0.4 * n) * (0.93 + 0.1 * stripe) * (0.95 + 0.1 * fine);
       let r = s.col[0] * k, gg = s.col[1] * k, b = s.col[2] * k;
+      const av = (r + gg + b) / 3; r = av + (r - av) * 1.22; gg = av + (gg - av) * 1.22; b = av + (b - av) * 1.22;
       if (edge < 5) { const t = U.smooth(5, 0, edge); r = U.lerp(r, 128, t * 0.8); gg = U.lerp(gg, 106, t * 0.8); b = U.lerp(b, 74, t * 0.8); }
       const o = (y * S + x) * 4;
       d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
@@ -45,11 +46,26 @@ const Tex = {
     const img = g.createImageData(S, S), d = img.data;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const n = U.fbm(x / 40, y / 40, 12, 4, 21), r = U.hash2(x, y, 5);
-      const k = 0.78 + 0.35 * n + 0.06 * r, o = (y * S + x) * 4;
-      d[o] = 214 * k; d[o + 1] = 184 * k; d[o + 2] = 132 * k; d[o + 3] = 255;
+      const k = 0.62 + 0.42 * n + 0.06 * r, o = (y * S + x) * 4;
+      d[o] = 206 * k; d[o + 1] = 154 * k; d[o + 2] = 88 * k; d[o + 3] = 255;
     }
     g.putImageData(img, 0, 0);
     return this._wrap(c, true, true, 8);
+  },
+
+  /* Weathered galvanised roof sheet: dull grey with faint lengthwise streaks and dirt, so a sunlit roof stops reading as a
+     smooth plastic slab. Used by every loco and coach roof, which is the surface the chase camera looks down on most. */
+  roof() {
+    if (this._roof) return this._roof;
+    const S = 512, c = U.canvas(S, S), g = c.getContext('2d');
+    const img = g.createImageData(S, S), d = img.data;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const n = U.fbm(x / 30, y / 96, 31, 3, 6), st = 0.5 + 0.5 * Math.sin(x * 0.08 + n * 4), r = U.hash2(x, y, 4);
+      const k = 0.58 + 0.24 * n + 0.09 * st + 0.05 * r, o = (y * S + x) * 4;
+      d[o] = 156 * k; d[o + 1] = 155 * k; d[o + 2] = 147 * k; d[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return (this._roof = this._wrap(c, true, true, 8));
   },
 
   ballast() {
@@ -360,18 +376,29 @@ const Tex = {
     if (this._wea) return this._wea;
     const c = U.canvas(1024, 256), g = c.getContext('2d'); let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(20,16,12,0.30)'); gr.addColorStop(0.12, 'rgba(20,16,12,0.0)'); gr.addColorStop(0.62, 'rgba(30,24,18,0.0)'); gr.addColorStop(1, 'rgba(25,20,14,0.55)'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 256);
-    for (let i = 0; i < 70; i++) { const x = rnd() * 1024, w = 2 + rnd() * 6, y = rnd() * 80, h = 60 + rnd() * 150; const s = g.createLinearGradient(0, y, 0, y + h); s.addColorStop(0, 'rgba(30,24,18,0.22)'); s.addColorStop(1, 'rgba(30,24,18,0)'); g.fillStyle = s; g.fillRect(x, y, w, h); }
-    g.fillStyle = 'rgba(0,0,0,0.38)'; for (const x of [0, 256, 512, 768]) g.fillRect(x, 0, 2, 256);
-    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 128, 1024, 1.5); g.fillRect(0, 30, 1024, 1.5);
+    // no vertical streaks at all: dirt on a real train is a soft band along the bottom and dust round the bogies, not rain lines down the whole side
+    // only the real breaks are drawn: the roof line and the body-to-skirt line
+    g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(0, 30, 1024, 1.5); g.fillRect(0, 128, 1024, 1.5);
     g.fillStyle = 'rgba(0,0,0,0.3)'; for (let x = 8; x < 1024; x += 16) { g.beginPath(); g.arc(x, 10, 1.3, 0, 7); g.fill(); g.beginPath(); g.arc(x, 246, 1.3, 0, 7); g.fill(); }
     for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(110,70,40,' + (0.06 + rnd() * 0.1) + ')'; g.beginPath(); g.ellipse(rnd() * 1024, 180 + rnd() * 76, 10 + rnd() * 40, 3 + rnd() * 8, 0, 0, 7); g.fill(); }
     const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return (this._wea = t);
   },
   glassRefl() {
     if (this._gr) return this._gr;
-    const c = U.canvas(128, 128), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
-    gr.addColorStop(0, '#9ccbea'); gr.addColorStop(0.45, '#4c7d9c'); gr.addColorStop(1, '#14222c'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = 'rgba(255,255,255,0.22)'; for (const x of [18, 70]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 22, 0); g.lineTo(x - 30, 128); g.lineTo(x - 52, 128); g.closePath(); g.fill(); }
+    const W = 256, H = 128, c = U.canvas(W, H), g = c.getContext('2d');
+    // real glass shows the world: pale sky above the horizon, dark ground below it, and the sun as one tilted streak
+    const sky = g.createLinearGradient(0, 0, 0, H * 0.60);
+    sky.addColorStop(0, '#d3e5f2'); sky.addColorStop(0.55, '#b0cde0'); sky.addColorStop(1, '#93b5ca');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H * 0.60);
+    const gnd = g.createLinearGradient(0, H * 0.60, 0, H);
+    gnd.addColorStop(0, '#77837a'); gnd.addColorStop(0.3, '#4e5852'); gnd.addColorStop(1, '#1f2628');
+    g.fillStyle = gnd; g.fillRect(0, H * 0.60, W, H * 0.40);
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(0, H * 0.585, W, 2);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const sh = g.createLinearGradient(0, H, W, 0);
+    sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.34, 'rgba(255,255,255,0.26)'); sh.addColorStop(0.44, 'rgba(255,255,255,0.05)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sh; g.fillRect(0, 0, W, H); g.restore();
+    g.fillStyle = 'rgba(18,22,24,0.30)'; g.fillRect(0, H * 0.80, W, H * 0.20);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return (this._gr = t);
   },
   /* GE cab: dark navy side panel with small switches, a little display and rows of labels (as blocks, the text itself is too small to read) */

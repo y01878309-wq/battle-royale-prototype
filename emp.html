@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0f0d0a">
+<title>قطارات مصر — موظف المحطة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="emp/emp.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="boot">
+  <div class="b-t">قطارات مصر</div>
+  <div class="b-s">موظف المحطة</div>
+  <div class="b-bar"><i id="bootFill"></i></div>
+  <div class="b-m" id="bootMsg">جاري تجهيز المحطة…</div>
+</div>
+
+<div id="hud" hidden>
+  <div id="topbar">
+    <div id="mission">
+      <div class="m-top"><span class="m-chip" id="mChip">مهمة ١</span><span id="mStep">١ من ٣</span></div>
+      <div class="m-t" id="mTitle">موظف المحطة</div>
+      <div class="m-s" id="mSub">—</div>
+      <div class="m-steps" id="mSteps"></div>
+    </div>
+    <button id="gameBtn" aria-label="اللعبة الأصلية" title="اللعبة الأصلية">
+      <svg viewBox="0 0 24 24"><path d="M14.6 3.4H5.8v17.2h8.8"/><path d="M12.4 12h8.4"/><path d="M17.6 8.6 21 12l-3.4 3.4"/></svg>
+    </button>
+    <button id="phoneBtn" aria-label="الموبايل">
+      <svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.6 5.2h2.8"/><circle cx="12" cy="18.4" r="0.9"/></svg>
+      <span class="badge" id="phoneBadge">١</span>
+    </button>
+  </div>
+
+  <div id="wp" hidden><i></i><b id="wpDist">٠ م</b></div>
+  <div id="compass"><span class="ar" id="cArrow"></span><span id="cDist">٠ م</span></div>
+
+  <div id="stick"><div class="knob" id="knob"></div></div>
+  <button id="act"><span class="ic" id="actIc">✋</span><span id="actTx">اتكلم</span></button>
+  <div id="hint">امشي بالعصاية اللي تحت شمال، ولف الكاميرا بسحب الشاشة</div>
+  <div id="toast"></div>
+  <div id="banner"><div class="b-in"><div class="b-ic" id="bIc">✅</div><div class="b-t" id="bT"></div><div class="b-s" id="bS"></div></div></div>
+  <div id="order"><div class="o-in">
+    <div class="o-who"><span class="av">م</span><span id="oWho">المشرف</span></div>
+    <div class="o-t" id="oText"></div>
+    <button class="o-go" id="oGo">تمام، هروح</button>
+  </div></div>
+</div>
+
+<div id="phone">
+  <div class="dev">
+    <div class="notch"></div>
+    <div class="scr" id="phoneScr"></div>
+    <div class="home-ind"></div>
+    <button class="close" id="phoneClose">✕</button>
+  </div>
+</div>
+
+<div id="end"><div class="e-in">
+  <div class="e-ic" id="endIc"></div>
+  <div class="e-t">خلصت الوردية</div>
+  <div class="e-s">المهمتين خلصوا والتذاكر اتسلمت. المرتب اتحوّش في الإيصالات.</div>
+  <div class="e-list" id="endList"></div>
+  <div class="e-money" id="endMoney"></div>
+  <button class="e-go" id="endGo">العب تاني</button>
+  <button class="e-go e-go2" id="endGame">ادخل اللعبة الأصلية ←</button>
+</div></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="util.js"></script>
+<script src="textures.js"></script>
+<script src="data.js"></script>
+<script src="track.js"></script>
+<script src="sky.js"></script>
+<script src="train.js"></script>
+<script src="models.js"></script>
+<script src="settings.js"></script>
+<script src="emp/emp.js"></script>
+</body>
+</html>

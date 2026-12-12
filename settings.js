@@ -54,7 +54,15 @@ const Settings = {
   /* A copy of a train type with the colours the player chose in the garage. */
   paintType(t) {
     const p = this.d.paint[t.id]; if (!p) return t;
-    return Object.assign({}, t, { loco: Object.assign({}, t.loco, p.top != null ? { top: p.top } : {}, p.body != null ? { low: p.body } : {}), coach: Object.assign({}, t.coach, p.top != null ? { band: p.top } : {}, p.body != null ? { body: p.body } : {}) });
+    const loco = Object.assign({}, t.loco, p.top != null ? { top: p.top } : {}, p.body != null ? { low: p.body } : {});
+    // the GE locomotive is painted from a palette, so a train the player has coloured gets a palette built from those two colours
+    if (loco.kind === 'ge' && (p.top != null || p.body != null)) {
+      const hx = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+      const dim = (n, k) => { const r = Math.round(((n >> 16) & 255) * k), g = Math.round(((n >> 8) & 255) * k), b = Math.round((n & 255) * k); return (r << 16) | (g << 8) | b; };
+      const top = loco.top, low = loco.low;
+      loco.pal = Object.assign({}, loco.pal || {}, { base: hx(top), red: hx(low), redHex: low, hullHex: top, cabHex: top, roofHex: dim(top, 0.62), noseBase: hx(top), noseStripe: hx(low), nodim: true });
+    }
+    return Object.assign({}, t, { loco, coach: Object.assign({}, t.coach, p.top != null ? { band: p.top } : {}, p.body != null ? { body: p.body } : {}) });
   },
 
   apply() {
@@ -64,6 +72,8 @@ const Settings = {
     if (typeof Sound !== 'undefined') Sound.applyVolumes();
     document.body.classList.toggle('no-route', !d.route); document.body.classList.toggle('no-limits', !d.limits);
     document.body.dataset.ctl = d.ctl;
+    // the reflections switch takes effect straight away, so a player who sees the scene go wrong can turn it off and recover without restarting
+    try { if (window.__game && window.__game.sky) window.__game.sky.applyEnv(d.reflect > 0); } catch (e) { /* not in a game yet */ }
   }
 };
 Settings.load();

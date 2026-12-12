@@ -1,10 +1,10 @@
 'use strict';
 /* Sky dome, sun, haze and image-based lighting. One preset per time of day. */
 const SKY_PRESETS = {
-  morning: { elev: 24, az: 105, zen: [0.30, 0.52, 0.86], hor: [0.90, 0.82, 0.70], sun: [1.0, 0.86, 0.68], sunI: 2.9, hemiSky: 0xbfd2ea, hemiGnd: 0x7d6c52, hemiI: 0.75, fog: 0.00032, exp: 0.95, cover: 0.3, cloud: [1.0, 0.95, 0.9], stars: 0 },
-  noon:    { elev: 64, az: 160, zen: [0.18, 0.44, 0.90], hor: [0.80, 0.86, 0.92], sun: [1.0, 0.97, 0.92], sunI: 3.4, hemiSky: 0xb7d0f0, hemiGnd: 0x8a7a5a, hemiI: 0.85, fog: 0.00026, exp: 0.9, cover: 0.35, cloud: [1.0, 1.0, 1.0], stars: 0 },
-  sunset:  { elev: 7,  az: 250, zen: [0.16, 0.27, 0.56], hor: [0.98, 0.62, 0.36], sun: [1.0, 0.56, 0.26], sunI: 2.6, hemiSky: 0x8a9cc8, hemiGnd: 0x6b4c36, hemiI: 0.6,  fog: 0.00038, exp: 1.0, cover: 0.25, cloud: [1.0, 0.7, 0.55], stars: 0 },
-  overcast:{ elev: 42, az: 200, zen: [0.46, 0.50, 0.56], hor: [0.72, 0.74, 0.76], sun: [0.9, 0.9, 0.9], sunI: 1.3, hemiSky: 0xc4cad2, hemiGnd: 0x7a7060, hemiI: 1.25, fog: 0.00048, exp: 1.0, cover: 0.92, cloud: [0.6, 0.62, 0.67], stars: 0 },
+  morning: { elev: 24, az: 105, zen: [0.30, 0.52, 0.86], hor: [0.90, 0.82, 0.70], sun: [1.0, 0.86, 0.68], sunI: 3.1, hemiSky: 0xbfd2ea, hemiGnd: 0x7d6c52, hemiI: 0.64, fog: 0.00027, exp: 0.86, cover: 0.3, cloud: [1.0, 0.95, 0.9], stars: 0 },
+  noon:    { elev: 64, az: 160, zen: [0.18, 0.44, 0.90], hor: [0.80, 0.86, 0.92], sun: [1.0, 0.97, 0.92], sunI: 3.7, hemiSky: 0xb7d0f0, hemiGnd: 0x8a7a5a, hemiI: 0.72, fog: 0.00021, exp: 0.82, cover: 0.35, cloud: [1.0, 1.0, 1.0], stars: 0 },
+  sunset:  { elev: 7,  az: 250, zen: [0.16, 0.27, 0.56], hor: [0.98, 0.62, 0.36], sun: [1.0, 0.56, 0.26], sunI: 2.78, hemiSky: 0x8a9cc8, hemiGnd: 0x6b4c36, hemiI: 0.54, fog: 0.00032, exp: 0.92, cover: 0.25, cloud: [1.0, 0.7, 0.55], stars: 0 },
+  overcast:{ elev: 42, az: 200, zen: [0.46, 0.50, 0.56], hor: [0.72, 0.74, 0.76], sun: [0.9, 0.9, 0.9], sunI: 1.3, hemiSky: 0xc4cad2, hemiGnd: 0x7a7060, hemiI: 1.05, fog: 0.0004, exp: 0.94, cover: 0.92, cloud: [0.6, 0.62, 0.67], stars: 0 },
   night:   { elev: 38, az: 120, zen: [0.015, 0.025, 0.07], hor: [0.07, 0.09, 0.16], sun: [0.45, 0.55, 0.9], sunI: 0.22, hemiSky: 0x141c36, hemiGnd: 0x07070a, hemiI: 0.22, fog: 0.00042, exp: 0.85, cover: 0.2, cloud: [0.12, 0.14, 0.22], stars: 1 }
 };
 
@@ -63,6 +63,39 @@ class Sky {
     scene.fog = new THREE.FogExp2(0xccbb99, 0.0003);
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.sunDir = new THREE.Vector3();
+    this.envRT = null; this.envTex = null; this.envScene = null; this.envOn = false; this.hemiI = null;
+  }
+
+  /* Image-based lighting: render the sky dome on its own into a cube map and pre-filter it, so paint, glass, chrome and
+     the Nile have something real to reflect instead of a painted-on highlight. Done once per sky preset, not per frame.
+     Returns null when the GPU or the renderer cannot do it, so the caller can fall back to lights only. */
+  buildEnv() {
+    if (!this.pmrem || typeof this.pmrem.fromScene !== 'function') return null;
+    try {
+      if (!this.envScene) { this.envScene = new THREE.Scene(); const d = new THREE.Mesh(this.dome.geometry, this.dome.material); d.frustumCulled = false; this.envScene.add(d); }
+      if (this.envRT) this.envRT.dispose();
+      this.envRT = this.pmrem.fromScene(this.envScene, 0, 1, 20000);
+      return this.envRT.texture;
+    } catch (e) { this.envRT = null; return null; }
+  }
+
+  /* Reflections on or off (the player's "المراية / Reflections" setting, off on the low preset).
+     Off is the old behaviour kept intact as the fallback: no environment map at all and the hemisphere light doing all the
+     ambient work, which is what the phones that rendered the daytime map pure white need. */
+  applyEnv(on) {
+    const base = this.hemiI != null ? this.hemiI : this.hemi.intensity;
+    if (!on) {
+      if (this.envRT) { this.envRT.dispose(); this.envRT = null; }
+      this.envTex = null; this.envOn = false; this.scene.environment = null; this.hemi.intensity = base;
+      return false;
+    }
+    const tex = this.buildEnv();
+    if (!tex) { this.envTex = null; this.envOn = false; this.scene.environment = null; this.hemi.intensity = base; return false; }
+    this.envTex = tex; this.envOn = true; this.scene.environment = tex;
+    // the environment map now carries most of the sky's ambient light: keep the hemisphere light as a small fill so the
+    // shaded sides do not go flat, rather than stacking both at full strength and washing the colours out
+    this.hemi.intensity = base * 0.45;
+    return true;
   }
 
   setShadowQuality(q) {
@@ -71,7 +104,7 @@ class Sky {
     if (this.sunLight.shadow.map) { this.sunLight.shadow.map.dispose(); this.sunLight.shadow.map = null; }
   }
 
-  apply(name) {
+  apply(name, envOn) {
     const p = SKY_PRESETS[name] || SKY_PRESETS.sunset, el = p.elev * Math.PI / 180, az = p.az * Math.PI / 180;
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
     this.uniforms.zen.value.set(...p.zen); this.uniforms.hor.value.set(...p.hor);
@@ -81,11 +114,11 @@ class Sky {
     this.sunLight.color.setRGB(p.sun[0], p.sun[1], p.sun[2]); this.sunLight.intensity = p.sunI;
     this.hemi.color.set(p.hemiSky); this.hemi.groundColor.set(p.hemiGnd); this.hemi.intensity = p.hemiI;
     this.scene.fog.color.setRGB(p.hor[0] * 0.98, p.hor[1] * 0.97, p.hor[2] * 0.95); this.scene.fog.density = p.fog;
-    this.renderer.toneMappingExposure = this.night ? p.exp : p.exp * 1.12;
-    // Sky reflections are off: on some phones the daytime environment map came out pure white (everything washed out in the morning,
-    // fine at night when it was already off), so the scene is lit by the sun and hemisphere lights alone; glass keeps its painted reflection texture.
-    if (this.envTex) { this.envTex.dispose(); this.envTex = null; }
-    this.scene.environment = null;
+    this.renderer.toneMappingExposure = this.night ? p.exp : p.exp * 1.05;
+    this.hemiI = p.hemiI;
+    // Sky reflections: on by default, but they can be switched off (low graphics preset, or a phone that turns the daytime
+    // map pure white) and then the scene is lit by the sun and hemisphere lights alone, exactly as before.
+    this.applyEnv(envOn !== false);
   }
 
   /* Keep the dome centred on the camera and the shadow box on the train. */

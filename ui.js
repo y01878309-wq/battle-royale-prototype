@@ -117,10 +117,10 @@ class UI {
     const gr = g.createRadialGradient(0, 0, 10, 0, 0, R); gr.addColorStop(0, '#6a6e72'); gr.addColorStop(1, '#3d4044');
     g.beginPath(); g.arc(0, 0, R, 0, 7); g.fillStyle = '#d8dadc'; g.fill(); g.beginPath(); g.arc(0, 0, R - 9, 0, 7); g.fillStyle = gr; g.fill();
     g.beginPath(); g.arc(0, 0, R - 22, a0 + sweep * 120 / vmax, a0 + sweep, false); g.strokeStyle = '#e24a3a'; g.lineWidth = 9; g.stroke();
-    g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.font = '600 24px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let v = 0; v <= vmax; v += 10) { const a = a0 + sweep * v / vmax, big = v % 20 === 0, r1 = R - 12, r2 = R - (big ? 28 : 20); g.lineWidth = big ? 3 : 1.5; g.beginPath(); g.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); g.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); g.stroke(); if (big) g.fillText(v, Math.cos(a) * (R - 48), Math.sin(a) * (R - 48)); }
+    g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.font = '600 21px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let v = 0; v <= vmax; v += 10) { const a = a0 + sweep * v / vmax, big = v % 20 === 0, r1 = R - 12, r2 = R - (big ? 28 : 20); g.lineWidth = big ? 3 : 1.5; g.beginPath(); g.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); g.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); g.stroke(); if (big) g.fillText(v, Math.cos(a) * (R - 50), Math.sin(a) * (R - 50)); }
     g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fillStyle = '#aaa'; g.fill();
-    g.fillStyle = '#f0b43a'; g.font = '700 26px sans-serif'; g.fillText('السرعة', 0, R * 0.38); g.fillStyle = '#ddd'; g.font = '16px sans-serif'; g.fillText('كم/ساعة', 0, R * 0.38 + 24);
+
     g.restore();
     this._dialFace = oc; return oc;
   }
@@ -128,7 +128,9 @@ class UI {
     const c = this.rh.rhDial, g = c.getContext('2d'), W = c.width, R = W / 2 - 8, a0 = 0.75 * Math.PI, sweep = 1.5 * Math.PI, vmax = 160;
     g.clearRect(0, 0, W, W); g.drawImage(this.dialFace(W), 0, 0); g.save(); g.translate(W / 2, W / 2);
     const a = a0 + sweep * Math.min(1, h.kmh / vmax); g.strokeStyle = '#ff5a3c'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * (R - 26), Math.sin(a) * (R - 26)); g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 62px sans-serif'; g.fillText(Math.round(h.kmh), 0, R * 0.38 + 66);
+    const ny = R * 0.26;
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 46px sans-serif'; g.fillText(Math.round(h.kmh), 0, ny);
+    g.fillStyle = '#cfd3d6'; g.font = '600 14px sans-serif'; g.fillText('كم/س', 0, ny + 34);
     g.restore();
   }
 

@@ -92,16 +92,19 @@
     build() {
       if (this.el) return this.el;
       const d = document.createElement('div'); d.id = 'lobbyBox';
-      d.style.cssText = 'position:fixed;inset:0;z-index:410;background:radial-gradient(circle at 50% 30%,#23314f,#0b0f18 70%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px;box-sizing:border-box';
-      d.innerHTML = '<div id="lbIn" style="max-width:420px;width:100%;margin:0 auto;text-align:center;display:grid;gap:10px;color:#fff;font-family:inherit;padding-bottom:24px">'
-        + '<div style="font-size:48px">👥</div><h2 style="margin:0;font-size:26px;color:#f7c531">غرفة الأصحاب</h2>'
-        + '<p id="lbCode" style="font-size:40px;letter-spacing:10px;margin:0;font-weight:700"></p>'
-        + '<p id="lbHint" style="margin:0;color:#c9d3e6;font-size:15px"></p>'
-        + '<button id="lbStart" class="mbtn primary" type="button" hidden>▶ ابدأ الرحلة للجميع</button>'
-        + '<div id="lbList" style="background:rgba(255,255,255,.06);border-radius:12px;padding:10px;min-height:40px;font-size:15px;line-height:2"></div>'
-        + '<button id="lbShare" class="mbtn" type="button">📤 ابعت الكود لصاحبك</button>'
-        + '<button id="lbVoice" class="mbtn" type="button">🎙 شغّل المايك (تكلم صحابك)</button>'
-        + '<button id="lbLeave" class="mbtn" type="button">خروج</button></div>';
+      d.style.cssText = 'position:fixed;inset:0;z-index:410;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;display:grid;place-items:center;padding:16px;'
+        + 'background:radial-gradient(90% 55% at 50% 0%,rgba(200,16,46,.16),transparent 62%),linear-gradient(180deg,rgba(8,11,15,.97),rgba(6,8,12,.99))';
+      d.innerHTML = '<div id="lbIn">'
+        + '<div class="u-card" style="display:grid;gap:8px;justify-items:center;width:100%">'
+        + '<h2>غرفة الأصحاب</h2>'
+        + '<p id="lbCode"></p>'
+        + '<p id="lbHint"></p>'
+        + '<button id="lbStart" class="primary" type="button" hidden>▶ ابدأ الرحلة للجميع</button>'
+        + '</div>'
+        + '<div id="lbList"></div>'
+        + '<button id="lbShare" type="button">ابعت الكود لصاحبك</button>'
+        + '<button id="lbVoice" type="button">شغّل المايك (تكلم صحابك)</button>'
+        + '<button id="lbLeave" type="button">خروج</button></div>';
       document.body.appendChild(d); this.el = d;
       d.querySelector('#lbStart').onclick = () => this.triggerStart();
       d.querySelector('#lbVoice').onclick = () => voiceTap();
@@ -226,11 +229,20 @@
   /* Colourful start screen: one tap unlocks sound, goes fullscreen + landscape, then shows the main menu. */
   function splash(done) {
     const d = document.createElement('div'); d.id = 'splash';
-    const sh = ['🚂', '🚆', '🚄', '🌴', '⭐', '🚉', '🟢', '🔶', '🔷', '🌅'], pos = [[6, 12], [20, 70], [34, 8], [48, 76], [62, 14], [76, 68], [88, 10], [12, 40], [82, 42], [52, 44]];
-    d.innerHTML = sh.map((x, i) => `<span class="sp-sh" style="left:${pos[i][0]}vw;top:${pos[i][1]}vh;animation-delay:${(i * 0.45).toFixed(2)}s">${x}</span>`).join('')
-      + [[14, 24, 30], [70, 8, 22], [88, 60, 34], [40, 62, 18]].map(([l, t, z], i) => `<span class="sp-bl" style="left:${l}vw;top:${t}vh;width:${z}vh;height:${z}vh;animation-delay:${i}s"></span>`).join('')
-      + '<div class="sp-rail"></div><div class="sp-train">🚂🚃🚃🚃🚃</div>'
-      + '<div class="sp-c"><div class="sp-logo">قطارات مصر</div><div class="sp-sub">سوّاق القطر على سكك حديد مصر 🇪🇬</div><button class="sp-go" type="button">▶ ابدأ</button><small>المس الشاشة للبدء</small></div>';
+    /* Start screen in the game's own identity: a station nameplate, the two rails, and one clear way in. */
+    d.innerHTML = '<div class="u-rails"></div>'
+      + '<div class="u-loco"><svg width="240" height="64" viewBox="0 0 240 64" fill="none" aria-hidden="true">'
+      + '<rect x="0" y="44" width="240" height="3" fill="#f5ecd8" opacity=".18"/>'
+      + '<rect x="118" y="8" width="96" height="30" rx="5" fill="#c8102e"/><rect x="118" y="26" width="96" height="12" fill="#f5ecd8"/>'
+      + '<rect x="196" y="12" width="16" height="12" rx="2" fill="#141a20"/><circle cx="132" cy="44" r="6" fill="#0b0e12" stroke="#f5ecd8" stroke-opacity=".4"/>'
+      + '<circle cx="200" cy="44" r="6" fill="#0b0e12" stroke="#f5ecd8" stroke-opacity=".4"/>'
+      + '<rect x="14" y="16" width="88" height="26" rx="4" fill="#e6d9bd"/><rect x="14" y="16" width="88" height="7" fill="#c8102e"/>'
+      + '<circle cx="30" cy="44" r="5" fill="#0b0e12" stroke="#f5ecd8" stroke-opacity=".4"/><circle cx="86" cy="44" r="5" fill="#0b0e12" stroke="#f5ecd8" stroke-opacity=".4"/>'
+      + '</svg></div>'
+      + '<div class="u-sp"><div class="u-plate"><b>قطارات مصر</b><small>QITARAT MISR</small></div>'
+      + '<div class="u-tagline">سوّاق القطر على سكك حديد مصر</div>'
+      + '<button class="u-go2" type="button">▶ ابدأ الرحلة</button>'
+      + '<small class="u-hint">المس الشاشة للبدء</small></div>';
     document.body.appendChild(d);
     const go = () => { d.removeEventListener('click', go); Sound.unlock(); goLandscape(); try { Sound.chime(true); } catch (e) { /* */ } d.hidden = true; setTimeout(() => d.remove(), 300); done(); };
     d.addEventListener('click', go);
@@ -239,7 +251,7 @@
     Commentary.init();
     const t = (id) => document.getElementById(id);
     if (!window.THREE) { t('loadMsg').textContent = 'تعذر تحميل مكتبة Three.js. اتأكد من الاتصال أو حط الملف في vendor/three.min.js'; return; }
-    try { await Promise.race([Promise.all([document.fonts.load('700 40px "Reem Kufi"'), document.fonts.load('500 20px Tajawal')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fonts are optional */ }
+    try { await Promise.race([Promise.all([document.fonts.load('800 40px Cairo'), document.fonts.load('600 20px Cairo'), document.fonts.load('700 40px "Reem Kufi"')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fonts are optional */ }
     const e = ui.el;
     /* The start menu first asks "train or metro", and the line and train lists show only what belongs to that choice. */
     const METRO_TRAINS = new Set(['waratah', 'emuyellow', 'silver-emu']);
@@ -247,9 +259,10 @@
     let menuKind = 'train';
     const fillKind = (kind, line, train) => {
       menuKind = kind; const keepL = line || e.optLine.value, keepT = train || e.optTrain.value;
-      e.optLine.innerHTML = LINES.filter((l) => lineKind(l) === kind).map((l) => `<option value="${l.id}">${l.name} (${l.stations.length} محطة)</option>`).join('');
+      e.optLine.innerHTML = LINES.filter((l) => lineKind(l) === kind && !l.stage).map((l) => `<option value="${l.id}">${l.name} (${l.stations.length} محطة)</option>`).join('');
       e.optTrain.innerHTML = TRAIN_TYPES.filter((x) => trainKind(x.id) === kind).map((x) => `<option value="${x.id}">${x.name}</option>`).join('');
       if ([...e.optLine.options].some((o) => o.value === keepL)) e.optLine.value = keepL;
+      if (window.__tkEnds) window.__tkEnds();
       if ([...e.optTrain.options].some((o) => o.value === keepT)) e.optTrain.value = keepT;
       document.querySelectorAll('#kindSeg button').forEach((b) => b.classList.toggle('on', b.dataset.kind === kind));
       try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'); s.kind = kind; localStorage.setItem('qs-opts', JSON.stringify(s)); } catch (err) { /* */ }
@@ -279,6 +292,9 @@
     });
     try { const sv = JSON.parse(localStorage.getItem('qs-opts') || '{}'); if (sv.online) e.optOnline.value = sv.online; if (sv.name) e.optName.value = sv.name; } catch (err) { /* no storage */ }
     netToggle();
+    // The ticket header: the two ends of the chosen line, so من and إلى are the biggest thing on the start sheet.
+    const tkEnds = () => { const l = LINES.find((x) => x.id === e.optLine.value), f = document.getElementById('tkFrom'), t = document.getElementById('tkTo'); if (!l || !f || !t || !l.stations || !l.stations.length) return; f.textContent = l.stations[0][0]; t.textContent = l.stations[l.stations.length - 1][0]; };
+    window.__tkEnds = tkEnds; e.optLine.addEventListener('change', tkEnds); setTimeout(tkEnds, 0);
     e.optTrain.addEventListener('change', showDesc);
     try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'); for (const [k, el] of [['time', e.optTime], ['q', e.optQuality], ['line', e.optLine], ['train', e.optTrain]]) if (s[k] && [...el.options].some((o) => o.value === s[k])) el.value = s[k]; } catch (err) { /* no storage */ }
     showDesc();
@@ -288,7 +304,19 @@
       trainId: () => e.optTrain.value,
       setTrain: (id) => { ensureKind(null, id); e.optTrain.value = id; refreshMenu(); try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'); s.train = id; localStorage.setItem('qs-opts', JSON.stringify(s)); } catch (err) { /* */ } },
       toast: (msg) => ui.toast(msg, 'bad', 3500),
-      setup: (online, pre) => { e.optOnline.value = online ? '1' : '0'; netToggle(); if (pre) ensureKind(pre.line, pre.train); if (pre && pre.line && LINES.some((l) => l.id === pre.line)) e.optLine.value = pre.line; if (pre && pre.train && [...e.optTrain.options].some((o) => o.value === pre.train)) e.optTrain.value = pre.train; if (Settings.d.autoDN) e.optTime.value = 'auto'; refreshMenu(); e.menu.hidden = false; }
+      /* A stage from the notebook: a slice of a real line, always solo, straight into the game. */
+      stage: (lv, trainId) => {
+        if (!lv) return;
+        if (!LINES.some((l) => l.id === lv.id)) LINES.push(lv);
+        if (trainId) ensureKind(null, trainId);
+        if (![...e.optLine.options].some((o) => o.value === lv.id)) e.optLine.insertAdjacentHTML('beforeend', '<option value="' + lv.id + '">' + lv.name + '</option>');
+        e.optLine.value = lv.id;
+        if (trainId && [...e.optTrain.options].some((o) => o.value === trainId)) e.optTrain.value = trainId;
+        e.optOnline.value = '0'; e.optRoomMode.value = 'public'; netToggle();
+        refreshMenu(); e.menu.hidden = true; Hub.hide();
+        startGame();
+      },
+      setup: (online, pre) => { if (window.Levels) Levels.st = null; e.optOnline.value = online ? '1' : '0'; netToggle(); if (pre) ensureKind(pre.line, pre.train); if (pre && pre.line && LINES.some((l) => l.id === pre.line)) e.optLine.value = pre.line; if (pre && pre.train && [...e.optTrain.options].some((o) => o.value === pre.train)) e.optTrain.value = pre.train; if (Settings.d.autoDN) e.optTime.value = 'auto'; refreshMenu(); e.menu.hidden = false; }
     });
     t('setupBack').onclick = () => { e.menu.hidden = true; };
     t('pResume').onclick = () => { if (paused) togglePause(); };
@@ -308,9 +336,21 @@
     try { Account.compBox(); } catch (e) { /* */ }
     splash(() => {
       let pn = ''; try { pn = localStorage.getItem('qs-pname') || ''; } catch (e) { /* */ }
-      if (!pn && !(Account.d && !Account.d.guest && Account.d.name)) Menu.firstName(!hasAcct);
-      else if (!hasAcct) Menu.askName();
-      try { Account.compBox(); } catch (e) { /* */ }
+      /* A stage picked in the notebook goes straight into the game, before anything asks for a name again. */
+      let intoStage = false;
+      try {
+        const pend = localStorage.getItem('qs-stage');
+        if (pend && typeof Levels !== 'undefined') {
+          const st = Levels.byId(pend), named = pn || (Account.d && !Account.d.guest && Account.d.name);
+          if (st && named) { localStorage.removeItem('qs-stage'); intoStage = Levels.begin(st); }
+        }
+      } catch (e) { /* */ }
+      if (!intoStage) {
+        try { localStorage.removeItem('qs-stage'); } catch (e) { /* no stage left waiting for a name */ }
+        if (!pn && !(Account.d && !Account.d.guest && Account.d.name)) Menu.firstName(!hasAcct);
+        else if (!hasAcct) Menu.askName();
+        try { Account.compBox(); } catch (e) { /* */ }
+      }
     });
     e.optTrain.addEventListener('change', () => { try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'); s.train = e.optTrain.value; localStorage.setItem('qs-opts', JSON.stringify(s)); } catch (err) { /* */ } });
     ui.on({
@@ -359,8 +399,7 @@
 
     route = new Route(line, online ? Math.max(ONLINE_REF_LEN, Train.lengthOf(type)) : Train.lengthOf(type));   // online: everyone builds the same track
     NTRACKS = Math.max(2, Math.min(4, +S.tracks || 3)); track = new Track(route.Ltarget); route.bind(track);
-    sky = new Sky(renderer, scene); sky.setShadowQuality(Settings.shadowQ()); sky.apply(time);
-    if (S.reflect <= 0) scene.environment = null;
+    sky = new Sky(renderer, scene); sky.setShadowQuality(Settings.shadowQ()); sky.apply(time, S.reflect > 0);
     scene.fog.density *= Settings.fogMul(); weather = new Weather(scene, sky); weather.rebase(); weather.on = !!S.weather;
     track.buildMeshes(scene, quality); await U.tick();
     if (typeof Models !== 'undefined' && quality !== 'low') await Models.preload(['honda', 'signal']);
@@ -413,7 +452,7 @@
   }
   function pauseLabels() {
     const t = (id) => document.getElementById(id), S = Settings.d;
-    t('pCine').textContent = '🎬 لقطات سينما تلقائية: ' + (S.cine ? 'شغالة' : 'مقفولة'); t('pAtc').textContent = '🛡️ ATC (حماية السرعة والإشارة): ' + (S.atc ? 'شغال' : 'مقفول');
+    t('pCine').textContent = 'لقطات سينما: ' + (S.cine ? 'شغالة' : 'مقفولة'); t('pAtc').textContent = 'حماية السرعة (ATC): ' + (S.atc ? 'شغال' : 'مقفول');
     t('pLeave').textContent = 'انزل من القطر (من غير مرتب)'; delete t('pLeave').dataset.sure;
   }
 
@@ -678,6 +717,10 @@
       try { if (!game.derailed || game.rec.length) localStorage.setItem('qs-last', JSON.stringify({ line: line.id, train: type.id, lineName: line.name, trainName: type.name, score: Math.round(game.score), t: Date.now() })); } catch (err) { /* no storage */ }
       if (earn) rows.push([mult > 1 ? 'جنيه لعبة اتكسبت (×2 أجازة)' : 'جنيه لعبة اتكسبت', '+' + earn]); rows.push(['رصيدك (قبل الإضافة)', wallet.load().coins]);
     }
+    if (typeof Levels !== 'undefined' && Levels.st) {
+      const res = Levels.finish(game, type);
+      if (res) { Levels.showResult(res, rows); Account.setStatus('menu'); return; }
+    }
     ui.results(rows, Math.round(game.score), game.grade(), line.name);
     Account.setStatus('menu');
   }
@@ -739,7 +782,7 @@
     const m = Math.floor(game.t / 60), s = Math.floor(game.t % 60);
     const TK = 4, T0 = 6 * 3600 + 45 * 60, hm = (sec) => { sec = Math.round(sec) % 86400; return String(Math.floor(sec / 3600)).padStart(2, '0') + ':' + String(Math.floor(sec % 3600 / 60)).padStart(2, '0'); };
     const sch = game.schedule(), ni = Math.min(game.nextIdx, stations.list.length - 1), nowSec = T0 + game.t * TK, lateMin = Math.round((game.t - sch.arr[ni]) * TK / 60);
-    let nextLimit = '', sd = 0; { const L0 = game.limit; for (let d = 50; d <= 1500; d += 50) { const l2 = stations.limitAt(game.s + d); if (l2 !== L0) { nextLimit = 'الحد الجاي ' + l2 + ' بعد ' + d + ' م'; break; } } }
+    let nextLimit = '', sd = 0; { const L0 = game.limit; for (let d = 50; d <= 1500; d += 50) { const l2 = stations.limitAt(game.s + d); if (l2 !== L0) { nextLimit = 'بعد ' + d + ' م · الحد ' + l2; break; } } }
     { const dd = game.distToStop(); sd = Math.round(Math.max(0, dd)); }
     const dsg = game.distToStop(), sigState = dwell || game.finished ? 'r' : dsg < 700 ? 'y' : 'g';
     const fines = Math.round((game.penalty.speed + game.penalty.other) * 10);
@@ -748,8 +791,8 @@
     ui.update({
       rh: {
         nextLimit, sigDist: sd + ' م', sig: sigState, times: 'الوصول ' + hm(T0 + sch.arr[ni] * TK) + ' · القيام ' + hm(T0 + sch.dep[ni] * TK),
-        now: 'الساعة ' + hm(nowSec) + ' · ' + (lateMin > 0 && !dwell ? 'متأخر ' + lateMin + ' د' : 'في ميعادك'), late: lateMin > 0 && !dwell,
-        salary: Math.round(game.score * 10), fines, pax, mood: Math.round(game.mood), title: type.name + ' · ' + line.name, routeHtml
+        now: 'الساعة ' + hm(nowSec) + ' · ' + (lateMin > 0 && !dwell ? 'متأخر ' + lateMin + ' د' : 'في الميعاد'), late: lateMin > 0 && !dwell,
+        salary: Math.round(game.score * 10), fines, pax, mood: Math.round(game.mood), title: type.name.replace(/\s*GE\s*/g, ' ').replace(/\s+/g, ' ').trim() + ' · ' + line.name, routeHtml
       },
       kmh: game.kmh, vmax: type.vmax, limit: game.limit, over: game.over && game.phase === 'running', notch: inp.notch, brake: game.brake,
       doorsOpen: game.doors > 0.5, lightsOn, nextName: st.name, nextLabel: dwell ? 'واقف في محطة' : game.finished ? 'وصلنا' : 'المحطة الجاية',

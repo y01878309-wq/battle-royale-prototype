@@ -1,24 +1,37 @@
 'use strict';
 /* Trains: a locomotive (or DMU cab car) plus a consist of coaches or wagons. Every vehicle sits on two
  * bogies that follow the track. Livery and shape come from a TRAIN_TYPES entry in data.js. */
+const COACH_FRAME = new THREE.MeshStandardMaterial({ color: 0x3b4046, metalness: 0.35, roughness: 0.45 });
+const COACH_GLASS = (() => {
+  const c = document.createElement('canvas'); c.width = 8; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 64, 0, 0);
+  g.addColorStop(0, '#0d141b'); g.addColorStop(0.78, '#18232e'); g.addColorStop(1, '#4a5f72');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 8, 64);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.30, metalness: 0.25, envMapIntensity: 0.5 });
+})();
+
 class Train {
   constructor(scene, track, quality, type, ghost) {
     this.scene = scene; this.track = track; this.q = quality; this.type = type; this.ghost = !!ghost;   // a ghost is another player's train: no cab, dials or headlight beam
     this.vehicles = []; this.doors = []; this.cabMode = false; this.dialMax = Math.max(40, Math.ceil(type.vmax / 20) * 20);
     /* MeshStandardMaterial, not Physical: the clear-coat shader fails to compile on some phones, and then the whole painted body is invisible (only its shadow shows). */
-    const paint = (hex, cc) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.4 - 0.1 * cc, metalness: 0.2 });
+    const paint = (hex, cc) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.56 - 0.12 * cc, metalness: 0.1 });
     const common = {
       glass: new THREE.MeshStandardMaterial({ map: Tex.glassRefl(), color: 0xffffff, roughness: 0.04, metalness: 0.45, envMapIntensity: 2.4 }),
       winLit: new THREE.MeshStandardMaterial({ map: Tex.glassRefl(), color: 0xffffff, roughness: 0.05, metalness: 0.45, envMapIntensity: 2.4, emissive: 0xc89a55, emissiveIntensity: 0 }),
       dark: new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.65, metalness: 0.4 }),
       steel: new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.45, metalness: 0.85 }),
-      roof: new THREE.MeshStandardMaterial({ color: 0xa6a69f, roughness: 0.7, metalness: 0.2 }),
+      roof: new THREE.MeshStandardMaterial({ map: Tex.roof(), color: 0x8f8f88, roughness: 0.95, metalness: 0.05 }),
       lamp: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2cc, emissiveIntensity: 1.2 }),
       redlamp: new THREE.MeshStandardMaterial({ color: 0x440000, emissive: 0xff2010, emissiveIntensity: 1.0 }),
       opening: new THREE.MeshStandardMaterial({ color: 0x0b0a08, roughness: 1 })
     };
     this.lm = Object.assign({ blue: paint(type.loco.top, 0.8), cream: paint(type.loco.low, 0.5), yellow: new THREE.MeshStandardMaterial({ color: type.loco.trim, roughness: 0.5 }) }, common);
     this.cm = Object.assign({ blue: paint(type.coach.band, 0.8), cream: paint(type.coach.body, 0.5), yellow: new THREE.MeshStandardMaterial({ color: type.coach.trim, roughness: 0.5 }) }, common);
+    this.cm.blue.color.multiplyScalar(0.66);
+    this.cm.blue.roughness = 0.84; this.cm.blue.metalness = 0.02;   // grazing angles were mirroring the pale sky, so the band and the doors in it read as a lighter blue than the paint
     this.cabStyle = Train.cabStyleFor(type);
     this.build();
   }
@@ -261,7 +274,19 @@ class Train {
     if (real) { hull.children.forEach((c) => { c.visible = false; }); hull.add(real); }
     const ge = !real && diesel && !boxy && !dmu && !vel && typeof Ge2595 !== 'undefined' ? Ge2595.build(spec.len, spec.pal) : null;
     if (ge) ge.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m && m.color && !m._dim && !(spec.pal && spec.pal.nodim)) { m._dim = 1; m.color.multiplyScalar(0.82); if (m.emissive) m.emissive.multiplyScalar(0.6); } }); });   // bright daylight was washing the red/orange paint out to pink   // the author's own Egyptian GE model
-    if (ge) { hull.children.forEach((c) => { c.visible = false; }); hull.add(ge); }
+    if (ge) { hull.children.forEach((c) => { c.visible = false; }); hull.add(ge);
+      // the GE model is a group of its own, so the grime overlay the procedural shell carried was hidden with it: give the loco its own
+      const wt = Tex.weather().clone(); wt.needsUpdate = true; wt.repeat.set(2.6, 1); wt.wrapS = THREE.RepeatWrapping;
+      const wm = new THREE.MeshBasicMaterial({ map: wt, transparent: true, opacity: 0.10, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const dust = Tex.weather().clone(); dust.needsUpdate = true; dust.repeat.set(3.4, 0.55); dust.offset.set(0, 0.45); dust.wrapS = THREE.RepeatWrapping;
+      const dm = new THREE.MeshBasicMaterial({ map: dust, transparent: true, opacity: 0.16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      for (const sx of [-1, 1]) {
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(spec.len - 1.2, 2.72), wm);
+        p.position.set(sx * 1.495, 2.42, 0); p.rotation.y = sx * Math.PI / 2; p.renderOrder = 3; body.add(p);
+        const q = new THREE.Mesh(new THREE.PlaneGeometry(spec.len - 1.2, 0.95), dm);
+        q.position.set(sx * 1.5, 1.42, 0); q.rotation.y = sx * Math.PI / 2; q.renderOrder = 4; body.add(q);
+      }
+    }
     this.scene.add(body);
     const ax = dmu || vel ? 2 : 3, sp = dmu || vel ? 2.5 : 1.9, bg = [this.makeBogie(ax, sp), this.makeBogie(ax, sp)];
     if (real || ge) bg.forEach((b) => { b.g.visible = false; });
@@ -271,8 +296,8 @@ class Train {
   /* Finishing pass for every loco and coach: weathering overlay on both sides, underframe tanks and boxes, roof walkway strip. */
   finish(body, len, W, y0, y1) {
     const tex = Tex.weather().clone(); tex.needsUpdate = true; tex.repeat.set(Math.max(1, len / 8), 1);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.3, y1 - y0), mat); p.position.set(sx * (W / 2 + 0.115), (y0 + y1) / 2, 0); p.rotation.y = sx * Math.PI / 2; p.renderOrder = 2; body.add(p); }
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.3, y1 - y0), mat); p.position.set(sx * (W / 2 + 0.006), (y0 + y1) / 2, 0); p.rotation.y = sx * Math.PI / 2; p.renderOrder = 2; body.add(p); }
     const M = this.lm, tank = new THREE.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.6, metalness: 0.5 });
     for (let k = 0; k < 2; k++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.5, 12), tank); t.rotation.x = Math.PI / 2; t.position.set(-0.7 + k * 1.4, 0.82, -len * 0.18 + k * len * 0.1); body.add(t); }
     this.box(0.9, 0.35, 1.2, M.dark, 0.3, 0.78, len * 0.12, body);
@@ -454,11 +479,71 @@ class Train {
     this.box(3.2, low, len + 0.1, M.blue, 0, 0.85 + low / 2 - (style === 'talgo' ? 0.2 : 0), 0, body);
     this.box(3.2, 0.12, len + 0.1, M.yellow, 0, 1.82 - (style === 'talgo' ? 0.2 : 0), 0, body);
     this.box(3.1, 0.14, len - 0.8, M.roof, 0, hRoof + 0.03, 0, body).scale.x = 0.8;
-    if (style === 'std') for (let k = 0; k < 4; k++) this.box(1.4, 0.3, 2.2, M.roof, 0, 4.15, -7.5 + k * 5, body);
+    if (style === 'std') {   // roof equipment with real depth: air-conditioning units alternate with hatch covers, each on its own plinth
+      const ry = hRoof + 0.03;
+      for (let k = 0; k < 4; k++) {
+        const z = -7.5 + k * 5;
+        if (k % 2 === 0) {
+          this.box(1.62, 0.08, 2.36, M.dark, 0, ry + 0.04, z, body);
+          this.box(1.36, 0.26, 2.12, M.roof, 0, ry + 0.21, z, body);
+          this.box(1.16, 0.06, 1.9, M.steel, 0, ry + 0.37, z, body);
+          for (let r = 0; r < 5; r++) this.box(0.05, 0.17, 1.94, M.dark, -0.56 + r * 0.28, ry + 0.23, z, body);
+          for (const e of [-1, 1]) this.box(0.3, 0.1, 0.3, M.dark, e * 0.5, ry + 0.44, z + e * 0.7, body);
+        } else {
+          this.box(1.78, 0.06, 2.44, M.dark, 0, ry + 0.03, z, body);
+          this.box(1.54, 0.15, 2.2, M.roof, 0, ry + 0.13, z, body);
+          this.box(1.54, 0.05, 0.09, M.steel, 0, ry + 0.21, z - 0.88, body);
+          this.box(0.09, 0.05, 2.0, M.steel, 0, ry + 0.21, z, body);
+        }
+      }
+    }
     if (style === 'old') for (let k = 0; k < 6; k++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.3, 10), M.dark); v.position.set(0, hRoof + 0.2, -7 + k * 2.8); body.add(v); }
-    for (const sx of [-1, 1]) for (let k = 0; k < nWin; k++) this.box(0.03, wh, ww, M.winLit, sx * 1.58, wy, wStart + k * wStep + (style === 'std' && k > 3 ? 0.4 : 0), body);
+    for (const sx of [-1, 1]) for (let k = 0; k < nWin; k++) this.box(0.03, wh, ww, COACH_GLASS, sx * 1.5625, wy, wStart + k * wStep + (style === 'std' && k > 3 ? 0.4 : 0), body);
+    // windows: a shadow under the top of each opening and a sill below it, so the glass reads recessed instead of stuck on
+    for (const sx of [-1, 1]) for (let k = 0; k < nWin; k++) {
+      const wz = wStart + k * wStep + (style === 'std' && k > 3 ? 0.4 : 0);
+      this.box(0.02, 0.06, ww + 0.10, M.opening, sx * 1.545, wy + wh / 2 + 0.02, wz, body);
+      this.box(0.03, 0.04, ww + 0.16, M.steel, sx * 1.550, wy - wh / 2 - 0.045, wz, body);
+    }
+    // a proud dark frame around every window, so the pane sits inside an opening like the loco windscreen
+    for (const sx of [-1, 1]) for (let k = 0; k < nWin; k++) {
+      const wz = wStart + k * wStep + (style === 'std' && k > 3 ? 0.4 : 0);
+      this.box(0.07, 0.09, ww + 0.18, M.opening, sx * 1.578, wy + wh / 2 + 0.06, wz, body);
+      this.box(0.07, 0.09, ww + 0.18, M.opening, sx * 1.578, wy - wh / 2 - 0.06, wz, body);
+      this.box(0.07, wh + 0.18, 0.09, M.opening, sx * 1.578, wy, wz + ww / 2 + 0.07, body);
+      this.box(0.07, wh + 0.18, 0.09, M.opening, sx * 1.578, wy, wz - ww / 2 - 0.07, body);
+    }
+    // panel seams and rivet rows, so the white body is a riveted steel shell and not a flat colour field
+    { const zs = [];
+      for (let z = -len / 2 + 1.2; z <= len / 2 - 1.2; z += 1.05) zs.push(z);
+      for (const sx of [-1, 1]) {
+        for (const z of zs) {
+          this.box(0.028, hRoof - 1.95, 0.022, M.opening, sx * 1.514, (hRoof + 1.75) / 2 - 0.1, z, body);
+          this.box(0.028, 0.80, 0.022, M.opening, sx * 1.612, 1.30, z, body);
+        }
+        for (let z = -len / 2 + 0.9; z <= len / 2 - 0.9; z += 0.52) {
+          this.box(0.03, 0.03, 0.03, M.dark, sx * 1.506, hRoof - 0.42, z, body);
+          this.box(0.03, 0.03, 0.03, M.dark, sx * 1.506, 1.80, z, body);
+        }
+      }
+    }
+    // the roof meets the body in a shadow line instead of a floating edge
+    for (const sx of [-1, 1]) this.box(0.07, 0.06, len - 0.5, M.dark, sx * 1.468, hRoof - 0.055, 0, body);
+    // underframe: one dark recessed mass under the body, with a shadow gap, matching the loco
+    this.box(2.62, 0.34, len - 0.7, M.dark, 0, 0.62, 0, body);
+    this.box(2.5, 0.10, len - 0.9, M.opening, 0, 0.44, 0, body);
+    // door seams and grab handles, so a door reads as an opening in the side and not a painted panel
+    for (const sx of [-1, 1]) for (const dz of doorZ) for (const e of [-1, 1]) {
+      this.box(0.025, 2.0, 0.03, M.opening, sx * 1.582, 2.3, dz + e * 0.57, body);
+      this.box(0.03, 0.62, 0.035, M.steel, sx * 1.588, 2.35, dz + e * 0.68, body);
+    }
+    // gangway bellows at both ends, so a rake of coaches joins like a real one
+    for (const e of [-1, 1]) {
+      this.box(1.9, 2.1, 0.26, M.opening, 0, 2.2, e * (len / 2 + 0.02), body);
+      for (let r = 0; r < 5; r++) this.box(1.96, 0.05, 0.30, M.dark, 0, 1.35 + r * 0.42, e * (len / 2 + 0.03), body);
+    }
     // realism: dark window frames, rain gutters, underframe equipment, roof ribs, coach number plate
-    for (const sx of [-1, 1]) for (let k = 0; k < nWin; k++) this.box(0.02, wh + 0.12, ww + 0.12, M.dark, sx * 1.575, wy, wStart + k * wStep + (style === 'std' && k > 3 ? 0.4 : 0), body);
+    for (const sx of [-1, 1]) for (let k = 0; k < nWin; k++) this.box(0.02, wh + 0.12, ww + 0.12, COACH_FRAME, sx * 1.556, wy, wStart + k * wStep + (style === 'std' && k > 3 ? 0.4 : 0), body);
     for (const sx of [-1, 1]) {
       this.box(0.08, 0.07, len - 0.4, M.steel, sx * 1.5, hRoof - 0.08, 0, body);
       this.box(0.06, 0.05, len - 0.6, M.steel, sx * 1.585, wy - wh / 2 - 0.12, 0, body);

@@ -32,10 +32,14 @@ class Game {
     return (this._sch = { arr, dep });
   }
 
-  /* Metres from the loco front to the next stop mark, negative once passed. */
+  /* Metres from the loco front to the next stop mark, negative once passed.
+     The stop ahead is never further than the leg we are on, so that is the measure of "behind": on a short line
+     (one long leg, and a return loop longer than half the track) the plain half-track rule read the next stop as
+     already passed and the trip ended the moment it started. */
   distToStop() {
     const st = this.st[this.nextIdx]; if (!st) return 0;
-    let d = ((st.stopS - this.s) % this.L + this.L) % this.L; if (d > this.L / 2) d -= this.L; return d;
+    const L = this.L, d = ((st.stopS - this.s) % L + L) % L, leg = ((st.stopS - this.prevStopS) % L + L) % L;
+    return d > leg + 300 ? d - L : d;
   }
 
   get kmh() { return this.v * 3.6; }

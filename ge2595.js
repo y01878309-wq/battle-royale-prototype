@@ -1,3 +1,4 @@
+/* capture the live scene + camera so a raycast can be cast through the frame the player sees */
 /* Egyptian GE "General" 2595 locomotive, built in code (author's own model). Long axis is X in the source; build() returns it rotated so the front points to +z. */
 const Ge2595 = (() => {
   const cache = {};
@@ -123,17 +124,21 @@ const Ge2595 = (() => {
         }
 
         const M = {
-          black: new THREE.MeshStandardMaterial({ color: 0x151921, metalness: 0.45, roughness: 0.55 }),
-          navyDark: new THREE.MeshStandardMaterial({ color: 0x0d1522, metalness: 0.35, roughness: 0.38 }),
-          iron: new THREE.MeshStandardMaterial({ color: 0x262d38, metalness: 0.65, roughness: 0.48 }),
-          steel: new THREE.MeshStandardMaterial({ color: 0xb0bac8, metalness: 0.92, roughness: 0.18 }),
+          black: new THREE.MeshStandardMaterial({ color: 0x14171b, metalness: 0.12, roughness: 0.85 }),
+          navyDark: new THREE.MeshStandardMaterial({ color: 0x11161d, metalness: 0.12, roughness: 0.72 }),
+          iron: new THREE.MeshStandardMaterial({ color: 0x14181d, metalness: 0.18, roughness: 0.82 }),
+          steel: new THREE.MeshStandardMaterial({ color: 0x3c434b, metalness: 0.45, roughness: 0.45 }),
           brass: new THREE.MeshStandardMaterial({ color: 0xd4a038, metalness: 0.88, roughness: 0.22 }),
           red: new THREE.MeshStandardMaterial({ color: pal.redHex, metalness: 0.18, roughness: 0.28 }),
           hull: new THREE.MeshStandardMaterial({ color: pal.hullHex, metalness: 0.18, roughness: 0.3 }),
           cab: new THREE.MeshStandardMaterial({ color: pal.cabHex, metalness: 0.18, roughness: 0.3 }),
           roofm: new THREE.MeshStandardMaterial({ color: pal.roofHex, metalness: 0.18, roughness: 0.3 }),
+          panel: new THREE.MeshStandardMaterial({ color: pal.base, metalness: 0.10, roughness: 0.62 }),   // the paint around the panel, not the hull colour: on a red/white livery the hull is red and the panel sits in the white field
           silver: new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 0.35, roughness: 0.30 }),
           glass: new THREE.MeshStandardMaterial({ color: 0x091422, metalness: 0.95, roughness: 0.06, transparent: true, opacity: 0.85 }),
+          wheelDk: new THREE.MeshStandardMaterial({ color: 0x191c1f, metalness: 0.18, roughness: 0.82 }),
+          frameDk: new THREE.MeshStandardMaterial({ color: 0x121518, metalness: 0.1, roughness: 0.88 }),
+          boxDk: new THREE.MeshStandardMaterial({ color: 0x181c20, metalness: 0.08, roughness: 0.9 }),
           lampW: new THREE.MeshBasicMaterial({ color: 0xfffbeb }),
           lampA: new THREE.MeshBasicMaterial({ color: 0xf97316 }),
           lampR: new THREE.MeshBasicMaterial({ color: 0xef4444 })
@@ -207,7 +212,7 @@ const Ge2595 = (() => {
           ctxA.fillStyle = soot; ctxA.fillRect(680, 0, 600, 260);
 
           const drawWin = (wx, flip) => {
-            ctxA.fillStyle='#0f172a'; ctxA.strokeStyle='#e5e7eb'; ctxA.lineWidth=7;
+            ctxA.fillStyle='#0f172a'; ctxA.strokeStyle='rgba(233,238,242,0.9)'; ctxA.lineWidth=6;
             ctxA.beginPath();
             if (!flip) { ctxA.moveTo(wx,65); ctxA.lineTo(wx+132,65); ctxA.lineTo(wx+132,196); ctxA.lineTo(wx-24,196); }
             else       { ctxA.moveTo(wx,65); ctxA.lineTo(wx-132,65); ctxA.lineTo(wx-132,196); ctxA.lineTo(wx+24,196); }
@@ -222,11 +227,20 @@ const Ge2595 = (() => {
             for (let sy=270; sy<405; sy+=34) { ctxA.fillStyle='#e5e7eb'; ctxA.fillRect(lx+8,sy,42,7); ctxH.fillStyle='#d0d0d0'; ctxH.fillRect(lx+8,sy,42,7); }
           });
 
-          const louver = (x,y,lw,lh) => {
-            ctxA.fillStyle='#14181f'; ctxA.fillRect(x,y,lw,lh);
-            ctxH.fillStyle='#202020'; ctxH.fillRect(x,y,lw,lh);
+          // a real opening: dark recess, shadow across the top, a lit rim at the bottom and side, and glass that reflects the sky
+          const recess = (x,y,lw,lh,glass) => {
+            ctxA.fillStyle='#0e1216'; ctxA.fillRect(x,y,lw,lh);
+            const sh = ctxA.createLinearGradient(0,y,0,y+lh*0.55); sh.addColorStop(0,'rgba(0,0,0,0.85)'); sh.addColorStop(1,'rgba(0,0,0,0)'); ctxA.fillStyle=sh; ctxA.fillRect(x,y,lw,lh*0.55);
+            if (glass) { const gl = ctxA.createLinearGradient(0,y,0,y+lh); gl.addColorStop(0,'rgba(163,196,222,0.5)'); gl.addColorStop(0.42,'rgba(70,92,110,0.18)'); gl.addColorStop(1,'rgba(8,12,16,0.05)'); ctxA.fillStyle=gl; ctxA.fillRect(x,y,lw,lh); }
+            ctxA.fillStyle='rgba(255,255,255,0.13)'; ctxA.fillRect(x,y+lh-2,lw,2);
+            ctxA.fillStyle='rgba(255,255,255,0.07)'; ctxA.fillRect(x,y,1.5,lh);
+            ctxA.fillStyle='rgba(0,0,0,0.35)'; ctxA.fillRect(x-2,y-2,lw+4,2); ctxA.fillRect(x-2,y-2,2,lh+4);
+            ctxH.fillStyle='#3a3a3a'; ctxH.fillRect(x,y,lw,lh);
             ctxR.fillStyle='#e0e0e0'; ctxR.fillRect(x,y,lw,lh);
-            for (let ly=y+6; ly<y+lh-4; ly+=8) { ctxA.fillStyle='#2d3542'; ctxA.fillRect(x+4,ly,lw-8,3); ctxH.fillStyle='#c8c8c8'; ctxH.fillRect(x+4,ly,lw-8,3); }
+          };
+          const louver = (x,y,lw,lh) => {
+            recess(x,y,lw,lh,false);
+            for (let ly=y+6; ly<y+lh-4; ly+=8) { ctxA.fillStyle='#39424f'; ctxA.fillRect(x+4,ly,lw-8,2.5); ctxH.fillStyle='#c8c8c8'; ctxH.fillRect(x+4,ly,lw-8,3); }
           };
           louver(355,60,165,98); louver(w-520,60,165,98);
           [605,695,785,875].forEach(x => louver(x,60,62,54));
@@ -250,7 +264,7 @@ const Ge2595 = (() => {
             // grime along the bottom edge
             const gr = ctxA.createLinearGradient(0,380,0,512); gr.addColorStop(0,'rgba(60,50,40,0)'); gr.addColorStop(0.5,'rgba(60,50,40,.18)'); gr.addColorStop(1,'rgba(60,50,40,.6)'); ctxA.fillStyle=gr; ctxA.fillRect(0,380,w,132); for (let i=0;i<160;i++){ ctxA.fillStyle='rgba(70,58,45,'+(0.04+((i*37)%10)/100)+')'; ctxA.fillRect((i*131)%w, 300+((i*53)%110), 2+(i%5), 20+((i*17)%60)); }
           }
-          if (pal.ribs) { ctxA.fillStyle='#11161c'; [[1480,130,150,100]].forEach(([x,y,ww,hh])=>{ctxA.fillRect(x,y,ww,hh); ctxA.strokeStyle='#e5e7eb'; ctxA.lineWidth=5; ctxA.strokeRect(x,y,ww,hh); ctxA.fillRect(x,y+120,ww,80);});  ctxA.fillStyle='rgba(120,125,130,0.35)'; for (let y=150;y<420;y+=14) ctxA.fillRect(1000,y,1000,2); ctxA.fillStyle='#e9ecef'; ctxA.fillRect(1420,118,185,294); for (let y=130;y<410;y+=14){ctxA.fillStyle='rgba(120,125,130,.4)';ctxA.fillRect(1420,y,185,2);} }
+          if (pal.ribs) { [[1480,130,150,100]].forEach(([x,y,ww,hh])=>{recess(x,y,ww,hh,false); ctxA.strokeStyle='rgba(240,244,248,0.75)'; ctxA.lineWidth=4; ctxA.strokeRect(x,y,ww,hh); recess(x,y+120,ww,80,false);});  ctxA.fillStyle='rgba(120,125,130,0.35)'; for (let y=150;y<420;y+=14) ctxA.fillRect(1000,y,1000,2); ctxA.fillStyle='#e9ecef'; ctxA.fillRect(1420,118,185,294); for (let y=130;y<410;y+=14){ctxA.fillStyle='rgba(120,125,130,.4)';ctxA.fillRect(1420,y,185,2);} }
           const drawFlag = (fx, fy) => {
             ctxA.fillStyle='#ce1126'; ctxA.fillRect(fx,fy,64,14); ctxA.fillStyle='#ffffff'; ctxA.fillRect(fx,fy+14,64,14); ctxA.fillStyle='#000000'; ctxA.fillRect(fx,fy+28,64,14);
           };
@@ -262,7 +276,7 @@ const Ge2595 = (() => {
           ctxA.fillStyle='#c8102e'; ctxA.font='bold 24px Arial'; ctxA.fillText('ENR', 1020, 303);
 
           const map=new THREE.CanvasTexture(cA); map.anisotropy=8;
-          return { map, normalMap: heightToNormal(cH, 2.5), roughnessMap: new THREE.CanvasTexture(cR) };
+          return { map, normalMap: heightToNormal(cH, 0.55), roughnessMap: new THREE.CanvasTexture(cR) };
         }
 
         function createNoseTex() {
@@ -295,7 +309,7 @@ const Ge2595 = (() => {
             add(bogie, new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.44, 0.88), M.iron), ax+(ax>=0?-0.22:0.22), 0.54, 0);
             [-0.74, 0.74].forEach(wz => {
               const wg = add(bogie, new THREE.Group(), ax, 0.52, wz);
-              add(wg, new THREE.Mesh(new THREE.CylinderGeometry(0.485, 0.485, 0.135, 28), M.steel), 0, 0, 0, Math.PI/2, 0, 0);
+              add(wg, new THREE.Mesh(new THREE.CylinderGeometry(0.485, 0.485, 0.135, 28), M.wheelDk), 0, 0, 0, Math.PI/2, 0, 0);
               add(wg, new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.49, 0.032, 28), M.steel), 0, 0, wz>0?-0.065:0.065, Math.PI/2, 0, 0);
               add(wg, new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 14), M.black), 0, 0, 0, Math.PI/2, 0, 0);
               wheelsList.push(wg);
@@ -304,6 +318,12 @@ const Ge2595 = (() => {
             [-1.08, 1.08].forEach(sz => {
               add(bogie, new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.30, 0.28), M.black), ax, 0.52, sz);
               [-0.22, 0.22].forEach(cx => add(bogie, new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.28, 10), M.steel), ax+cx, 0.80, sz));
+            });
+          });
+          [-1.08, 1.08].forEach((sz) => {
+            [-1.78, 0, 1.78].forEach((ax) => {
+              [-0.13, 0.13].forEach((dx) => add(bogie, new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.34, 10), M.steel), ax + dx, 0.84, sz, 0, 0, 0));
+              add(bogie, new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.30, 12), M.iron), ax, 0.62, sz + (sz > 0 ? 0.14 : -0.14), Math.PI / 2, 0, 0);
             });
           });
           return bogie;
@@ -390,10 +410,16 @@ const Ge2595 = (() => {
         }
 
         const hullShape = new THREE.Shape();
-        hullShape.moveTo(-1.47, 1.02); hullShape.lineTo(1.47, 1.02); hullShape.lineTo(1.47, 3.88);
-        hullShape.quadraticCurveTo(1.38, 4.18, 0.95, 4.24);
-        hullShape.quadraticCurveTo(0.00, 4.34, -0.95, 4.24);
-        hullShape.quadraticCurveTo(-1.38, 4.18, -1.47, 3.88); hullShape.closePath();
+        hullShape.moveTo(-1.40, 1.02); hullShape.lineTo(1.40, 1.02);
+        hullShape.lineTo(1.47, 1.10);
+        hullShape.lineTo(1.47, 3.78);
+        hullShape.lineTo(1.43, 3.94);
+        hullShape.quadraticCurveTo(1.30, 4.19, 0.95, 4.26);
+        hullShape.quadraticCurveTo(0.00, 4.34, -0.95, 4.26);
+        hullShape.quadraticCurveTo(-1.30, 4.19, -1.43, 3.94);
+        hullShape.lineTo(-1.47, 3.78);
+        hullShape.lineTo(-1.47, 1.10);
+        hullShape.closePath();
         const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 16.0, bevelEnabled: false, curveSegments: 8 });
         hullGeo.rotateY(Math.PI/2); hullGeo.translate(-8.0, 0, 0);
         locoRoot.add(new THREE.Mesh(hullGeo, M.hull));
@@ -418,9 +444,10 @@ const Ge2595 = (() => {
           [-0.14, 0, 0.14].forEach((hz, idx) => add(hc, new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.02, 0.34+idx*0.08, 10), M.brass), 0, 0, hz, 0, 0, ax>0?-Math.PI/2:Math.PI/2));
         });
 
-        // مجسمات 3D بارزة للشبكات الجانبية الكبيرة على الجنبين
+        // large side panels: painted in body colour, set inside a dark recessed shadow gap
         [-1.48, 1.48].forEach(z => {
-          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.65, 0.04), M.black), -3.8, 2.35, z);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.50, 1.70, 0.02), M.frameDk), -3.8, 2.35, z);
+          add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.62, 0.03), M.panel), -3.8, 2.35, z * 1.006);
         });
 
         function createArchedCab(dir) {
@@ -481,6 +508,13 @@ const Ge2595 = (() => {
               bar.rotation.order='YXZ'; bar.rotation.y=dir===1?Math.PI/2:-Math.PI/2; bar.rotation.x=-winTilt;
             }
 
+            // windscreen frame standing proud of the glass, so the pane sits in an opening instead of on a painted panel
+            { const gy = pal.flat ? 3.3 - (pal.cabLow?0.12:0) : 3.20;
+              [[0, 0.55, 0.99, 0.06], [0, -0.55, 0.99, 0.06], [0.505, 0, 0.06, 1.17], [-0.505, 0, 0.06, 1.17]].forEach(([dz, dy, w, h]) => {
+                add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.055, h, w), M.black), dir*(10.005+fo), gy + dy, wz + dz);
+              });
+            }
+
             const wiper = add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.64, 0.025), M.black), dir*(9.99+fo), 3.44, wz+(wz>0?-0.08:0.08));
             wiper.rotation.order='YXZ'; wiper.rotation.y=dir===1?Math.PI/2:-Math.PI/2; wiper.rotation.x=-winTilt; wiper.rotation.z=wz>0?0.35:-0.35;
 
@@ -532,11 +566,25 @@ const Ge2595 = (() => {
 
     /* ---- additions: details of the real General that were missing from the base model ---- */
     const baseM = new THREE.MeshStandardMaterial({ color: 0xf2f4f7, metalness: 0.2, roughness: 0.4 });
+    // walkway plate along both sides at frame level, with its edge lip, so the grab-rails stand on a real walkway
+    [-1.5, 1.5].forEach((z) => {
+      add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.06, 0.30), M.frameDk), 0, 1.18, z);
+      add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.10, 0.06), M.steel), 0, 1.14, z * 1.02);
+    });
     // continuous grab-rails on both sides along the walkway, with their posts
     [-1.5, 1.5].forEach((z) => {
       add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 14.6, 8), M.steel), 0, 1.22, z, 0, 0, Math.PI / 2);
       for (let x = -7.2; x <= 7.2; x += 1.8) add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 6), M.steel), x, 1.1, z);
     });
+    // under-frame: a dark frame line the body sits on, boxes and air tanks, and a shadow gap, as on the reference
+    add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(19.5, 0.30, 2.98), M.frameDk), 0, 1.08, 0);
+    add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(19.1, 0.08, 3.04), M.black), 0, 1.26, 0);
+    add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.56, 2.0), M.boxDk), -4.6, 0.78, 0);
+    add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.44, 1.7), M.boxDk), 4.7, 0.8, 0);
+    [-1, 1].forEach((sz) => add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.9, 16), M.frameDk), 2.6, 0.74, sz * 0.62, 0, 0, Math.PI / 2));
+    // the underframe is a dark recessed mass: the boxes sit inside it, so the gaps between them read as shadow
+    add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(19.2, 0.62, 2.26), M.black), 0, 0.70, 0);
+    add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(19.0, 0.10, 2.30), M.frameDk), 0, 0.40, 0);
     // fuel tank and under-frame pipes with brake cylinders
     add(locoRoot, new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 5.6, 20), M.black), 0, 0.62, 0, 0, 0, Math.PI / 2);
     add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.1, 1.3), M.iron), 0, 0.3, 0);
@@ -648,6 +696,28 @@ const Ge2595 = (() => {
       // grey louvre band under the windscreen (as on the real nose)
       for (let r = 0; r < (pal.refFront ? 0 : 5); r++) add(locoRoot, new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.028, 1.1), M.iron), dir * 10.31, 1.96 + r * 0.055, 0);
     });
+    // every part of the underframe reads as one near-black mass: anything sitting below the body waist is knocked down to
+    // 40% of its value, so the boxes, pipes and walkway sit in shadow and only their up-facing edges catch light
+    { const seen = new Map();
+      locoRoot.traverse((o) => {
+        if (!o.isMesh || o.position.y >= 1.35) return;
+        const m = o.material; if (!m || !m.color || m.isMeshBasicMaterial) return;
+        if (!seen.has(m)) { const c = m.clone(); c.color.multiplyScalar(0.40); c.needsUpdate = true; seen.set(m, c); }
+        o.material = seen.get(m);
+      });
+    }
+    // the body is solid steel: no part of the loco may blend or skip the depth buffer, or the bogies show through the paint
+    { const seen = new Set();
+      locoRoot.traverse((o) => {
+        if (!o.isMesh) return;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+          if (!m || seen.has(m)) return; seen.add(m);
+          if (m.transparent || m.opacity < 1 || m.depthWrite === false || m.alphaTest) {
+            m.transparent = false; m.opacity = 1; m.depthWrite = true; m.alphaTest = 0; m.needsUpdate = true;
+          }
+        });
+      });
+    }
     // the painted canvas textures are sRGB images: tell the game's sRGB pipeline, otherwise the orange washes out to pink
     { const seen = new Set(); locoRoot.traverse((o) => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map && !seen.has(m.map)) { seen.add(m.map); m.map.encoding = THREE.sRGBEncoding; m.map.needsUpdate = true; m.needsUpdate = true; } }); }); }
     return { root: locoRoot, wheels: wheelsList, fans: fansList };
@@ -656,7 +726,7 @@ const Ge2595 = (() => {
     build(len, pal) {
       const key = pal ? JSON.stringify(pal) : '';
       if (!cache[key]) cache[key] = make(pal);
-      const g = cache[key].root.clone(true), wrap = new THREE.Group(); g.rotation.y = -Math.PI / 2; wrap.add(g); if (pal && pal.mesh) attachMesh(g, pal.mesh, pal.sideTex);
+      const g = cache[key].root.clone(true), wrap = new THREE.Group(); g.rotation.y = -Math.PI / 2; wrap.add(g); if (!window.__loco) window.__loco = wrap; if (pal && pal.mesh) attachMesh(g, pal.mesh, pal.sideTex);
       const s = (len || 21) / 20.9, sy = (pal && pal.sy) || 1; wrap.scale.set(s, s * sy, s);
       wrap.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       return wrap;

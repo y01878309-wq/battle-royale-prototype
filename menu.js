@@ -48,19 +48,20 @@ const Menu = {
 
   modal(title, build) {
     this.close();
-    const ov = this.el('div', 'modal'), box = this.el('div', 'modal-box'), h = this.el('div', 'modal-h', `<b>${title}</b>`), x = this.el('button', 'mbtn', '✕');
+    const ov = this.el('div', 'u-modal'), box = this.el('div', 'u-modal-box'), h = this.el('div', 'u-modal-h', `<b>${title}</b>`), x = this.el('button', 'u-x', '✕');
     x.type = 'button'; x.onclick = () => this.close(); h.appendChild(x); box.appendChild(h);
-    const body = this.el('div', 'modal-body'); box.appendChild(body); ov.appendChild(box); document.body.appendChild(ov); this.ov = ov; build(body, ov); return ov;
+    const body = this.el('div', 'u-mbody'); box.appendChild(body); ov.appendChild(box); document.body.appendChild(ov); this.ov = ov; build(body, ov); return ov;
   },
   close() { if (this.ov) { this.ov.remove(); this.ov = null; } },
 
   /* First launch: the name is compulsory (no close button, no empty answer); afterwards the player is greeted by voice. */
   firstName(acctMissing) {
-    const ov = this.modal('اهلاً بيك! اكتب اسمك عشان تبدأ', (b, o) => {
-      const x = o.querySelector('.modal-h .mbtn'); if (x) x.remove();
+    const ov = this.modal('أهلاً بيك', (b, o) => {
+      const x = o.querySelector('.u-modal-h .u-x'); if (x) x.remove();
+      b.appendChild(this.el('p', 'u-lead', 'اكتب اسمك عشان نبدأ الرحلة'));
       const inp = this.el('input'); inp.maxLength = 16; inp.placeholder = 'اسمك'; b.appendChild(inp);
-      const msg = this.el('div', 'sub', ''); b.appendChild(msg);
-      const ok = this.el('button', 'mbtn primary', 'تمام'); ok.type = 'button';
+      const msg = this.el('div', 'u-sub', ''); b.appendChild(msg);
+      const ok = this.el('button', 'u-btn u-btn--primary', 'يلا نبدأ'); ok.type = 'button';
       ok.onclick = async () => {
         const n = inp.value.trim(); if (n.length < 2) { msg.textContent = 'لازم تكتب اسمك (حرفين على الأقل)'; return; }
         ok.disabled = true;
@@ -76,9 +77,9 @@ const Menu = {
   },
 
   askName(rename) {
-    this.modal(rename ? 'غيّر اسمك' : 'اهلاً بيك! اكتب اسمك', (b) => {
+    this.modal(rename ? 'غيّر اسمك' : 'أهلاً بيك', (b) => {
       const inp = this.el('input'); inp.maxLength = 16; inp.placeholder = 'اسمك'; inp.value = rename && Account.d ? Account.d.name : ''; b.appendChild(inp);
-      const ok = this.el('button', 'mbtn primary', 'تمام'); ok.type = 'button';
+      const ok = this.el('button', 'u-btn u-btn--primary', 'تمام'); ok.type = 'button';
       ok.onclick = async () => { const n = inp.value.trim() || 'سواق'; ok.disabled = true; if (rename) await Account.rename(n); else await Account.register(n); this.close(); this.refresh(); this.onChange(); };
       b.appendChild(ok); setTimeout(() => inp.focus(), 50);
     });
@@ -174,7 +175,7 @@ const Menu = {
         for (const k of packs) {
           const c = this.el('div', 'item'), msg = 'عايز أشحن باكدج ' + k.name + ' (' + k.egp + ' جنيه) في لعبة قطارات مصر. الـ ID: ' + a.id;
           c.innerHTML = `<div class="stk">${k.gems ? '💎' : '🪙'}</div><b>${this.esc(k.name)}</b><small>${k.gems ? k.gems + ' ماسة' : k.coins + ' جنيه لعبة'}${k.bonus ? ' + ' + this.esc(k.bonus) : ''}</small><span>${k.egp} جنيه مصري</span>`;
-          const w = this.el('a', 'mbtn primary', 'ابعت على واتساب'); w.target = '_blank'; w.rel = 'noopener'; w.href = 'https://wa.me/2' + String(pay.vodafone || '') + '?text=' + encodeURIComponent(msg); c.appendChild(w); grid.appendChild(c);
+          const w = this.el('a', 'u-btn u-btn--primary', 'ابعت على واتساب'); w.target = '_blank'; w.rel = 'noopener'; w.href = 'https://wa.me/2' + String(pay.vodafone || '') + '?text=' + encodeURIComponent(msg); c.appendChild(w); grid.appendChild(c);
         }
       }
       b.appendChild(grid);
@@ -184,31 +185,31 @@ const Menu = {
   /* "رصيدك خلص": shown when a buy fails for lack of coins/gems, with the number to top up and the player's ID */
   noFunds(kind, t) {
     if (!Account.d) return;
-    this.modal('رصيدك خلص 💔', (b) => {
+    this.modal('رصيدك مش كفاية', (b) => {
       const a = Account.d, pay = window.QS_PAY || {}, gem = kind === 'gems', need = gem ? t.gems : t.price, have = gem ? (a.gems || 0) : a.coins;
-      b.appendChild(this.el('div', 'wallet', `${this.esc(t.name)} سعره <b>${gem ? '💎 ' + need + ' ماسة' : '🪙 ' + need + ' جنيه لعبة'}</b> ورصيدك <b>${have}</b> بس.`));
-      const top = this.el('div', 'topup');
-      top.innerHTML = `<h4>يرجى شحن رصيد</h4><p>ابعت المبلغ على فودافون كاش على الرقم ده، وابعت الـ ID بتاعك، وهنشحنلك الرصيد في أقرب وقت.</p>
-        <div class="row"><span>فودافون كاش</span><b dir="ltr">${this.esc(pay.vodafone || '')}</b><button type="button" class="mbtn" data-c="${this.esc(pay.vodafone || '')}">نسخ</button></div>
-        <div class="row"><span>الـ ID بتاعك</span><b dir="ltr">${this.esc(a.id)}</b><button type="button" class="mbtn" data-c="${this.esc(a.id)}">نسخ</button></div>
-        <p><a class="mbtn primary" target="_blank" rel="noopener" href="https://wa.me/2${this.esc(pay.vodafone || '')}?text=${encodeURIComponent('عايز أشحن رصيد في لعبة قطارات مصر. الـ ID: ' + a.id)}">كلّمنا على واتساب</a></p>`;
-      top.querySelectorAll('button[data-c]').forEach((x) => { x.onclick = () => this.copy(x.dataset.c); });
-      b.appendChild(top);
+      b.appendChild(this.el('p', 'u-lead', `${t.name}: محتاج ${need} ${gem ? 'جوهرة' : 'جنيه'} · معاك ${have}`));
+      this.payBox(b, pay, a);
     });
+  },
+
+  /* the same money panel everywhere: Vodafone Cash number + the player's own ID, each with a copy button */
+  payBox(b, pay, a) {
+    const c = this.el('div', 'u-card u-pay');
+    c.innerHTML = `<div class="u-h">شحن الرصيد</div><p class="u-note">${this.esc(pay.note || 'ابعت المبلغ على فودافون كاش وابعت الـ ID بتاعك.')}</p>
+      <div class="u-pay-row"><span>فودافون كاش</span><b dir="ltr">${this.esc(pay.vodafone || '')}</b><button type="button" class="u-copy" data-c="${this.esc(pay.vodafone || '')}">نسخ</button></div>
+      <div class="u-pay-row"><span>الـ ID بتاعك</span><b dir="ltr">${this.esc(a.id || '')}</b><button type="button" class="u-copy" data-c="${this.esc(a.id || '')}">نسخ</button></div>
+      <a class="u-btn u-btn--gold" target="_blank" rel="noopener" href="https://wa.me/2${this.esc(pay.vodafone || '')}?text=${encodeURIComponent('عايز أشحن رصيد في لعبة قطارات مصر. الـ ID: ' + (a.id || ''))}">كلّمنا على واتساب</a>`;
+    c.querySelectorAll('button[data-c]').forEach((x) => { x.onclick = () => this.copy(x.dataset.c); });
+    b.appendChild(c); return c;
   },
 
   topup() {
     if (!Account.d) return this.askName();
-    this.modal('المتجر والشحن', (b) => {
+    this.modal('الرصيد والشحن', (b) => {
       const a = Account.d, pay = window.QS_PAY || {};
-      b.appendChild(this.el('div', 'wallet', `رصيدك: <b>🪙 ${a.coins}</b> جنيه لعبة · <b>💎 ${a.gems || 0}</b> ماسة`));
-      const top = this.el('div', 'topup');
-      top.innerHTML = `<h4>شحن الرصيد</h4><p>${this.esc(pay.note || '')}</p>
-        <div class="row"><span>فودافون كاش</span><b dir="ltr">${this.esc(pay.vodafone || '')}</b><button type="button" class="mbtn" data-c="${this.esc(pay.vodafone || '')}">نسخ</button></div>
-        <div class="row"><span>الـ ID بتاعك</span><b dir="ltr">${this.esc(a.id)}</b><button type="button" class="mbtn" data-c="${this.esc(a.id)}">نسخ</button></div>
-        ${Account.server ? '' : '<p class="warn">الحساب ده على جهازك بس (' + (Account.error || '') + ' ' + (FB.error || '') + '). الشحن بيشتغل لما تتصل بالإنترنت وتفتح اللعبة تاني.</p>'}`;
-      top.querySelectorAll('button[data-c]').forEach((x) => { x.onclick = () => this.copy(x.dataset.c); });
-      b.appendChild(top);
+      b.appendChild(this.el('p', 'u-lead', `معاك ${a.coins} جنيه · ${a.gems || 0} جوهرة`));
+      this.payBox(b, pay, a);
+      if (!Account.server) b.appendChild(this.el('p', 'u-note', 'الحساب ده على الجهاز ده بس. الشحن بيشتغل لما تتصل بالنت.'));
     });
   },
 
