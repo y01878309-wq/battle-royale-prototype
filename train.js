@@ -39,7 +39,7 @@ class Train {
   /* Which interior this train shows: the metro always has its own; otherwise the one the player picked in the store (the terracotta one is gems-only). */
   static cabStyleFor(type) {
     if (type.loco.kind === 'metro') return 'metro';
-    if (type.cab === 'ge' || type.cab === 'desiro' || type.cab === 'lux' || type.cab === 'terra') return type.cab;   // a train the owner built with a fixed cab
+    if (type.cab === 'ge' || type.cab === 'desiro' || type.cab === 'lux' || type.cab === 'terra' || type.cab === 'wabtec') return type.cab;   // a train the owner built with a fixed cab
     try { const c = localStorage.getItem('qs-cab'); if (c === 'ge' || c === 'desiro' || c === 'lux') return c; } catch (e) { /* */ }
     return 'terra';
   }
@@ -251,7 +251,7 @@ class Train {
       this.locoHull = hull;
       const cab = new THREE.Group(), ic = new THREE.MeshStandardMaterial({ color: 0xcdb089, roughness: 0.92 }), dk = new THREE.MeshStandardMaterial({ color: 0x1c1b1a, roughness: 0.7 }), wood = new THREE.MeshStandardMaterial({ color: 0x6d4a30, roughness: 0.75 }), trimM = new THREE.MeshStandardMaterial({ color: 0x8a5a2c, roughness: 0.8 });
       this.cabShell(cab, this.cabStyle); this.addDriver(body, h - 9.8);
-      const ey = this.cabStyle === 'lux' ? new THREE.Vector3(-0.42, 2.8, 5.0) : new THREE.Vector3(-0.75, 3.05, 5.0);
+      const ey = this.cabStyle === 'wabtec' ? new THREE.Vector3(0.7, 2.93, 6.8) : this.cabStyle === 'lux' ? new THREE.Vector3(-0.42, 2.8, 5.0) : new THREE.Vector3(-0.75, 3.05, 5.0);
       this.dials = [];
       for (const [x, max, lab, big] of [[-0.75, this.dialMax, 'كم/س', 0.34], [-0.15, 10, 'بار', 0.26], [0.35, 10, 'قوة', 0.26]]) {
         const grp = new THREE.Group(); grp.position.set(x, 2.58, 6.2);
@@ -261,7 +261,7 @@ class Train {
         cab.add(grp); grp.lookAt(ey.x, ey.y, ey.z); this.dials.push({ needle, max });
       }
       this.buildCabControls(cab);
-      if (this.cabStyle !== 'metro') this.dials.forEach((d) => { d.needle.parent.visible = false; });   // the GE cab shows speed on its display, not on round dials
+      this.dials.forEach((d) => { d.needle.parent.visible = false; });   // the GE cab shows speed on its display, not on round dials
       cab.position.z = h - 9.8; cab.visible = false; body.add(cab); this.cab = cab;
       eye = new THREE.Object3D(); eye.position.set(ey.x, ey.y, ey.z + h - 9.8); eye.rotation.y = Math.PI; body.add(eye);
       nose = new THREE.Object3D(); nose.position.set(0, 1.6, h + 0.6); nose.rotation.y = Math.PI; body.add(nose);
@@ -638,8 +638,8 @@ class Train {
 
   /* the driver sits on his seat (behind the player's eye, so he shows from the outside cameras) */
   addDriver(parent, ofs) {
-    if (typeof People === 'undefined' || !People.ready.police) return;
-    const f = People.makeSeated('police'); if (!f) return; f.scale.setScalar(1.15); if (this.cabStyle === 'lux') f.position.set(-0.49, 1.24, 5.08 + ofs); else f.position.set(-0.75, 1.08, 3.95 + ofs); this.addDriverFace(f); parent.add(f); this.driverFig = f;   // the lux cab has its own seat, further forward and higher
+    if (typeof People === 'undefined' || !People.ready.police || this.cabStyle === 'wabtec') return;   // the wabtec cab is seen through the driver's own eyes
+    const f = People.makeSeated('police'); if (!f) return; f.scale.setScalar(1.15); if (this.cabStyle === 'wabtec') f.position.set(0.7, 1.58, 6.6); else if (this.cabStyle === 'lux') f.position.set(-0.49, 1.24, 5.08 + ofs); else f.position.set(-0.75, 1.08, 3.95 + ofs); this.addDriverFace(f); parent.add(f); this.driverFig = f;   // the lux cab has its own seat, further forward and higher
   }
 
   /* The driver wears the owner's own face: his photo (models/driver_face.png) on a soft-edged plane over the head of the seated figure. */
@@ -839,6 +839,7 @@ class Train {
     const glassM = new THREE.MeshStandardMaterial({ color: 0xa8d0e8, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.13, depthWrite: false });
     if (style === 'ge') return this.cabGE(cab, dk, glassM);
     if (style === 'desiro') return this.cabDesiro(cab, dk, glassM);
+    if (style === 'wabtec') return this.cabWabtec(cab);
     if (style === 'lux') return this.cabLux(cab);
     const metro = style === 'metro';   // the metro cab reuses the verified rounded-window shell in light grey and white with a teal stripe
     {
@@ -862,28 +863,30 @@ class Train {
       this.box(3.0, 0.12, 5.6, beige, 0, 4.16, 5.2, cab);                                                                     // ceiling
       this.box(3.0, 2.1, 0.1, terra, 0, 3.0, 2.9, cab);                                                                       // rear wall
       this.box(0.2, 0.12, 5.6, terra, -1.3, 4.05, 5.2, cab); this.box(0.2, 0.12, 5.6, terra, 1.3, 4.05, 5.2, cab);           // ceiling rails
-      this.box(2.9, 0.5, 1.2, terra, 0, 2.1, 6.85, cab);                                                                      // dash body
-      const slab = this.box(2.9, 0.08, 1.15, desk2, 0, 2.66, 6.7, cab); slab.rotation.x = -0.33;                              // sloped orange-brown dash top
-      this.box(2.9, 1.0, 0.7, terra, 0, 1.6, 6.9, cab);                                                                       // lower front
-      if (metro) { this.box(2.92, 0.05, 0.05, new THREE.MeshStandardMaterial({ color: 0x1f8f86, roughness: 0.5 }), 0, 2.45, 7.28, cab); this.box(0.06, 2.0, 0.9, new THREE.MeshStandardMaterial({ color: 0x1f8f86, roughness: 0.6 }), -1.43, 2.2, 4.1, cab); this.box(0.06, 2.0, 0.9, new THREE.MeshStandardMaterial({ color: 0x1f8f86, roughness: 0.6 }), 1.43, 2.2, 4.1, cab); }
+      const cc = metro ? new THREE.Group() : cab;   // the metro swaps the whole dash for the console model (models/metro_console.glb); this throwaway group swallows the old dash parts
+      this.box(2.9, 0.5, 1.2, terra, 0, 2.1, 6.85, cc);                                                                      // dash body
+      const slab = this.box(2.9, 0.08, 1.15, desk2, 0, 2.66, 6.7, cc); slab.rotation.x = -0.33;                              // sloped orange-brown dash top
+      this.box(2.9, 1.0, 0.7, terra, 0, 1.6, 6.9, cc);                                                                       // lower front
+      if (metro) { this.box(2.92, 0.05, 0.05, new THREE.MeshStandardMaterial({ color: 0x1f8f86, roughness: 0.5 }), 0, 2.45, 7.28, cc); this.box(0.06, 2.0, 0.9, new THREE.MeshStandardMaterial({ color: 0x1f8f86, roughness: 0.6 }), -1.43, 2.2, 4.1, cc); this.box(0.06, 2.0, 0.9, new THREE.MeshStandardMaterial({ color: 0x1f8f86, roughness: 0.6 }), 1.43, 2.2, 4.1, cc); }
       { // black driver's screen set into the dash, with a row of yellow buttons under it
-        const bez = this.box(1.0, 0.04, 0.72, dk, -0.55, 2.745, 6.62, cab); bez.rotation.x = -0.33;
-        const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.58), new THREE.MeshBasicMaterial({ map: Tex.cabScreen() })); sc.rotation.set(-Math.PI / 2 - 0.33, 0, 0); sc.position.set(-0.55, 2.775, 6.62); cab.add(sc);
-        for (let i = 0; i < 11; i++) { const bt = this.box(0.055, 0.02, 0.035, new THREE.MeshStandardMaterial({ color: 0xe9c25a, emissive: 0x5a4210, roughness: 0.5 }), -0.97 + i * 0.085, 2.72, 6.22, cab); bt.rotation.x = -0.33; }
-        const side = this.box(0.3, 0.04, 0.62, dk, -1.07, 2.745, 6.62, cab); side.rotation.x = -0.33;                          // side button panel
-        const side2 = this.box(0.7, 0.04, 0.62, new THREE.MeshStandardMaterial({ color: metro ? 0x5a636a : 0x8f4a2c, roughness: 0.75 }), 0.45, 2.745, 6.62, cab); side2.rotation.x = -0.33;
+        const bez = this.box(1.0, 0.04, 0.72, dk, -0.55, 2.745, 6.62, cc); bez.rotation.x = -0.33;
+        const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.58), new THREE.MeshBasicMaterial({ map: Tex.cabScreen() })); sc.rotation.set(-Math.PI / 2 - 0.33, 0, 0); sc.position.set(-0.55, 2.775, 6.62); cc.add(sc);
+        for (let i = 0; i < 11; i++) { const bt = this.box(0.055, 0.02, 0.035, new THREE.MeshStandardMaterial({ color: 0xe9c25a, emissive: 0x5a4210, roughness: 0.5 }), -0.97 + i * 0.085, 2.72, 6.22, cc); bt.rotation.x = -0.33; }
+        const side = this.box(0.3, 0.04, 0.62, dk, -1.07, 2.745, 6.62, cc); side.rotation.x = -0.33;                          // side button panel
+        const side2 = this.box(0.7, 0.04, 0.62, new THREE.MeshStandardMaterial({ color: metro ? 0x5a636a : 0x8f4a2c, roughness: 0.75 }), 0.45, 2.745, 6.62, cc); side2.rotation.x = -0.33;
       }
       { // overhead panel with a round fan grille and a switch, as in the reference
-        const pm = new THREE.MeshStandardMaterial({ color: metro ? 0x8c969c : 0x8a4630, roughness: 0.8 }); const hang = this.box(1.0, 0.5, 0.5, pm, -0.5, 3.9, 6.5, cab);
+        const pm = new THREE.MeshStandardMaterial({ color: metro ? 0x8c969c : 0x8a4630, roughness: 0.8 }); const hang = this.box(1.0, 0.5, 0.5, pm, -0.5, 3.9, 6.5, cc);
         const c = U.canvas(512, 256), g = c.getContext('2d'); g.fillStyle = '#1b2220'; g.fillRect(0, 0, 512, 256); const cx = 190, cy = 128;
         g.strokeStyle = '#c9ccc9'; g.lineWidth = 5; for (let r = 28; r <= 100; r += 14) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
         g.lineWidth = 3; for (let k = 0; k < 12; k++) { const t = k / 12 * 6.283; g.beginPath(); g.moveTo(cx + Math.cos(t) * 26, cy + Math.sin(t) * 26); g.quadraticCurveTo(cx + Math.cos(t + 0.5) * 70, cy + Math.sin(t + 0.5) * 70, cx + Math.cos(t + 0.9) * 106, cy + Math.sin(t + 0.9) * 106); g.stroke(); }
         g.fillStyle = '#e8e6df'; g.beginPath(); g.arc(cx, cy, 24, 0, 7); g.fill();
         g.fillStyle = '#d9d6cc'; g.fillRect(350, 70, 110, 120); g.fillStyle = '#222'; g.beginPath(); g.arc(405, 112, 26, 0, 7); g.fill(); g.fillStyle = '#d9d6cc'; g.beginPath(); g.arc(405, 112, 10, 0, 7); g.fill(); g.fillStyle = '#222'; g.fillRect(380, 156, 50, 10);
         g.fillStyle = '#9a9a96'; for (const [x, y] of [[12, 12], [500, 12], [12, 244], [500, 244]]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
-        const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const face = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.42), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); face.position.set(-0.5, 3.9, 6.24); face.rotation.y = Math.PI; cab.add(face);
+        const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const face = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.42), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); face.position.set(-0.5, 3.9, 6.24); face.rotation.y = Math.PI; cc.add(face);
         
       }
+      if (metro) this.cabConsole(cab);
       for (const wx of [-0.55, 0.15]) { const w = this.box(0.025, 0.04, 1.0, dk, wx, 3.55, 7.33, cab); w.rotation.z = 0.5; }      // wipers
       { // driver's seat
         this.box(0.55, 0.16, 0.55, dk, -0.75, 1.55, 4.1, cab); this.box(0.5, 0.75, 0.12, dk, -0.75, 2.05, 3.8, cab);
@@ -940,9 +943,23 @@ class Train {
   }
 
   /* 'lux': the owner's own luxury Egyptian cab (cablux.js), mounted as written; its levers, buttons and screens are driven by setCabState. */
+  /* The metro driver's console (models/metro_console.glb, loaded by glbload.js) in front of the driver; the throttle and brake sticks follow the game. */
+  cabConsole(cab) {
+    const T = this.consoleGlb = { th: null, br: null, mount: new THREE.Group() };
+    T.mount.position.set(-0.3, 1.2, 6.95); T.mount.rotation.y = Math.PI; T.mount.scale.setScalar(1.05); cab.add(T.mount);
+    Glb.get('models/metro_console.glb', { skip: /CurvedCabSideWing/, dynamic: { th: { names: ['CenterThrottleStalk', 'CenterThrottleGrip'] }, br: { names: ['RightBrakeStalk', 'RightBrakeGrip'] } } }).then((g) => {
+      T.mount.add(g.root); T.th = g.dyn.th; T.br = g.dyn.br; T.bounds = g.bounds;
+    }).catch((e) => { try { console.warn('metro console', e); } catch (_) { /* */ } });
+  }
+  /* 'wabtec': the full driver's cab of the Egyptian Wabtec 2525 (models/wabtec_cab.bin, already in cab coordinates); the driver sits in the left seat. */
+  cabWabtec(cab) {
+    if (typeof Models === 'undefined') return;
+    Models.load('wabtec_cab').then((g) => { cab.add(g.clone(true)); }).catch((e) => { try { console.warn('wabtec cab', e); } catch (_) { /* */ } });
+  }
   cabLux(cab) { const L = this.lux = CabLux.build(); cab.add(L.mount); }
 
   buildCabControls(cab) {
+    if (this.cabStyle === 'metro' || this.cabStyle === 'wabtec') { this.cabHits = []; this.cabCtl = {}; return; }
     if (this.cabStyle === 'lux') { this.cabHits = this.lux.hits; this.cabCtl = {}; return; }
     if (this.cabStyle === 'ge') return this.cabControlsGE(cab);
     this.cabHits = []; const C = this.cabCtl = {};
@@ -995,7 +1012,9 @@ class Train {
   }
   setCabState(i) {
     const C = this.cabCtl; if (!C || !this.cab || !this.cab.visible) return;
+    if (this.cabStyle === 'wabtec') return;
     if (this.lux) return this.lux.update(i, this.dialMax);
+    if (this.consoleGlb) { const T = this.consoleGlb; if (T.th) T.th.rotation.x = 0.5 - (i.notch / 8) * 1.0; if (T.br) T.br.rotation.x = 0.5 - i.brake * 1.0; return; }
     C.throttle.rotation.x = 0.55 - (i.notch / 8) * 1.1; C.brake.rotation.x = 0.55 - i.brake * 1.1;
     C.horn.position.y = i.horn ? 2.535 : 2.55; C.emerg.position.y = i.emerg ? 2.535 : 2.55; C.door.position.y = i.doors > 0.5 ? 2.535 : 2.55;
     C.light.material.emissiveIntensity = i.lights ? 1.2 : 0.1;
