@@ -1,6 +1,6 @@
 'use strict';
 const ITCH_URL = 'https://youseeffarag.itch.io/egypt-train';
-const CHANNEL_URL = '';   // the game's WhatsApp channel link (also settable from the admin as Settings.remote.channelLink)
+const CHANNEL_URL = 'https://whatsapp.com/channel/0029VbE0iAY5Ui2RH2e5RH2f';   // the game's WhatsApp channel link (also settable from the admin as Settings.remote.channelLink)
 /* The station (the walkable 3D station and its jobs) sits next to the game in this same folder: emp.html plus emp/.
    Free mode opens it from the same menu, so the station and the driving are one game instead of two.
    Empty string = no station card. */
@@ -107,8 +107,9 @@ const Hub = {
     this.bgMode = name === 'garage' ? 'garage' : 'home';
     if (name === 'garage') this.gsel = arg || this.api.trainId();
     if (name === 'map') this.msel = null;
-    try { this.startBg(); this.bgTrainFor(TRAIN_TYPES.find((x) => x.id === (name === 'garage' ? this.gsel : this.api.trainId())) || TRAIN_TYPES[0]); } catch (e) { this.bgFail(e); }
-    if (this.bg) this.bg.resize();
+    if (['shop', 'map', 'compete', 'friends'].includes(name)) { this.stopBg(); this.bgMode = 'home'; }   // full-screen lists hide the 3D menu behind them: stop drawing it so the shop and lists scroll smoothly
+    else try { this.startBg(); this.bgTrainFor(TRAIN_TYPES.find((x) => x.id === (name === 'garage' ? this.gsel : this.api.trainId())) || TRAIN_TYPES[0]); } catch (e) { this.bgFail(e); }
+    if (this.bg && this.bg.run) this.bg.resize();
     ({ home: () => this.home(), garage: () => this.garage(), map: () => this.map(), compete: () => this.compete(arg), friends: () => this.friends(), shop: () => this.shop(), levels: () => this.levels(), free: () => this.free() }[name] || (() => this.home()))();
   },
   hide() { this.clearTick(); this.root.hidden = true; this.stopBg(); },
@@ -338,15 +339,29 @@ const Hub = {
     });
   },
 
+  /* Every Play button first asks what you're driving: a train or the metro. */
+  askKind(cb) {
+    const L = (x, y) => this.L(x, y);
+    const old = document.getElementById('kindAsk'); if (old) old.remove();
+    const d = document.createElement('div'); d.id = 'kindAsk';
+    d.innerHTML = `<div class="ka-box"><div class="ka-t">${L('هتسوق إيه؟', 'What are you driving?')}</div>
+      <div class="ka-row"><button data-k="train"><b>🚆</b><span>${L('قطر', 'Train')}</span><small>${L('سكك حديد مصر', 'Egyptian railways')}</small></button>
+      <button data-k="metro"><b>🚇</b><span>${L('مترو', 'Metro')}</span><small>${L('مترو الأنفاق', 'Cairo metro')}</small></button></div>
+      <button class="ka-x" data-k="">${L('إلغاء', 'Cancel')}</button></div>`;
+    d.onclick = (ev) => { const b = ev.target.closest('button'); if (!b && ev.target !== d) return; d.remove(); const k = b && b.dataset.k; if (k) cb(k); };
+    document.body.appendChild(d);
+  },
+
   act(a) {
     const A = this.api;
     if (a === 'home') this.show('home');
-    else if (a === 'play' || a === 'levels') this.show('levels');
+    else if (a === 'play') this.askKind((k) => { if (k === 'metro') { A.setKind('metro'); A.setup(false); } else { A.setKind('train'); this.show('levels'); } });
+    else if (a === 'levels') this.show('levels');
     else if (a === 'free') this.show('free');
-    else if (a === 'freeplay') A.setup(false);
+    else if (a === 'freeplay') this.askKind((k) => { A.setKind(k); A.setup(false); });
     else if (a === 'station') { try { location.href = STATION_URL; } catch (e) { /* */ } }
     else if (a === 'online') this.onlineSheet();
-    else if (a === 'onlineGo') { if (Settings.remote.race === false) { A.toast('سباق الأونلاين مقفول دلوقتي للصيانة'); return; } if (navigator.onLine === false) { A.toast('سباق الأونلاين محتاج إنترنت'); return; } FB._p = FB.ok ? FB._p : null; if (!window.firebase) { A.toast('سباق الأونلاين محتاج إنترنت. افتح اللعبة وإنت متصل بالنت'); return; } FB.init().then((ok) => { if (ok && FB.ok) A.setup(true); else A.toast('سباق الأونلاين محتاج إنترنت. مفيش اتصال بالسيرفر'); }).catch(() => A.toast('سباق الأونلاين محتاج إنترنت')); }
+    else if (a === 'onlineGo') { if (Settings.remote.race === false) { A.toast('سباق الأونلاين مقفول دلوقتي للصيانة'); return; } if (navigator.onLine === false) { A.toast('سباق الأونلاين محتاج إنترنت'); return; } FB._p = FB.ok ? FB._p : null; if (!window.firebase) { A.toast('سباق الأونلاين محتاج إنترنت. افتح اللعبة وإنت متصل بالنت'); return; } FB.init().then((ok) => { if (ok && FB.ok) this.askKind((k) => { A.setKind(k); A.setup(true); }); else A.toast('سباق الأونلاين محتاج إنترنت. مفيش اتصال بالسيرفر'); }).catch(() => A.toast('سباق الأونلاين محتاج إنترنت')); }
     else if (a === 'continue') { const l = this.last(); if (l) A.setup(false, l); }
     else if (a === 'hideLast') { try { localStorage.removeItem('qs-last'); } catch (e) { /* */ } this.show('home'); }
     else if (a === 'trains' || a === 'shop') this.show('shop');
@@ -411,7 +426,7 @@ const Hub = {
     if (this.bg) { this.bg.run = true; return; }
     if (!window.THREE) return;
     let r; try { r = new THREE.WebGLRenderer({ canvas: this.bgCanvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return; }
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); r.setSize(window.innerWidth, window.innerHeight);
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); r.setSize(window.innerWidth, window.innerHeight);
     r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.3, 20000);
     const track = new Track(2600); track.buildMeshes(scene, 'medium');

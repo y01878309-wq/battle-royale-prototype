@@ -1193,3 +1193,14 @@ body:has(#pause:not([hidden])) #hud{opacity:.22;transition:opacity .2s}
 #hud.rh-off #rh .rh-side.left{display:flex!important;grid-template-columns:none}
 #hud.rh-off #rh .rh-side.left .rh-tool:not(#rhToggle){display:none!important}
 #hud.rh-off #rhToggle{opacity:.5;display:flex!important}
+
+#kindAsk{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(4,6,9,.62);backdrop-filter:blur(4px)}
+#kindAsk .ka-box{background:#151a21;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:16px 18px;display:grid;gap:12px;min-width:min(88vw,420px);text-align:center}
+#kindAsk .ka-t{font-size:20px;font-weight:800;color:#fff}
+#kindAsk .ka-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#kindAsk .ka-row button{display:grid;gap:2px;place-items:center;padding:12px 8px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:#1f2631;color:#fff;font:inherit;cursor:pointer}
+#kindAsk .ka-row button b{font-size:34px;line-height:1}
+#kindAsk .ka-row button span{font-size:19px;font-weight:800}
+#kindAsk .ka-row button small{opacity:.65;font-size:12px}
+#kindAsk .ka-row button:active{background:#c8102e}
+#kindAsk .ka-x{background:none;border:0;color:#9aa4b2;font:inherit;padding:4px;cursor:pointer}

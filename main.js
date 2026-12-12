@@ -303,6 +303,7 @@
     Hub.init({
       trainId: () => e.optTrain.value,
       setTrain: (id) => { ensureKind(null, id); e.optTrain.value = id; refreshMenu(); try { const s = JSON.parse(localStorage.getItem('qs-opts') || '{}'); s.train = id; localStorage.setItem('qs-opts', JSON.stringify(s)); } catch (err) { /* */ } },
+      setKind: (k) => fillKind(k === 'metro' ? 'metro' : 'train'),
       toast: (msg) => ui.toast(msg, 'bad', 3500),
       /* A stage from the notebook: a slice of a real line, always solo, straight into the game. */
       stage: (lv, trainId) => {
