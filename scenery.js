@@ -481,7 +481,8 @@ class Scenery {
     const classOf = (k) => (k === 1 ? 1 : k === 5 ? 2 : 0), geos = [sedan, pick, bus, null, null], cnt = [0, 0, 0, 0, 0];
     // real vehicles replace the box ones: Honda sedan, Toyota Hiace microbus (the old white bus slot), tuk-tuks and mopeds mixed into the road traffic
     const REAL = [['honda', 4.5], null, ['hiace', 5.3], ['tuktuk', 2.7], ['moped', 1.9]], rb = REAL.map((r) => (r && typeof Models !== 'undefined' && Models.ready[r[0]] ? Models.bake(r[0], r[1]) : null));
-    this.cars.forEach((car) => { if (car.kind === 'road') { if (car.k % 7 === 6) car.k = 5; else if (rb[3] && car.k % 11 === 4) car.k = 8; else if (rb[4] && car.k % 13 === 6) car.k = 9; } car.cls = car.k === 8 ? 3 : car.k === 9 ? 4 : classOf(car.k); if (!geos[car.cls] && !rb[car.cls]) car.cls = 0; car.ci = cnt[car.cls]++; });
+    // lots of tuk-tuks and mopeds in the traffic, like real Egyptian roads
+    this.cars.forEach((car) => { { if (rb[3] && car.k % 3 === 1) car.k = 8; else if (rb[4] && car.k % 4 === 2) car.k = 9; else if (car.kind === 'road' && car.k % 7 === 6) car.k = 5; }  car.cls = car.k === 8 ? 3 : car.k === 9 ? 4 : classOf(car.k); if (!geos[car.cls] && !rb[car.cls]) car.cls = 0; car.ci = cnt[car.cls]++; });
     const hb = rb[0];
     this.carMesh = geos.map((g, i) => { const r = rb[i], m = new THREE.InstancedMesh(r ? r.geo : (g || sedan), r ? r.mats : mat, Math.max(1, cnt[i])); m.count = cnt[i]; m.frustumCulled = false; m.castShadow = true; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.visible = cnt[i] > 0; return m; });   // a vehicle class with no cars still needs its colour buffer, or the whole frame stops drawing at this mesh
     const c = new THREE.Color();
