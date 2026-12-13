@@ -403,7 +403,7 @@
     sky = new Sky(renderer, scene); sky.setShadowQuality(Settings.shadowQ()); sky.apply(time, S.reflect > 0);
     scene.fog.density *= Settings.fogMul(); weather = new Weather(scene, sky); weather.rebase(); weather.on = !!S.weather;
     track.buildMeshes(scene, quality); await U.tick();
-    if (typeof Models !== 'undefined' && quality !== 'low') await Models.preload(['honda', 'signal', 'hiace', 'tuktuk', 'moped', 'palm3d', 'oak3d', 'maple3d', 'xbuck']);
+    if (typeof Models !== 'undefined') await Models.preload(quality !== 'low' ? ['honda', 'signal', 'hiace', 'tuktuk', 'moped', 'palm3d', 'oak3d', 'maple3d', 'xbuck'] : ['honda', 'signal', 'tuktuk', 'moped', 'palm3d', 'oak3d', 'xbuck']);   // the small real models (tuk-tuk, moped, palms, signs) load even on Low graphics
     world = new World(scene, track, sky, quality, route); await world.build();
     U.setProgress(0.9, 'المحطات والقطر…'); await U.tick();
     stations = new Stations(scene, track, quality, route, type.vmax, type.brake); stations.build();
