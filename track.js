@@ -6,6 +6,24 @@ let NTRACKS = 2;           // 2, 3 or 4 parallel tracks (chosen in the game sett
 const TX = () => (NTRACKS - 1) * 4.6;   // lateral offset of the outermost track
 const TRACK_SP = 4.6;      // distance between the two tracks (centre to centre). The player's track is lateral 0, the opposite track at +TRACK_SP
 
+/* Instanced meshes cover the whole route, and three.js can't cull them by position, so every instance was drawn every frame (60 000 sleepers, hundreds of palms).
+   This splits one list of instances into small groups by place; each group gets its own bounding sphere and is only drawn when it is in view. */
+function chunkInstances(geo, mat, mats, cols, cell, opt) {
+  opt = opt || {}; const groups = new Map(), p = new THREE.Vector3();
+  geo.computeBoundingSphere(); const gr = geo.boundingSphere.radius * (opt.maxScale || 1), gc = geo.boundingSphere.center, out = [];
+  mats.forEach((m, i) => { p.setFromMatrixPosition(m); const k = Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); let g = groups.get(k); if (!g) groups.set(k, g = []); g.push(i); });
+  const c = new THREE.Color();
+  for (const idx of groups.values()) {
+    const box = new THREE.Box3(); idx.forEach((i) => { p.setFromMatrixPosition(mats[i]); box.expandByPoint(p); });
+    const sph = new THREE.Sphere(); box.getBoundingSphere(sph); sph.radius += gr + 1; sph.center.add(gc.clone().multiplyScalar(0));
+    const g = new THREE.BufferGeometry(); g.index = geo.index; g.attributes = geo.attributes; g.groups = geo.groups; g.boundingSphere = sph;
+    const im = new THREE.InstancedMesh(g, mat, idx.length); idx.forEach((i, j) => { im.setMatrixAt(j, mats[i]); if (cols) { c.copy(cols[i]); im.setColorAt(j, c); } });
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.frustumCulled = true; im.receiveShadow = !!opt.receive; im.castShadow = !!opt.cast; out.push(im);   // InstancedMesh switches culling off by itself: turn it back on, the sphere is set per group
+  }
+  return out;
+}
+
 class Track {
   constructor(Ltarget) {
     const a = Ltarget / 5.32, b = a * 0.66, pts = [], n = 64;
@@ -150,18 +168,18 @@ class Track {
     }
 
     const spacing = 0.65, count = Math.floor(this.L / spacing);
-    const sl = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.2, 0.26),
-      new THREE.MeshStandardMaterial({ color: 0x7a6a58, roughness: 0.95 }), count * NTRACKS);
-    const fr = Track.makeFrame(), m = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), R = U.rng(11);
+    const fr = Track.makeFrame(), m = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), R = U.rng(11), slM = [], slC = [];
     for (let i = 0; i < count; i++) {
       this.frame(i * spacing, fr);
       Track.basis(m, fr, up); m.setPosition(fr.pos.x, 0.32, fr.pos.z);
-      sl.setMatrixAt(i, m);
-      const k = 0.8 + R() * 0.3; sl.setColorAt(i, col.setRGB(k, k, k));
-      for (let t = 1; t < NTRACKS; t++) { m.setPosition(fr.pos.x + fr.right.x * TRACK_SP * t, 0.32, fr.pos.z + fr.right.z * TRACK_SP * t); sl.setMatrixAt(count * t + i, m); sl.setColorAt(count * t + i, col.setRGB(k * 0.97, k * 0.97, k * 0.97)); }
+      slM.push(m.clone());
+      const k = 0.8 + R() * 0.3; slC.push(new THREE.Color(k, k, k));
     }
-    sl.instanceMatrix.needsUpdate = true; sl.instanceColor.needsUpdate = true;
-    sl.receiveShadow = true; group.add(sl);
+    for (let t = 1; t < NTRACKS; t++) for (let i = 0; i < count; i++) {
+      this.frame(i * spacing, fr); const k = slC[i].r * 0.97;
+      Track.basis(m, fr, up); m.setPosition(fr.pos.x + fr.right.x * TRACK_SP * t, 0.32, fr.pos.z + fr.right.z * TRACK_SP * t); slM.push(m.clone()); slC.push(new THREE.Color(k, k, k));
+    }
+    chunkInstances(new THREE.BoxGeometry(2.6, 0.2, 0.26), new THREE.MeshStandardMaterial({ color: 0x7a6a58, roughness: 0.95 }), slM, slC, 220, { receive: true }).forEach((im) => group.add(im));
 
     scene.add(group);
     this.group = group;

@@ -144,7 +144,7 @@ class Scenery {
     const o = new THREE.Object3D(), sets = [['palm3d', 190, false], ['oak3d', 70, true], ['maple3d', 30, true]];
     for (const [name, n0, damp] of sets) {
       const b = Models.ready[name] && Models.bake(name, Models.DEFS[name].len); if (!b) continue;
-      const n = Math.floor(n0 * this.k), im = new THREE.InstancedMesh(b.geo, b.mats, Math.max(1, n)); let c = 0;
+      const n = Math.floor(n0 * this.k), list = [];
       for (let i = 0; i < n; i++) {
         const p = this.spot(14, 380, R); if (!p) continue;
         if (p.lat > 0 && p.lat > World.riverLat(p.s) - World.riverWidth(p.s) / 2 - 22) continue;
@@ -152,9 +152,9 @@ class Scenery {
         if (Math.abs(p.lat) < 11 || (this.inStation(p.s) && Math.abs(p.lat) < 60)) continue;
         if (p.lat < 0 && p.lat > -42 && this.urban(p.s) > 0.4) continue;
         const w = tr.at(p.s, p.lat, 0), sc = 0.8 + R() * 0.5;
-        o.position.copy(w); o.rotation.set(0, R() * 6.28, 0); o.scale.setScalar(sc); o.updateMatrix(); im.setMatrixAt(c++, o.matrix);
+        o.position.copy(w); o.rotation.set(0, R() * 6.28, 0); o.scale.setScalar(sc); o.updateMatrix(); list.push(o.matrix.clone());
       }
-      im.count = c; im.frustumCulled = false; this.scene.add(im);
+      chunkInstances(b.geo, b.mats, list, null, 260, { maxScale: 1.4 }).forEach((im) => this.scene.add(im));   // only the groups in view are drawn
     }
   }
 

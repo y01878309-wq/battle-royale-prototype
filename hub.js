@@ -187,6 +187,24 @@ const Hub = {
     this.every(() => { const T = this.$('hbTimer'); if (!T) return; const left = Math.max(0, Math.floor((Date.now() + this.TZ) / 86400000 + 1) * 86400000 - this.TZ - Date.now()), p = (n) => String(n).padStart(2, '0'); T.textContent = p(Math.floor(left / 3600000)) + ':' + p(Math.floor(left % 3600000 / 60000)) + ':' + p(Math.floor(left % 60000 / 1000)); }, 1000);
   },
 
+  /* The update screen: a progress bar from 1% to 100% while the new files are fetched, then one clean reload. */
+  async updateNow() {
+    if (this._updating) return; this._updating = true;
+    const L = (a, b) => this.L(a, b), o = document.createElement('div'); o.id = 'updScreen';
+    o.innerHTML = '<div class="us-box"><b>' + L('جاري تحديث اللعبة', 'Updating the game') + '</b><div class="us-bar"><u></u></div><span class="us-pc">1%</span><small>' + L('استنى ثواني، مفيش حاجة هتضيع', 'One moment, your progress is safe') + '</small></div>';
+    document.body.appendChild(o); const bar = o.querySelector('u'), pc = o.querySelector('.us-pc');
+    const set = (p) => { p = Math.max(1, Math.min(100, Math.round(p))); bar.style.width = p + '%'; pc.textContent = p + '%'; };
+    set(1);
+    try {
+      const list = await (await fetch('precache.json?t=' + Date.now(), { cache: 'no-store' })).json(), files = list.core || [], ver = (window.QS_BUILD || '');
+      let done = 0; const next = async () => { while (files.length > done + 0 && idx < files.length) { const f = files[idx++]; try { await fetch(f, { cache: 'reload' }); } catch (e) { /* */ } done++; set(1 + 80 * done / files.length); } }; let idx = 0;
+      await Promise.all([next(), next(), next(), next(), next(), next()]);
+      set(85);
+      try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) { await reg.update(); const w = reg.installing || reg.waiting; if (w && w.state !== 'activated') await new Promise((res) => { const t = setTimeout(res, 6000); w.addEventListener('statechange', () => { set(92); if (w.state === 'activated' || w.state === 'redundant') { clearTimeout(t); res(); } }); }); } } catch (e) { /* */ }
+    } catch (e) { /* offline halfway: reload anyway, the saved copy still works */ }
+    set(100); setTimeout(() => location.reload(), 450);
+  },
+
   /* "A new version is out": compares this build with the live version.json and, when it differs, shows a banner on the home screen.
      «حدّث» fetches the new files and reloads; the store button (any link the admin set as the download link, e.g. an itch.io page) is there for people who installed the app from it. */
   async updBanner() {
@@ -197,7 +215,7 @@ const Hub = {
       this._updShown = true; const store = (Settings.remote || {}).apkLink || ITCH_URL, d = document.createElement('div'); d.className = 'hb-upd';
       d.innerHTML = '<b>🔄 ' + this.L('نزل تحديث جديد للعبة', 'A new update is out') + '</b><span><button type="button" data-u="now">' + this.L('حدّث اللعبة', 'Update') + '</button>' + (store ? '<button type="button" data-u="store">' + this.L('تحميل من المتجر', 'Download') + '</button>' : '') + '</span>';
       this.ui.querySelector('.u-home').appendChild(d);
-      d.querySelector('[data-u=now]').onclick = async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { /* */ } location.reload(); };
+      d.querySelector('[data-u=now]').onclick = () => this.updateNow();
       const sb = d.querySelector('[data-u=store]'); if (sb) sb.onclick = () => this.openExt(store);
     } catch (e) { /* offline or no version file: no banner */ }
   },
@@ -1078,7 +1096,7 @@ const SetUI = {
       try {
         const v = (await (await fetch('version.json', { cache: 'no-store' })).json()).v;
         if (v === BUILD) us.textContent = L('✔ عندك آخر نسخة (' + BUILD + ').', '✔ You have the latest version.');
-        else { us.textContent = L('فيه نسخة أحدث (' + v + '). بنحمّلها…', 'A newer version (' + v + ') is available. Updating…'); try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { /* */ } setTimeout(() => location.reload(), 1500); }
+        else { us.textContent = L('فيه نسخة أحدث (' + v + '). بنحمّلها…', 'A newer version (' + v + ') is available. Updating…'); this.updateNow(); }
       } catch (e) { us.textContent = L('محتاج نت عشان نشوف التحديث.', 'Internet needed to check.'); }
       b.disabled = false;
     });
