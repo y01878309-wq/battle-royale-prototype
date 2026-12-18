@@ -412,6 +412,7 @@
     if (typeof People !== 'undefined') await Promise.all([People.load('father'), People.load('police')]).catch(() => null);
     train = new Train(scene, track, quality, type); train.setCabLight(Settings.d.cabLight || 'off');
     try { const sid = localStorage.getItem('qs-cabsticker'), sk = sid && STICKERS.find((x) => x.id === sid); if (sk && Account.d && Account.owns(sk)) train.setCabSticker(sk.emoji); } catch (e) { /* */ }
+    try { CabPhoto.toast = (m) => ui.toast(m, 'good', 3500); if (!CabPhoto._i) { CabPhoto._i = 1; CabPhoto.init(); } CabPhoto.apply(train); } catch (e) { console.error('CABPHOTO ' + e.message); }
     crowd = new Crowd(scene, track, quality, stations, train.length); crowd.prepare(0);
     traffic = new Traffic(scene, track, quality);
     lightsOn = time === 'sunset' || time === 'night' || time === 'overcast'; train.setHeadlights(lightsOn); train.setNight(time === 'night'); stations.setNight(time === 'night');
@@ -493,6 +494,7 @@
   function phoneHang() { try { Sound.stopSpeak(); } catch (e) { /* */ } const box = document.getElementById('caption'); if (box) box.hidden = true; }
   function cabPress(ev, down) {
     if (!down) { if (cabDrag && cabDrag.id === ev.pointerId) { const a = cabDrag.act; cabDrag = null; if (a === 'brake') ui.input.brakeHeld = false; else if (a === 'horn') ui.api.horn(false); return true; } return false; }
+    if (CabPhoto.placing && train && CAMERAS[camIdx][0] === 'cab' && !paused) return CabPhoto.place(ev, ray, ndc, camera, train);
     if (!train || !train.cabHits || CAMERAS[camIdx][0] !== 'cab' || paused) return false;
     ndc.set(ev.clientX / window.innerWidth * 2 - 1, -(ev.clientY / window.innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObjects(train.cabHits, false)[0]; if (!hit) return false;
@@ -548,7 +550,7 @@
   }
   function applyCamera(i) {
     camIdx = U.clamp(i, 0, CAMERAS.length - 1); const k = CAMERAS[camIdx][0];
-    train.setCabView(k === 'cab'); train.setInside(k === 'inside' || k === 'inside2'); ui.setCamLabel((camIdx + 1) + '/' + CAMERAS.length + ' · ' + CAMERAS[camIdx][1]); baseFov = k === 'cab' ? 70 : 60; resetCam(); sideS = -1e9; orbit.fresh = true;   // snap straight to the new view instead of sliding from the old camera's position and angle
+    train.setCabView(k === 'cab'); CabPhoto.onCam(k === 'cab'); train.setInside(k === 'inside' || k === 'inside2'); ui.setCamLabel((camIdx + 1) + '/' + CAMERAS.length + ' · ' + CAMERAS[camIdx][1]); baseFov = k === 'cab' ? 70 : 60; resetCam(); sideS = -1e9; orbit.fresh = true;   // snap straight to the new view instead of sliding from the old camera's position and angle
   }
 
   function orbit(dist, headingOffset, dt, height, minF) {

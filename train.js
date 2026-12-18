@@ -652,6 +652,20 @@ class Train {
     } catch (e) { console.error('FACE ' + e.message); }
   }
 
+  /* A picture the player hung somewhere in the cab (see cabphoto.js): a thin frame plus the photo, fixed to the cab so it moves with the train and only shows in the cab view. */
+  setCabPhoto(st) {
+    if (this.photo && this.photo.parent) this.photo.parent.remove(this.photo); this.photo = null;
+    if (!st || !st.img || !st.p || !st.q || !this.cab) return;
+    const img = new Image(); img.onload = () => {
+      if (this.photo && this.photo.parent) this.photo.parent.remove(this.photo);
+      const tex = new THREE.Texture(img); tex.needsUpdate = true; if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      const w = st.w || 0.4, h = w * img.height / img.width, g = new THREE.Group(); g.userData.photo = 1;
+      const fr = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.04, h + 0.04), new THREE.MeshBasicMaterial({ color: 0x2a1c12 })); fr.position.z = -0.003; fr.userData.photo = 1;
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: 0xdddddd })); pic.userData.photo = 1;
+      g.add(fr, pic); g.position.fromArray(st.p); g.quaternion.fromArray(st.q); if (st.r) g.rotateZ(st.r); this.cab.add(g); this.photo = g;
+    }; img.src = st.img;
+  }
+
   /* Emoji sticker on the cab dashboard, chosen in the workshop. */
   setCabSticker(emoji) {
     if (this.stk && this.stk.parent) this.stk.parent.remove(this.stk); this.stk = null; if (!emoji || !this.eye) return;

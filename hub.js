@@ -159,7 +159,7 @@ const Hub = {
         <button class="u-rb" data-a="garage"><span class="u-rb-ic">${ic('train')}</span><small>${L('الورشة', 'Garage')}</small></button>
         <button class="u-rb" data-a="map"><span class="u-rb-ic">${ic('map')}</span><small>${L('الخطوط', 'Lines')}</small></button>
         <button class="u-rb" data-a="ach"><span class="u-rb-ic">${ic('star')}</span><small>${L('الجوائز', 'Awards')}</small></button>
-        ${((Settings.remote || {}).channelLink || CHANNEL_URL) ? `<button class="u-rb" data-a="follow"><span class="u-rb-ic">${ic('bell')}</span><small>${L('تابعنا', 'Follow us')}</small></button>` : ''}
+        <button class="u-rb" data-a="contact"><span class="u-rb-ic">${ic('users')}</span><small>${L('تواصل', 'Contact')}</small></button>
       </div>
       <div class="u-hero">${m > 1 ? `<span class="u-event">${L('الأجرة ×2 النهاردة', 'Fare x2 today')}</span>` : ''}<span class="u-lvchip">${ic('star')}<b>${this.fmt(typeof Levels !== 'undefined' ? Levels.points() : 0)}</b> ${L('نقطة', 'pts')}<i></i><small>${typeof Levels !== 'undefined' ? this.fmt(Levels.load().s ? Object.keys(Levels.load().s).filter((k) => Levels.load().s[k].stars > 0).length : 0) : 0}/${this.fmt(typeof STAGES !== 'undefined' ? STAGES.length : 0)}</small></span></div>
       <div class="u-bottom">
@@ -333,6 +333,32 @@ const Hub = {
   },
 
   /* «لعب أونلاين» is the online corner: the race itself, the friends you race with and the contests board all live here. */
+  /* Contact sheet: the owner's WhatsApp, the game's WhatsApp channel, and the "your own driver" order (25 EGP, settled by hand over WhatsApp like the top-ups). */
+  contactSheet() {
+    const L = (x, y) => this.L(x, y), pay = window.QS_PAY || {}, num = String(pay.vodafone || '01093706503').replace(/^0/, '20');
+    const chan = (Settings.remote || {}).channelLink || CHANNEL_URL, a = (typeof Account !== 'undefined' && Account.d) || {};
+    const svg = (n) => '<svg class="u-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>';
+    document.querySelectorAll('.u-ov').forEach((x) => x.remove());
+    const ov = document.createElement('div'); ov.className = 'u-ov';
+    ov.innerHTML = `<div class="u-sheet" role="dialog" aria-modal="true" aria-label="${L('تواصل معانا', 'Contact us')}">
+      <div class="u-sheet-h"><b>${svg('users')}${L('تواصل معانا', 'Contact us')}</b><button class="u-sheet-x" data-a="close" aria-label="${L('قفل', 'Close')}">${svg('x')}</button></div>
+      <div class="u-sheet-b">
+        <button class="u-nw is-go" data-o="driver"><span class="u-nw-ic">${svg('train')}</span><div class="u-nw-t"><b>${L('اطلب سواق بصورتك', 'Order your own driver')}</b><small>${L('٢٥ جنيه بس - بنعملهولك وينزل في اللعبة', '25 EGP - we make it and it appears in the game')}</small></div></button>
+        <button class="u-nw" data-o="wa"><span class="u-nw-ic">${svg('users')}</span><div class="u-nw-t"><b>${L('واتساب', 'WhatsApp')}</b><small dir="ltr">0${num.replace(/^20/, '')}</small></div></button>
+        <button class="u-nw" data-o="chan"><span class="u-nw-ic">${svg('bell')}</span><div class="u-nw-t"><b>${L('قناة الواتساب', 'WhatsApp channel')}</b><small>${L('الأخبار والتحديثات', 'News and updates')}</small></div></button>
+      </div></div>`;
+    document.body.appendChild(ov);
+    const close = () => { ov.remove(); window.removeEventListener('keydown', key); };
+    const key = (e) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', key);
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov || e.target.closest('[data-a=close]')) { close(); return; }
+      const b = e.target.closest('[data-o]'); if (!b) return; const o = b.dataset.o; close();
+      if (o === 'chan') this.openExt(chan);
+      else this.openExt('https://wa.me/' + num + (o === 'driver' ? '?text=' + encodeURIComponent('عايز أطلب سواق بصورتي في لعبة قطارات مصر (٢٥ جنيه). الـ ID: ' + (a.id || '')) : ''));
+    });
+  },
+
   onlineSheet() {
     const L = (x, y) => this.L(x, y);
     const svg = (n) => '<svg class="u-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>';
@@ -386,6 +412,7 @@ const Hub = {
     else if (a === 'topup') Menu.topup();
     else if (a === 'ach') this.awards('a');
     else if (a === 'follow') this.openExt((Settings.remote || {}).channelLink || CHANNEL_URL);
+    else if (a === 'contact') this.contactSheet();
     else if (a === 'garage') this.show('garage');
     else if (a === 'map') this.show('map');
     else if (a === 'compete') this.show('compete');
