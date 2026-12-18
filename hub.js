@@ -212,6 +212,8 @@ const Hub = {
     try {
       const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
       if (!v || v === (window.QS_BUILD || '') || !this.ui || !this.ui.querySelector('.u-home')) return;
+      /* Updates apply by themselves (no button): once per new version per session; if the reload still shows the old build, fall back to the banner so it can never loop. */
+      try { if (sessionStorage.getItem('qs-autoupd') !== v) { sessionStorage.setItem('qs-autoupd', v); this._updShown = true; this.updateNow(); return; } } catch (e) { /* no sessionStorage: banner below */ }
       this._updShown = true; const store = (Settings.remote || {}).apkLink || ITCH_URL, d = document.createElement('div'); d.className = 'hb-upd';
       d.innerHTML = '<b>🔄 ' + this.L('نزل تحديث جديد للعبة', 'A new update is out') + '</b><span><button type="button" data-u="now">' + this.L('حدّث اللعبة', 'Update') + '</button>' + (store ? '<button type="button" data-u="store">' + this.L('تحميل من المتجر', 'Download') + '</button>' : '') + '</span>';
       this.ui.querySelector('.u-home').appendChild(d);
